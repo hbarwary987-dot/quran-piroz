@@ -1,0 +1,793 @@
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Square, Volume2, X } from 'lucide-react';
+import {
+  AppTab,
+  AyahData,
+  BookmarkItem,
+  CityPreset,
+  KhatmaState,
+  LastReadState,
+  PrayerTimesData,
+  ReaderMode,
+  UILanguage,
+} from './types/quran';
+import { I18N } from './data/i18n';
+import { SURAHS } from './data/surahs';
+import { MUEZZIN_LIST, formatTime12h } from './data/muezzins';
+import { CITY_PRESETS, fetchPrayerTimesByCity } from './services/prayerApi';
+import {
+  fetchAyahPageNumber,
+  fetchMushafPage,
+  getAudioUrl,
+} from './services/quranApi';
+import { TopHeader } from './components/TopHeader';
+import { HomeDashboard } from './components/HomeDashboard';
+import { QuranIndexView } from './components/QuranIndexView';
+import { SurahReader } from './components/SurahReader';
+import { KidsQuranView } from './components/KidsQuranView';
+import { SearchView } from './components/SearchView';
+import { KhatmaBookmarksView } from './components/KhatmaBookmarksView';
+import { PrayerQiblaView } from './components/PrayerQiblaView';
+import { AdhkarTasbihView } from './components/AdhkarTasbihView';
+import {
+  DuasRuqyahView,
+  HadithView,
+  HijriCalendarView,
+  ScholarDoskiView,
+  SeerahNamesView,
+  TajweedView,
+  ZakatView,
+} from './components/IslamicSectionsViews';
+import { AudioPlayerBar } from './components/AudioPlayerBar';
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [lang] = useState<UILanguage>(() => readStorage('quran_lang', 'ku'));
+  const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [selectedCity, setSelectedCity] = useState<CityPreset>(() =>
+    readStorage('quran_city', CITY_PRESETS[0])
+  );
+
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [lastRead, setLastRead] = useState<LastReadState>(() =>
+    readStorage('quran_last_read', {
+      surahNumber: 1,
+      ayahNumberInSurah: 1,
+      page: 1,
+      mode: 'mushaf',
+      updatedAt: Date.now(),
+    })
+  );
+
+  const [selectedSurah, setSelectedSurah] = useState(() => lastRead.surahNumber || 1);
+  const [targetAyah, setTargetAyah] = useState<number | undefined>(
+    () => lastRead.ayahNumberInSurah || 1
+  );
+  const [readerMode, setReaderMode] = useState<ReaderMode>('mushaf');
+  const [mushafPage, setMushafPage] = useState(() => lastRead.page || 1);
+
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() =>
+    readStorage('quran_bookmarks', [])
+  );
+
+  const [khatma, setKhatma] = useState<KhatmaState>(() =>
+    readStorage('quran_khatma', {
+      completedJuz: [],
+      targetDays: 30,
+      startDate: new Date().toISOString().slice(0, 10),
+      dailyPagesRead: 0,
+    })
+  );
+
+  const [lifetimeTasbih, setLifetimeTasbih] = useState<number>(() =>
+    readStorage('quran_tasbih_total', 0)
+  );
+
+  const [reciterId, setReciterId] = useState<string>(() => {
+    const legacyMap: Record<string, string> = {
+      'ar.alafasy': 'Alafasy_128kbps',
+      'ar.husary': 'Husary_128kbps',
+      'ar.minshawi': 'Minshawy_Murattal_128kbps',
+      'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
+      'ar.mahermuaiqly': 'MaherAlMuaiqly128kbps',
+    };
+    const stored = readStorage('quran_reciter', 'Alafasy_128kbps');
+    return legacyMap[stored] ?? stored;
+  });
+
+  // Persistent Audio Player State
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [audioQueue, setAudioQueue] = useState<AyahData[]>([]);
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [repeatCount, setRepeatCount] = useState(1);
+  const [repeatRemaining, setRepeatRemaining] = useState(1);
+  const [audioProgress, setAudioProgress] = useState(0);
+
+  // Global Adhan Notification & Auto-Playback State
+  const [globalPrayerData, setGlobalPrayerData] = useState<PrayerTimesData | null>(null);
+  const [autoAdhanEnabled, setAutoAdhanEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('quran_auto_adhan');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [adhanMuezzinId, setAdhanMuezzinId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('quran_muezzin') || MUEZZIN_LIST[0].id;
+    } catch {
+      return MUEZZIN_LIST[0].id;
+    }
+  });
+  const [adhanBanner, setAdhanBanner] = useState<{
+    prayerLabel: string;
+    timeLabel: string;
+    muezzinName: string;
+    muezzinId: string;
+    isPlaying: boolean;
+    audioBlocked: boolean;
+  } | null>(null);
+
+  const globalAdhanAudioRef = useRef<HTMLAudioElement | null>(null);
+  const lastAdhanKeyRef = useRef<string>('');
+  const adhanTriedFallbackRef = useRef(false);
+
+  const t = I18N[lang];
+  const currentPlayingAyah = audioQueue[queueIndex] ?? null;
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.classList.add('dark');
+  }, [lang]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_city', JSON.stringify(selectedCity));
+  }, [selectedCity]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_last_read', JSON.stringify(lastRead));
+  }, [lastRead]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_bookmarks', JSON.stringify(bookmarks));
+  }, [bookmarks]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_khatma', JSON.stringify(khatma));
+  }, [khatma]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_tasbih_total', JSON.stringify(lifetimeTasbih));
+  }, [lifetimeTasbih]);
+
+  useEffect(() => {
+    localStorage.setItem('quran_reciter', JSON.stringify(reciterId));
+  }, [reciterId]);
+
+  useEffect(() => {
+    fetchPrayerTimesByCity(selectedCity)
+      .then(setGlobalPrayerData)
+      .catch(() => null);
+  }, [selectedCity]);
+
+  useEffect(() => {
+    const syncAdhanPrefs = () => {
+      try {
+        const autoSaved = localStorage.getItem('quran_auto_adhan');
+        setAutoAdhanEnabled(autoSaved === null ? true : autoSaved === 'true');
+        const muezzinSaved = localStorage.getItem('quran_muezzin');
+        if (muezzinSaved) setAdhanMuezzinId(muezzinSaved);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('adhan-settings-updated', syncAdhanPrefs);
+    window.addEventListener('storage', syncAdhanPrefs);
+    return () => {
+      window.removeEventListener('adhan-settings-updated', syncAdhanPrefs);
+      window.removeEventListener('storage', syncAdhanPrefs);
+    };
+  }, []);
+
+  const stopGlobalAdhan = () => {
+    const el = globalAdhanAudioRef.current;
+    if (el) {
+      el.pause();
+      el.currentTime = 0;
+    }
+    setAdhanBanner((prev) => (prev ? { ...prev, isPlaying: false } : null));
+  };
+
+  const triggerAdhanAlert = (prayerLabel: string, muezzinId: string, timeHHMM?: string) => {
+    const muezzin = MUEZZIN_LIST.find((m) => m.id === muezzinId) ?? MUEZZIN_LIST[0];
+    const now = new Date();
+    const fallbackTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
+    const timeLabel = formatTime12h(timeHHMM || fallbackTime);
+
+    // Pause Quran ayah audio so Adhan is heard clearly
+    audioRef.current?.pause();
+    setIsPlaying(false);
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        new Notification(`دەمێ بانگێ ${prayerLabel} هات`, {
+          body: `${selectedCity.nameKu} (${timeLabel}) · ب دەنگێ ${muezzin.nameKu}`,
+        });
+      } catch {
+        // ignore notification errors in constrained browsers
+      }
+    }
+
+    const el = globalAdhanAudioRef.current;
+    if (!el) {
+      setAdhanBanner({
+        prayerLabel,
+        timeLabel,
+        muezzinName: muezzin.nameKu,
+        muezzinId: muezzin.id,
+        isPlaying: false,
+        audioBlocked: true,
+      });
+      return;
+    }
+
+    adhanTriedFallbackRef.current = false;
+    el.pause();
+    el.src = muezzin.url;
+    el.load();
+
+    setAdhanBanner({
+      prayerLabel,
+      timeLabel,
+      muezzinName: muezzin.nameKu,
+      muezzinId: muezzin.id,
+      isPlaying: true,
+      audioBlocked: false,
+    });
+
+    el.play().catch(() => {
+      setAdhanBanner((prev) =>
+        prev ? { ...prev, isPlaying: false, audioBlocked: true } : null
+      );
+    });
+  };
+
+  useEffect(() => {
+    if (!autoAdhanEnabled || !globalPrayerData) return;
+    const prayerList = [
+      { key: 'Fajr', label: 'سپێدە', time: globalPrayerData.timings.Fajr },
+      { key: 'Dhuhr', label: 'نیڤرۆ', time: globalPrayerData.timings.Dhuhr },
+      { key: 'Asr', label: 'ئێڤار', time: globalPrayerData.timings.Asr },
+      { key: 'Maghrib', label: 'مەغرەب', time: globalPrayerData.timings.Maghrib },
+      { key: 'Isha', label: 'عیشا', time: globalPrayerData.timings.Isha },
+    ];
+
+    const interval = setInterval(() => {
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(
+        now.getMinutes()
+      ).padStart(2, '0')}`;
+      const dayKey = `${now.toISOString().slice(0, 10)}_${hhmm}`;
+
+      for (const p of prayerList) {
+        if (p.time === hhmm && lastAdhanKeyRef.current !== dayKey) {
+          lastAdhanKeyRef.current = dayKey;
+          triggerAdhanAlert(p.label, adhanMuezzinId, p.time);
+          break;
+        }
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [autoAdhanEnabled, globalPrayerData, adhanMuezzinId, selectedCity.nameKu]);
+
+  const advanceNextPageOrSurah = async () => {
+    if (activeTab === 'quran' && mushafPage < 604) {
+      const nextPage = mushafPage + 1;
+      try {
+        const nextData = await fetchMushafPage(nextPage);
+        if (nextData.ayahs.length > 0) {
+          setMushafPage(nextPage);
+          setTargetAyah(undefined);
+          setAudioQueue(nextData.ayahs);
+          setQueueIndex(0);
+          setRepeatRemaining(repeatCount);
+          setIsPlaying(true);
+          return;
+        }
+      } catch {
+        // fallback stop below
+      }
+    }
+    setIsPlaying(false);
+    setAudioProgress(0);
+  };
+
+  useEffect(() => {
+    // Prefetch next Mushaf page when nearing the end of current audio queue
+    if (
+      activeTab === 'quran' &&
+      readerMode === 'mushaf' &&
+      isPlaying &&
+      mushafPage < 604 &&
+      audioQueue.length > 0 &&
+      queueIndex >= audioQueue.length - 2
+    ) {
+      fetchMushafPage(mushafPage + 1).catch(() => null);
+    }
+  }, [activeTab, readerMode, isPlaying, mushafPage, audioQueue.length, queueIndex]);
+
+  useEffect(() => {
+    if (!audioRef.current) {
+      audioRef.current = new Audio();
+    }
+    const audio = audioRef.current;
+
+    const handleTimeUpdate = () => {
+      if (audio.duration && Number.isFinite(audio.duration)) {
+        setAudioProgress((audio.currentTime / audio.duration) * 100);
+      }
+    };
+
+    const handleEnded = () => {
+      if (repeatRemaining > 1) {
+        setRepeatRemaining((r) => (r >= 999 ? 999 : r - 1));
+        audio.currentTime = 0;
+        audio.play().catch(() => setIsPlaying(false));
+        return;
+      }
+
+      if (queueIndex + 1 < audioQueue.length) {
+        setRepeatRemaining(repeatCount);
+        setQueueIndex((idx) => idx + 1);
+      } else {
+        advanceNextPageOrSurah();
+      }
+    };
+
+    audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('ended', handleEnded);
+    return () => {
+      audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('ended', handleEnded);
+    };
+  });
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !currentPlayingAyah) return;
+    const url = getAudioUrl(
+      reciterId,
+      currentPlayingAyah.number,
+      currentPlayingAyah.surahNumber,
+      currentPlayingAyah.numberInSurah
+    );
+    if (audio.src !== url) {
+      audio.src = url;
+      setAudioProgress(0);
+    }
+    audio.playbackRate = playbackRate;
+    if (isPlaying) {
+      audio.play().catch(() => setIsPlaying(false));
+    } else {
+      audio.pause();
+    }
+  }, [currentPlayingAyah, isPlaying, playbackRate, reciterId]);
+
+  const handlePlayQueue = (ayahs: AyahData[], startIndex: number) => {
+    setAudioQueue(ayahs);
+    setQueueIndex(startIndex);
+    setRepeatRemaining(repeatCount);
+    setIsPlaying(true);
+  };
+
+  const handlePlaySingleAyah = (ayah: AyahData) => {
+    handlePlayQueue([ayah], 0);
+  };
+
+  const handleOpenSurah = (
+    surahNumber: number,
+    ayahNumber?: number,
+    mode: ReaderMode = readerMode
+  ) => {
+    setActiveTab('quran');
+    setIndexOpen(false);
+    setSelectedSurah(surahNumber);
+    setTargetAyah(ayahNumber);
+    setReaderMode(mode);
+    const startPage = SURAHS.find((s) => s.number === surahNumber)?.startPage ?? 1;
+    setMushafPage(startPage);
+    if (ayahNumber && ayahNumber > 1) {
+      fetchAyahPageNumber(surahNumber, ayahNumber).then((pg) => setMushafPage(pg));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenPage = (pageNumber: number, mode?: ReaderMode) => {
+    setActiveTab('quran');
+    setIndexOpen(false);
+    setMushafPage(pageNumber);
+    setTargetAyah(undefined);
+    if (mode) {
+      setReaderMode(mode);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleBookmark = (ayah: AyahData, note = '') => {
+    setBookmarks((prev) => {
+      const exists = prev.some((b) => b.globalAyahNumber === ayah.number);
+      if (exists && !note) {
+        return prev.filter((b) => b.globalAyahNumber !== ayah.number);
+      }
+      if (exists) {
+        return prev.map((b) =>
+          b.globalAyahNumber === ayah.number ? { ...b, note } : b
+        );
+      }
+      const next: BookmarkItem = {
+        id: `${ayah.surahNumber}-${ayah.numberInSurah}`,
+        surahNumber: ayah.surahNumber,
+        ayahNumberInSurah: ayah.numberInSurah,
+        globalAyahNumber: ayah.number,
+        page: ayah.page,
+        textAr: ayah.textAr,
+        textKu: ayah.textKu,
+        note,
+        createdAt: Date.now(),
+      };
+      return [next, ...prev];
+    });
+  };
+
+  const handleUpdateBookmarkNote = (globalAyahNumber: number, note: string) => {
+    setBookmarks((prev) =>
+      prev.map((b) => (b.globalAyahNumber === globalAyahNumber ? { ...b, note } : b))
+    );
+  };
+
+  const handleCycleSpeed = () => {
+    const speeds = [0.75, 1, 1.25, 1.5];
+    const next = speeds[(speeds.indexOf(playbackRate) + 1) % speeds.length];
+    setPlaybackRate(next);
+  };
+
+  const handleCycleRepeat = () => {
+    const modes = [1, 3, 5, 999];
+    const next = modes[(modes.indexOf(repeatCount) + 1) % modes.length];
+    setRepeatCount(next);
+    setRepeatRemaining(next);
+  };
+
+  const navigateTab = (tab: AppTab) => {
+    setActiveTab(tab);
+    setIndexOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <audio
+        ref={globalAdhanAudioRef}
+        preload="none"
+        className="hidden"
+        onEnded={() => setAdhanBanner((prev) => (prev ? { ...prev, isPlaying: false } : null))}
+        onError={() => {
+          const el = globalAdhanAudioRef.current;
+          if (!el || !adhanBanner || adhanTriedFallbackRef.current) return;
+          const m = MUEZZIN_LIST.find((x) => x.id === adhanBanner.muezzinId);
+          if (m?.fallbackUrl) {
+            adhanTriedFallbackRef.current = true;
+            el.src = m.fallbackUrl;
+            el.load();
+            el.play().catch(() =>
+              setAdhanBanner((prev) =>
+                prev ? { ...prev, isPlaying: false, audioBlocked: true } : null
+              )
+            );
+          }
+        }}
+      />
+
+      <TopHeader activeTab={activeTab} onSelectTab={navigateTab} />
+
+      {adhanBanner && (
+        <div className="sticky top-16 z-40 px-3 pt-2 max-w-3xl mx-auto w-full">
+          <div className="emerald-card-featured rounded-2xl border border-[#e4ba5a]/75 px-4 py-3 shadow-2xl flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl gold-cta flex items-center justify-center shrink-0">
+                <Bell className="w-5 h-5 text-[#1c1405]" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#efd077]">
+                  دەمێ بانگێ {adhanBanner.prayerLabel} هات ({adhanBanner.timeLabel})
+                </p>
+                <p className="text-xs text-[#d6e0d9]">
+                  {selectedCity.nameKu} · دەنگێ {adhanBanner.muezzinName}
+                  {adhanBanner.audioBlocked && !adhanBanner.isPlaying
+                    ? ' · ل سەر گوهداریێ بدە بۆ دەنگێ بانگی'
+                    : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {adhanBanner.isPlaying ? (
+                <button
+                  type="button"
+                  onClick={stopGlobalAdhan}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-xs font-bold text-rose-100 cursor-pointer"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>ڕاگرتنا بانگی</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => triggerAdhanAlert(adhanBanner.prayerLabel, adhanBanner.muezzinId)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full gold-cta text-xs font-bold cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>لێدانا بانگی</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  stopGlobalAdhan();
+                  setAdhanBanner(null);
+                }}
+                aria-label="گرتن"
+                className="w-8 h-8 rounded-full bg-[#102619] border border-white/10 text-[#c8d4cc] hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1">
+        {activeTab === 'home' && (
+          <HomeDashboard
+            khatma={khatma}
+            lastRead={lastRead}
+            lifetimeTasbih={lifetimeTasbih}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
+            onNavigate={navigateTab}
+            onOpenMushafPage={(pg) => handleOpenPage(pg, 'mushaf')}
+            onOpenSurah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+            onPlayGlobalAyah={(globalNumber, surahNumber, ayahNumber, textAr, textKu) =>
+              handlePlaySingleAyah({
+                number: globalNumber,
+                numberInSurah: ayahNumber,
+                surahNumber,
+                textAr,
+                textKu,
+                textEn: '',
+                tafsirAr: '',
+                page: 1,
+                juz: 1,
+                hizbQuarter: 1,
+                sajda: false,
+              })
+            }
+          />
+        )}
+
+        {activeTab === 'quran' && indexOpen && (
+          <QuranIndexView
+            lang={lang}
+            lastRead={lastRead}
+            khatma={khatma}
+            t={t}
+            onOpenSurah={handleOpenSurah}
+            onOpenPage={(pg) => handleOpenPage(pg, 'mushaf')}
+            onClose={() => setIndexOpen(false)}
+          />
+        )}
+
+        {activeTab === 'quran' && !indexOpen && (
+          <SurahReader
+            surahNumber={selectedSurah}
+            targetAyah={targetAyah}
+            mode={readerMode}
+            mushafPage={mushafPage}
+            lang={lang}
+            reciterId={reciterId}
+            playingGlobalAyah={currentPlayingAyah?.number ?? null}
+            isAudioPlaying={isPlaying}
+            bookmarks={bookmarks}
+            t={t}
+            onOpenIndex={() => setIndexOpen(true)}
+            onChangeMode={setReaderMode}
+            onSelectSurah={(num, ayah) => handleOpenSurah(num, ayah, readerMode)}
+            onSelectPage={(pg) => handleOpenPage(pg)}
+            onChangeReciter={setReciterId}
+            onPlayQueue={handlePlayQueue}
+            onTogglePlayPause={() => setIsPlaying((p) => !p)}
+            onPauseAyahAudio={() => {
+              audioRef.current?.pause();
+              setIsPlaying(false);
+            }}
+            onToggleBookmark={handleToggleBookmark}
+            onUpdateBookmarkNote={handleUpdateBookmarkNote}
+            onUpdateLastRead={(surahNumber, ayahNumberInSurah, page, mode) =>
+              setLastRead({
+                surahNumber,
+                ayahNumberInSurah,
+                page,
+                mode,
+                updatedAt: Date.now(),
+              })
+            }
+          />
+        )}
+
+        {activeTab === 'kids' && (
+          <KidsQuranView
+            playingGlobalAyah={currentPlayingAyah?.number ?? null}
+            isAudioPlaying={isPlaying}
+            onPlayQueue={handlePlayQueue}
+            onTogglePlayPause={() => setIsPlaying((p) => !p)}
+          />
+        )}
+
+        {activeTab === 'prayer' && (
+          <PrayerQiblaView
+            lang={lang}
+            t={t}
+            onTriggerTestAdhan={(prayerLabel, muezzinId) =>
+              triggerAdhanAlert(prayerLabel, muezzinId)
+            }
+          />
+        )}
+
+        {activeTab === 'khatma' && (
+          <KhatmaBookmarksView
+            khatma={khatma}
+            bookmarks={bookmarks}
+            lang={lang}
+            t={t}
+            onToggleJuz={(juzNum) =>
+              setKhatma((prev) => ({
+                ...prev,
+                completedJuz: prev.completedJuz.includes(juzNum)
+                  ? prev.completedJuz.filter((j) => j !== juzNum)
+                  : [...prev.completedJuz, juzNum].sort((a, b) => a - b),
+              }))
+            }
+            onChangeTargetDays={(days) =>
+              setKhatma((prev) => ({ ...prev, targetDays: days }))
+            }
+            onResetKhatma={() =>
+              setKhatma((prev) => ({ ...prev, completedJuz: [] }))
+            }
+            onRemoveBookmark={(globalAyah) =>
+              setBookmarks((prev) =>
+                prev.filter((b) => b.globalAyahNumber !== globalAyah)
+              )
+            }
+            onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+          />
+        )}
+
+        {activeTab === 'zakat' && <ZakatView onBack={() => navigateTab('home')} />}
+
+        {activeTab === 'duas' && (
+          <DuasRuqyahView
+            onBack={() => navigateTab('home')}
+            onPlayAyah={handlePlaySingleAyah}
+            onJumpToMushaf={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+          />
+        )}
+
+        {activeTab === 'adhkar' && (
+          <AdhkarTasbihView
+            lang={lang}
+            t={t}
+            lifetimeTasbih={lifetimeTasbih}
+            onIncrementLifetimeTasbih={() => setLifetimeTasbih((n) => n + 1)}
+            onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+          />
+        )}
+
+        {activeTab === 'seerah' && <SeerahNamesView onBack={() => navigateTab('home')} />}
+
+        {activeTab === 'tajweed' && (
+          <TajweedView
+            onBack={() => navigateTab('home')}
+            onPlayAyah={handlePlaySingleAyah}
+            onJumpToMushaf={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+          />
+        )}
+
+        {activeTab === 'calendar' && <HijriCalendarView onBack={() => navigateTab('home')} />}
+
+        {activeTab === 'search' && (
+          <SearchView
+            lang={lang}
+            t={t}
+            onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+            onPlayAyah={handlePlaySingleAyah}
+          />
+        )}
+
+        {activeTab === 'scholar' && (
+          <ScholarDoskiView
+            onBack={() => navigateTab('home')}
+            onJumpToMushaf={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+          />
+        )}
+
+        {activeTab === 'hadith' && <HadithView onBack={() => navigateTab('home')} />}
+      </main>
+
+      <AudioPlayerBar
+        currentAyah={currentPlayingAyah}
+        isPlaying={isPlaying}
+        reciterId={reciterId}
+        playbackRate={playbackRate}
+        repeatCount={repeatCount}
+        repeatRemaining={repeatRemaining}
+        progressPercent={audioProgress}
+        lang={lang}
+        t={t}
+        onTogglePlay={() => setIsPlaying((p) => !p)}
+        onNextAyah={() => {
+          if (queueIndex + 1 < audioQueue.length) {
+            setRepeatRemaining(repeatCount);
+            setQueueIndex((i) => i + 1);
+            setIsPlaying(true);
+          } else {
+            advanceNextPageOrSurah();
+          }
+        }}
+        onPrevAyah={() => {
+          if (queueIndex > 0) {
+            setRepeatRemaining(repeatCount);
+            setQueueIndex((i) => i - 1);
+            setIsPlaying(true);
+          }
+        }}
+        onChangeSpeed={handleCycleSpeed}
+        onCycleRepeat={handleCycleRepeat}
+        onJumpToPlaying={() => {
+          if (currentPlayingAyah) {
+            handleOpenPage(currentPlayingAyah.page);
+          }
+        }}
+        onClose={() => {
+          audioRef.current?.pause();
+          setIsPlaying(false);
+          setAudioQueue([]);
+        }}
+      />
+
+      {activeTab !== 'home' && (
+        <footer className="py-3 pb-24 text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1">
+          <p>قورئانا پیرۆز و تەفسیرا ئاسان (بادینی)</p>
+          <p className="text-[#efd077]/90 font-semibold" dir="ltr">
+            copyright © hejarhelweyi
+          </p>
+        </footer>
+      )}
+    </div>
+  );
+}

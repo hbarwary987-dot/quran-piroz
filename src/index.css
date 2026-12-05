@@ -1,0 +1,128 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-ui: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    --font-quran: 'Amiri Quran', 'Amiri', serif;
+    --font-serif-title: 'Amiri', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-ui);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: #07140d;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(28, 82, 50, 0.35), transparent 60%),
+      radial-gradient(circle at 15% 40%, rgba(212, 175, 106, 0.06), transparent 45%);
+    color: #f4f1e8;
+    min-height: 100vh;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html.light body {
+    background-color: #f6f4ee;
+    background-image: none;
+    color: #1c1917;
+  }
+}
+
+.font-quran {
+  font-family: var(--font-quran);
+  line-height: 2.38;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.font-amiri {
+  font-family: var(--font-serif-title);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Emerald-Gold Card Surface matching design */
+.emerald-card {
+  background: linear-gradient(145deg, rgba(19, 46, 31, 0.92), rgba(11, 29, 19, 0.96));
+  border: 1px solid rgba(212, 175, 106, 0.2);
+}
+
+.emerald-card-featured {
+  background: linear-gradient(135deg, rgba(24, 62, 39, 0.95) 0%, rgba(16, 40, 27, 0.96) 55%, rgba(62, 53, 25, 0.48) 100%);
+  border: 1px solid rgba(228, 186, 90, 0.3);
+}
+
+.gold-cta {
+  background: linear-gradient(180deg, #f3d77f 0%, #dca842 100%);
+  color: #1c1405;
+}
+
+.gold-cta:hover {
+  background: linear-gradient(180deg, #f7df94 0%, #e5b34f 100%);
+}
+
+/* Mushaf Page Paper Surfaces */
+.mushaf-paper-parchment {
+  background-color: #fcf4df;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 252, 244, 0.72) 0%, rgba(244, 229, 193, 0.55) 100%);
+  color: #1c140c;
+  box-shadow:
+    0 20px 50px -14px rgba(0, 0, 0, 0.65),
+    inset 0 0 36px rgba(173, 134, 62, 0.14);
+}
+
+.mushaf-paper-white {
+  background-color: #ffffff;
+  color: #18181b;
+  box-shadow:
+    0 20px 50px -14px rgba(0, 0, 0, 0.45),
+    inset 0 0 28px rgba(173, 134, 62, 0.08);
+}
+
+.mushaf-paper-night {
+  background-color: #0c1b13;
+  background-image:
+    radial-gradient(ellipse at center, rgba(20, 48, 33, 0.55) 0%, rgba(8, 20, 14, 0.85) 100%);
+  color: #f3efe4;
+  box-shadow:
+    0 20px 50px -14px rgba(0, 0, 0, 0.72),
+    inset 0 0 32px rgba(212, 175, 106, 0.08);
+}
+
+.mushaf-line-justify {
+  text-align: justify;
+  text-align-last: right;
+  text-justify: inter-word;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

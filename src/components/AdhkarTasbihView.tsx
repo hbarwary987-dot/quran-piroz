@@ -1,0 +1,555 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowUpRight,
+  Check,
+  CheckCheck,
+  Copy,
+  Moon,
+  Plus,
+  RotateCcw,
+  Sun,
+  Sunrise,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { UILanguage } from '../types/quran';
+import { Translations } from '../data/i18n';
+import {
+  AFTER_PRAYER_AND_SLEEP_ADHKAR,
+  DhikrItem,
+  EVENING_ADHKAR,
+  MORNING_ADHKAR,
+  QURAN_DUAS,
+  TASBIH_PRESETS,
+} from '../data/adhkar';
+import { SURAHS } from '../data/surahs';
+
+interface AdhkarTasbihViewProps {
+  lang: UILanguage;
+  t: Translations;
+  lifetimeTasbih: number;
+  onIncrementLifetimeTasbih: () => void;
+  onJumpToAyah: (surahNumber: number, ayahNumber: number) => void;
+}
+
+type AdhkarSubTab = 'tasbih' | 'morning' | 'evening' | 'prayer_sleep' | 'duas';
+
+function playSubtleClickChime(completed = false) {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(completed ? 880 : 560, ctx.currentTime);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (completed ? 0.25 : 0.06));
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + (completed ? 0.26 : 0.07));
+    setTimeout(() => ctx.close().catch(() => null), 400);
+  } catch {
+    // ignore WebAudio restrictions
+  }
+}
+
+export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
+  lang,
+  t,
+  lifetimeTasbih,
+  onIncrementLifetimeTasbih,
+  onJumpToAyah,
+}) => {
+  const [subTab, setSubTab] = useState<AdhkarSubTab>('tasbih');
+  const [selectedPreset, setSelectedPreset] = useState(TASBIH_PRESETS[0]);
+  const [customText, setCustomText] = useState('');
+  const [customTarget, setCustomTarget] = useState(33);
+  const [usingCustom, setUsingCustom] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  const [count, setCount] = useState(0);
+  const [rounds, setRounds] = useState(0);
+  const [dhikrCounts, setDhikrCounts] = useState<Record<string, number>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const activeText = usingCustom && customText.trim() ? customText.trim() : selectedPreset.arabic;
+  const activeTarget = usingCustom ? Math.max(1, customTarget) : selectedPreset.target;
+
+  const handleTap = () => {
+    const next = count + 1;
+    if (next >= activeTarget) {
+      setCount(next);
+      if (next === activeTarget) {
+        setRounds((r) => r + 1);
+      }
+      if (soundEnabled) playSubtleClickChime(next === activeTarget);
+    } else {
+      setCount(next);
+      if (soundEnabled) playSubtleClickChime(false);
+    }
+    onIncrementLifetimeTasbih();
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(next === activeTarget ? [25, 35, 25] : 16);
+    }
+  };
+
+  const progress = Math.min(100, Math.round((count / activeTarget) * 100));
+  const ringRadius = 98;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const strokeDashoffset = ringCirc - (progress / 100) * ringCirc;
+
+  const renderDhikrList = (items: DhikrItem[], listTitle: string, accentBadge: string) => {
+    const completedCount = items.filter((it) => (dhikrCounts[it.id] ?? 0) >= it.target).length;
+    const listProgress = Math.round((completedCount / items.length) * 100);
+
+    return (
+      <div className="space-y-4">
+        {/* Progress Header */}
+        <div className="emerald-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-white">{listTitle}</h2>
+              <p className="text-xs text-[#9eb2a5]">{accentBadge}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="px-3.5 py-1.5 rounded-full gold-cta text-xs font-bold tabular-nums">
+                {completedCount} / {items.length} تەمام
+              </span>
+              {completedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDhikrCounts((prev) => {
+                      const next = { ...prev };
+                      items.forEach((it) => {
+                        delete next[it.id];
+                      });
+                      return next;
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#153122] border border-[#c8a951]/30 text-xs text-[#efd077] cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>سفرکرن</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="h-2 rounded-full bg-[#09160e] overflow-hidden border border-[#c8a951]/20">
+            <div
+              className="h-full bg-gradient-to-l from-[#efd077] to-[#b58a2d] transition-all duration-300"
+              style={{ width: `${listProgress}%` }}
+            />
+          </div>
+        </div>
+
+        {/* All Adhkar Cards */}
+        <div className="space-y-3.5">
+          {items.map((item) => {
+            const current = dhikrCounts[item.id] ?? 0;
+            const done = current >= item.target;
+
+            return (
+              <div
+                key={item.id}
+                className={`emerald-card rounded-2xl p-5 sm:p-6 space-y-3 transition-colors ${
+                  done ? 'border-emerald-400/50 bg-[#0d2418]/90' : ''
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-bold text-[#efd077]">{item.titleKu}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${item.arabic}\n${item.kurdish}`);
+                        setCopiedId(item.id);
+                        setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="p-2 rounded-full bg-[#153122] border border-[#c8a951]/25 text-[#efd077] cursor-pointer"
+                      aria-label="کۆپی"
+                    >
+                      {copiedId === item.id ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <p dir="rtl" className="font-quran text-2xl sm:text-[26px] text-white leading-[2.1]">
+                  {item.arabic}
+                </p>
+
+                <p
+                  dir={lang === 'en' ? 'ltr' : 'rtl'}
+                  className="text-xs sm:text-sm text-[#dce5df] leading-relaxed"
+                >
+                  {lang === 'en' ? item.english : item.kurdish}
+                </p>
+
+                <p className="text-[11px] sm:text-xs text-[#9eb2a5] bg-[#09160e]/80 px-3 py-2 rounded-xl border border-[#c8a951]/15">
+                  ✦ {item.virtueKu}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (done) return;
+                      const next = current + 1;
+                      setDhikrCounts((prev) => ({ ...prev, [item.id]: next }));
+                      onIncrementLifetimeTasbih();
+                      if (soundEnabled) playSubtleClickChime(next >= item.target);
+                      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+                        navigator.vibrate(next >= item.target ? [25, 35, 25] : 14);
+                      }
+                    }}
+                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold tabular-nums transition-all cursor-pointer ${
+                      done
+                        ? 'gold-cta'
+                        : 'bg-[#153122] border border-[#c8a951]/45 text-[#efd077] hover:border-[#efd077] active:scale-[0.98]'
+                    }`}
+                  >
+                    {done && <CheckCheck className="w-4 h-4" />}
+                    <span>
+                      {current} / {item.target} · {done ? 'تەمام بوو' : 'لێبدە بۆ هژمارتنێ'}
+                    </span>
+                  </button>
+
+                  {current > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDhikrCounts((prev) => ({ ...prev, [item.id]: 0 }))
+                      }
+                      className="text-xs text-[#9eb2a5] hover:text-white px-2.5 py-1.5 cursor-pointer"
+                    >
+                      {t.resetCounter}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const tabStats = useMemo(
+    () => ({
+      morningDone: MORNING_ADHKAR.filter((i) => (dhikrCounts[i.id] ?? 0) >= i.target).length,
+      eveningDone: EVENING_ADHKAR.filter((i) => (dhikrCounts[i.id] ?? 0) >= i.target).length,
+    }),
+    [dhikrCounts]
+  );
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
+      <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-white">{t.adhkarTitle}</h1>
+          <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
+            هەمی تەسبیح، لیستا تەمام یا زکرێ سپێدەهیان، لیستا زکرێ ئێڤاران، زکرێ پشتی نڤێژان و دوعایێن قورئانی
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSoundEnabled((s) => !s)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full emerald-card text-xs font-semibold text-[#efd077] cursor-pointer"
+          >
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{soundEnabled ? 'دەنگ هەیە' : 'بێ دەنگ'}</span>
+          </button>
+
+          <span className="px-4 py-1.5 rounded-full gold-cta text-xs font-bold tabular-nums">
+            {t.totalCount}: {lifetimeTasbih.toLocaleString()}
+          </span>
+        </div>
+      </div>
+
+      {/* Dedicated 5-Tab Bar */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#09160e] border border-[#c8a951]/25">
+        <button
+          type="button"
+          onClick={() => setSubTab('tasbih')}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            subTab === 'tasbih' ? 'gold-cta' : 'text-[#c8d4cc] hover:text-white'
+          }`}
+        >
+          تەسبیح ({TASBIH_PRESETS.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('morning')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            subTab === 'morning' ? 'gold-cta' : 'text-[#c8d4cc] hover:text-white'
+          }`}
+        >
+          <Sunrise className="w-4 h-4" />
+          <span>زکرێ سپێدەهیان ({tabStats.morningDone}/{MORNING_ADHKAR.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('evening')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            subTab === 'evening' ? 'gold-cta' : 'text-[#c8d4cc] hover:text-white'
+          }`}
+        >
+          <Moon className="w-4 h-4" />
+          <span>زکرێ ئێڤاران ({tabStats.eveningDone}/{EVENING_ADHKAR.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('prayer_sleep')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            subTab === 'prayer_sleep' ? 'gold-cta' : 'text-[#c8d4cc] hover:text-white'
+          }`}
+        >
+          <Sun className="w-4 h-4" />
+          <span>پشتی نڤێژان و نڤستنێ</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('duas')}
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+            subTab === 'duas' ? 'gold-cta' : 'text-[#c8d4cc] hover:text-white'
+          }`}
+        >
+          دوعایێن قورئانی ({QURAN_DUAS.length})
+        </button>
+      </div>
+
+      {/* 1. ALL TASBIHS + DIGITAL RING */}
+      {subTab === 'tasbih' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Complete 16-item Tasbih List & Custom Input */}
+          <div className="lg:col-span-6 emerald-card rounded-3xl overflow-hidden flex flex-col max-h-[620px]">
+            <div className="p-4 border-b border-[#c8a951]/20 bg-[#09160e]/80 flex items-center justify-between">
+              <span className="text-xs font-bold text-[#efd077]">
+                هەمی زیکر و تەسبیحێن سوننەت ({TASBIH_PRESETS.length})
+              </span>
+              <span className="text-[11px] text-[#9eb2a5]">ئێکێ هەلبژێرە</span>
+            </div>
+
+            <div className="divide-y divide-[#c8a951]/15 overflow-y-auto flex-1">
+              {TASBIH_PRESETS.map((preset) => {
+                const active = !usingCustom && preset.id === selectedPreset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setUsingCustom(false);
+                      setSelectedPreset(preset);
+                      setCount(0);
+                    }}
+                    className={`w-full text-start p-4 transition-colors cursor-pointer ${
+                      active ? 'bg-[#e4ba5a]/15 border-s-4 border-[#efd077]' : 'hover:bg-white/5'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p dir="rtl" className="font-quran text-lg sm:text-xl text-white leading-relaxed">
+                        {preset.arabic}
+                      </p>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#153122] border border-[#c8a951]/30 text-[11px] font-bold text-[#efd077] tabular-nums shrink-0">
+                        {preset.target}×
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#c8d4cc] mt-1">
+                      {lang === 'en' ? preset.english : preset.kurdish}
+                    </p>
+                    <p className="text-[11px] text-[#9eb2a5] mt-1">✦ {preset.virtueKu}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Custom Zikr Input */}
+            <div className="p-4 space-y-2.5 bg-[#09160e] border-t border-[#c8a951]/25">
+              <p className="text-xs font-bold text-[#efd077] flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5" />
+                <span>زکرێ تایبەت یێ خۆ بنڤیسە</span>
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customText}
+                  onChange={(e) => {
+                    setCustomText(e.target.value);
+                    setUsingCustom(true);
+                  }}
+                  placeholder="وەک: اللهم اغفر لي وارحمني..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#08130d] border border-[#c8a951]/30 text-xs text-white"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={customTarget}
+                  onChange={(e) => setCustomTarget(Number(e.target.value) || 33)}
+                  className="w-16 px-2 py-2 rounded-xl bg-[#08130d] border border-[#c8a951]/30 text-xs text-center text-white tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Circular Progress Ring + Tap Counter */}
+          <div className="lg:col-span-6 emerald-card-featured rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center space-y-6 lg:sticky lg:top-24">
+            <div className="space-y-2">
+              <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#f3d77f] leading-relaxed">
+                {activeText}
+              </p>
+              {!usingCustom && (
+                <>
+                  <p className="text-xs sm:text-sm text-[#dce5df]">
+                    {lang === 'en' ? selectedPreset.english : selectedPreset.kurdish}
+                  </p>
+                  <p className="text-[11px] text-[#efd077]/85">✦ {selectedPreset.virtueKu}</p>
+                </>
+              )}
+            </div>
+
+            <div className="relative w-56 h-56 flex items-center justify-center">
+              <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90 pointer-events-none">
+                <circle cx="110" cy="110" r={ringRadius} fill="none" stroke="#183525" strokeWidth="8" />
+                <circle
+                  cx="110"
+                  cy="110"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#efd077"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCirc}
+                  strokeDashoffset={strokeDashoffset}
+                  style={{ transition: 'stroke-dashoffset 180ms ease' }}
+                />
+              </svg>
+
+              <button
+                type="button"
+                onClick={handleTap}
+                className="absolute inset-4 rounded-full bg-gradient-to-b from-[#1a3e29] to-[#0d2216] border border-[#c8a951]/45 hover:border-[#efd077] active:scale-[0.97] text-white flex flex-col items-center justify-center shadow-xl transition-transform cursor-pointer select-none"
+              >
+                <span className="font-mono-num text-5xl font-bold tabular-nums text-[#f3d77f]">
+                  {count}
+                </span>
+                <span className="text-xs text-[#c8d4cc] mt-2 tabular-nums">
+                  / {activeTarget} · {t.tapToCount}
+                </span>
+              </button>
+            </div>
+
+            <div className="w-full max-w-sm flex items-center justify-between text-xs text-[#c8d4cc] pt-3 border-t border-[#c8a951]/20 tabular-nums">
+              <span>ڕێژە: {progress}% · گەڕ: {rounds}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCount(0)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full emerald-card text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t.resetCounter}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. DEDICATED MORNING ADHKAR LIST */}
+      {subTab === 'morning' &&
+        renderDhikrList(
+          MORNING_ADHKAR,
+          'زکرێ سپێدەهیان یێ تەمام (أذكار الصباح)',
+          'هەمی ٢٠ زیکر و دوعایێن دروستێن سپێدێ ژ حەصنولموسلمی'
+        )}
+
+      {/* 3. DEDICATED EVENING ADHKAR LIST */}
+      {subTab === 'evening' &&
+        renderDhikrList(
+          EVENING_ADHKAR,
+          'زکرێ ئێڤاران یێ تەمام (أذكار المساء)',
+          'هەمی ٢٠ زیکر و دوعایێن دروستێن ئێڤاری بۆ پاراستنێ هەتا سپێدێ'
+        )}
+
+      {/* 4. AFTER-PRAYER & SLEEP ADHKAR */}
+      {subTab === 'prayer_sleep' &&
+        renderDhikrList(
+          AFTER_PRAYER_AND_SLEEP_ADHKAR,
+          'زکرێ پشتی نڤێژان و بەری نڤستنێ',
+          'زیکرێن سوننەت پاش هەمی نڤێژێن فەرز و بەری نڤستنێ'
+        )}
+
+      {/* 5. QURANIC DUAS */}
+      {subTab === 'duas' && (
+        <div className="space-y-3.5">
+          {QURAN_DUAS.map((dua) => {
+            const surah = SURAHS.find((s) => s.number === dua.surah);
+            return (
+              <div key={dua.id} className="emerald-card rounded-2xl p-5 sm:p-6 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-[#9eb2a5]">
+                    <span className="font-bold text-[#efd077]">
+                      {surah?.nameAr} ({dua.surah}:{dua.ayah})
+                    </span>
+                    <span aria-hidden="true"> · </span>
+                    <span>{lang === 'en' ? dua.occasionEn : dua.occasionKu}</span>
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(`${dua.arabic}\n${dua.kurdish}`);
+                        setCopiedId(dua.id);
+                        setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="p-2 rounded-full bg-[#153122] border border-[#c8a951]/30 text-[#efd077] cursor-pointer"
+                    >
+                      {copiedId === dua.id ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onJumpToAyah(dua.surah, dua.ayah)}
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full gold-cta text-xs font-bold cursor-pointer shrink-0"
+                    >
+                      <span>{t.openSurah}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-white leading-loose">
+                  {dua.arabic}
+                </p>
+
+                <p
+                  dir={lang === 'en' ? 'ltr' : 'rtl'}
+                  className="text-sm text-[#c8d4cc] leading-relaxed"
+                >
+                  {lang === 'en' ? dua.english : dua.kurdish}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

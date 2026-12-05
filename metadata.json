@@ -1,0 +1,6 @@
+{
+  "name": "قورئانا پیرۆز · Al-Quran Sanctuary",
+  "description": "A complete Quran reading, audio recitation, tafsir, khatma tracker, prayer times, qibla compass, and adhkar application in Kurdish, Arabic, and English.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
