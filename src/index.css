@@ -13,6 +13,7 @@
     font-family: var(--font-ui);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
   }
 
   body {
@@ -22,6 +23,7 @@
       radial-gradient(circle at 15% 40%, rgba(212, 175, 106, 0.06), transparent 45%);
     color: #f4f1e8;
     min-height: 100vh;
+    overscroll-behavior-y: contain;
     transition: background-color 180ms ease, color 180ms ease;
   }
 

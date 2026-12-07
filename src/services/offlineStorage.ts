@@ -1,0 +1,814 @@
+import { AyahData, MushafPageData, WordToken } from '../types/quran';
+import { SURAHS } from '../data/surahs';
+import {
+  getBadiniTafsirForAyah,
+  getGlobalAyahIndex,
+  loadBadiniTafsirLines,
+} from './badiniTafsir';
+
+const DB_NAME = 'quran_offline_db';
+const DB_VERSION = 1;
+const STORE_PAGES = 'mushafPages';
+const STORE_WORDS = 'pageWords';
+const STORE_TAFSIR = 'tafsirText';
+const AUDIO_CACHE_NAME = 'quran-audio-offline-v1';
+const OFFLINE_AUDIO_MAP_KEY = 'quran_offline_audio_map';
+
+const LEGACY_RECITER_MAP: Record<string, string> = {
+  'ar.alafasy': 'Alafasy_128kbps',
+  'ar.husary': 'Husary_128kbps',
+  'ar.minshawi': 'Minshawy_Murattal_128kbps',
+  'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
+  'ar.mahermuaiqly': 'MaherAlMuaiqly128kbps',
+};
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+const activeBlobUrls = new Map<string, string>();
+
+function openOfflineDb(): Promise<IDBDatabase> {
+  if (typeof indexedDB === 'undefined') {
+    return Promise.reject(new Error('IndexedDB unavailable'));
+  }
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_PAGES)) {
+          db.createObjectStore(STORE_PAGES, { keyPath: 'pageNumber' });
+        }
+        if (!db.objectStoreNames.contains(STORE_WORDS)) {
+          db.createObjectStore(STORE_WORDS);
+        }
+        if (!db.objectStoreNames.contains(STORE_TAFSIR)) {
+          db.createObjectStore(STORE_TAFSIR);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => {
+        dbPromise = null;
+        reject(req.error);
+      };
+    });
+  }
+  return dbPromise;
+}
+
+export async function getBadiniTafsirFromIDB(): Promise<string[] | null> {
+  try {
+    const db = await openOfflineDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_TAFSIR, 'readonly');
+      const req = tx.objectStore(STORE_TAFSIR).get('badini');
+      req.onsuccess = () => resolve((req.result as string[] | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function saveBadiniTafsirToIDB(lines: string[]): Promise<void> {
+  try {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_TAFSIR, 'readwrite');
+      tx.objectStore(STORE_TAFSIR).put(lines, 'badini');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore storage quota errors silently
+  }
+}
+
+export async function getMushafPageFromIDB(
+  pageNumber: number
+): Promise<MushafPageData | null> {
+  try {
+    const db = await openOfflineDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_PAGES, 'readonly');
+      const req = tx.objectStore(STORE_PAGES).get(pageNumber);
+      req.onsuccess = () => resolve((req.result as MushafPageData | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function saveMushafPageToIDB(data: MushafPageData): Promise<void> {
+  try {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_PAGES, 'readwrite');
+      tx.objectStore(STORE_PAGES).put(data);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
+  }
+}
+
+export async function getAllCachedMushafPagesFromIDB(): Promise<MushafPageData[]> {
+  try {
+    const db = await openOfflineDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_PAGES, 'readonly');
+      const req = tx.objectStore(STORE_PAGES).getAll();
+      req.onsuccess = () => resolve((req.result as MushafPageData[]) ?? []);
+      req.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function getAllKeysFromStore(storeName: string): Promise<Set<number>> {
+  try {
+    const db = await openOfflineDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).getAllKeys();
+      req.onsuccess = () =>
+        resolve(new Set((req.result as number[] | undefined) ?? []));
+      req.onerror = () => resolve(new Set());
+    });
+  } catch {
+    return new Set();
+  }
+}
+
+export async function getPageWordsFromIDB(
+  pageNumber: number
+): Promise<Record<string, WordToken[]> | null> {
+  try {
+    const db = await openOfflineDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_WORDS, 'readonly');
+      const req = tx.objectStore(STORE_WORDS).get(pageNumber);
+      req.onsuccess = () =>
+        resolve((req.result as Record<string, WordToken[]> | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function savePageWordsToIDB(
+  pageNumber: number,
+  wordsMap: Record<string, WordToken[]>
+): Promise<void> {
+  try {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_WORDS, 'readwrite');
+      tx.objectStore(STORE_WORDS).put(wordsMap, pageNumber);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
+  }
+}
+
+export async function getCachedMushafStats(): Promise<{
+  pagesCount: number;
+  wordsCount: number;
+  storageUsedMB: number | null;
+}> {
+  let pagesCount = 0;
+  let wordsCount = 0;
+  try {
+    const db = await openOfflineDb();
+    pagesCount = await new Promise((resolve) => {
+      const tx = db.transaction(STORE_PAGES, 'readonly');
+      const req = tx.objectStore(STORE_PAGES).count();
+      req.onsuccess = () => resolve(req.result || 0);
+      req.onerror = () => resolve(0);
+    });
+    wordsCount = await new Promise((resolve) => {
+      const tx = db.transaction(STORE_WORDS, 'readonly');
+      const req = tx.objectStore(STORE_WORDS).count();
+      req.onsuccess = () => resolve(req.result || 0);
+      req.onerror = () => resolve(0);
+    });
+  } catch {
+    // ignore
+  }
+
+  let storageUsedMB: number | null = null;
+  try {
+    if (navigator.storage?.estimate) {
+      const est = await navigator.storage.estimate();
+      if (typeof est.usage === 'number') {
+        storageUsedMB = Math.round((est.usage / (1024 * 1024)) * 10) / 10;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return { pagesCount, wordsCount, storageUsedMB };
+}
+
+function stripBismillahLocal(
+  text: string,
+  surahNumber: number,
+  numberInSurah: number
+): string {
+  if (surahNumber === 1 || surahNumber === 9 || numberInSurah !== 1) {
+    return text;
+  }
+  const target = 'بسم الله الرحمن الرحيم';
+  let tIdx = 0;
+  let i = 0;
+  while (i < text.length && tIdx < target.length) {
+    const code = text.charCodeAt(i);
+    const isMark =
+      (code >= 0x064b && code <= 0x065f) ||
+      code === 0x0670 ||
+      code === 0x0640 ||
+      (code >= 0x06d6 && code <= 0x06ed);
+    if (isMark) {
+      i++;
+      continue;
+    }
+    let ch = text[i];
+    if (ch === '\u0671') ch = 'ا';
+    if (ch === target[tIdx]) {
+      tIdx++;
+      i++;
+    } else if (target[tIdx] === ' ' && /\s/.test(ch)) {
+      tIdx++;
+      i++;
+    } else {
+      return text;
+    }
+  }
+  if (tIdx < target.length) return text;
+  while (i < text.length) {
+    const code = text.charCodeAt(i);
+    const isMark =
+      (code >= 0x064b && code <= 0x065f) ||
+      code === 0x0670 ||
+      code === 0x0640 ||
+      (code >= 0x06d6 && code <= 0x06ed);
+    if (isMark || /\s/.test(text[i])) i++;
+    else break;
+  }
+  return text.slice(i).trim();
+}
+
+async function fetchJsonWithRetry<T>(
+  url: string,
+  signal?: AbortSignal,
+  retries = 3,
+  timeoutMs = 22000
+): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < retries; attempt++) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(), timeoutMs);
+    const onExternalAbort = () => timeoutController.abort();
+    signal?.addEventListener('abort', onExternalAbort, { once: true });
+
+    try {
+      const res = await fetch(url, { signal: timeoutController.signal });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      lastErr = err;
+      if (attempt < retries - 1) {
+        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onExternalAbort);
+    }
+  }
+  throw lastErr;
+}
+
+const SURAH_GLOBAL_OFFSETS: Record<number, number> = (() => {
+  const map: Record<number, number> = {};
+  let offset = 0;
+  for (const s of SURAHS) {
+    map[s.number] = offset;
+    offset += s.ayahCount;
+  }
+  return map;
+})();
+
+export async function downloadFullMushafOffline(
+  onProgress: (percent: number, labelKu: string) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('OFFLINE_NOW');
+  }
+
+  onProgress(4, 'بارکرنا تەفسیرا بادینی...');
+  const badiniLines = await loadBadiniTafsirLines();
+  await saveBadiniTafsirToIDB(badiniLines);
+
+  const existingPages = await getAllKeysFromStore(STORE_PAGES);
+  const existingWords = await getAllKeysFromStore(STORE_WORDS);
+
+  // Check if any already-cached pages are missing Badini Tafsir (e.g. from older caches) and repair them
+  if (existingPages.size > 0) {
+    const samplePage = await getMushafPageFromIDB(Array.from(existingPages)[0]);
+    if (samplePage && samplePage.ayahs.some((a) => !a.textKu || !a.textKu.trim())) {
+      const allPages = await getAllCachedMushafPagesFromIDB();
+      const dbRepair = await openOfflineDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = dbRepair.transaction(STORE_PAGES, 'readwrite');
+        const store = tx.objectStore(STORE_PAGES);
+        for (const pg of allPages) {
+          if (pg.ayahs.some((a) => !a.textKu || !a.textKu.trim())) {
+            store.put({
+              ...pg,
+              ayahs: pg.ayahs.map((a) => ({
+                ...a,
+                textKu:
+                  a.textKu && a.textKu.trim()
+                    ? a.textKu
+                    : getBadiniTafsirForAyah(badiniLines, a.surahNumber, a.numberInSurah, a.number),
+              })),
+            } satisfies MushafPageData);
+          }
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+  }
+
+  let hasAllTextPages = existingPages.size >= 604;
+
+  if (!hasAllTextPages) {
+    onProgress(12, 'دابەزاندنا دەقێ ھەمی ٦٠٤ لاپەڕێن قورئانێ...');
+    try {
+      const arJson = await fetchJsonWithRetry<{
+        data?: {
+          surahs?: Array<{
+            number: number;
+            name?: string;
+            englishName?: string;
+            ayahs?: Array<{
+              number: number;
+              numberInSurah: number;
+              text: string;
+              page: number;
+              juz: number;
+              hizbQuarter: number;
+              sajda: boolean | Record<string, unknown>;
+            }>;
+          }>;
+        };
+      }>('https://api.alquran.cloud/v1/quran/quran-uthmani', signal, 2, 25000);
+
+      const pagesMap = new Map<number, AyahData[]>();
+      for (const s of arJson.data?.surahs ?? []) {
+        const sNum = Number(s.number);
+        for (const a of s.ayahs ?? []) {
+          const pageNum = Number(a.page);
+          if (!pagesMap.has(pageNum)) pagesMap.set(pageNum, []);
+          const cleanAr = stripBismillahLocal(a.text, sNum, a.numberInSurah);
+          pagesMap.get(pageNum)!.push({
+            number: a.number,
+            numberInSurah: a.numberInSurah,
+            surahNumber: sNum,
+            surahNameAr: s.name ?? '',
+            surahNameEn: s.englishName ?? '',
+            textAr: cleanAr || a.text,
+            textKu: getBadiniTafsirForAyah(badiniLines, sNum, a.numberInSurah, a.number),
+            textEn: '',
+            tafsirAr: '',
+            page: pageNum,
+            juz: a.juz,
+            hizbQuarter: a.hizbQuarter,
+            sajda: Boolean(a.sajda),
+          });
+        }
+      }
+
+      if (pagesMap.size >= 604) {
+        onProgress(22, 'خەزنکرنا دەقێ ٦٠٤ لاپەڕان و تەفسیرێ...');
+        const db = await openOfflineDb();
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(STORE_PAGES, 'readwrite');
+          const store = tx.objectStore(STORE_PAGES);
+          pagesMap.forEach((ayahs, pageNumber) => {
+            store.put({ pageNumber, ayahs } satisfies MushafPageData);
+            existingPages.add(pageNumber);
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        hasAllTextPages = true;
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      // Fallback gracefully: pagesMap will be saved incrementally from Juz word-by-word API below!
+      hasAllTextPages = false;
+    }
+  }
+
+  // Fetch 15-line Mushaf layout & Tajweed words across all 30 Juz, saving incrementally per Juz
+  let completedJuz = 0;
+  const db = await openOfflineDb();
+
+  const fetchAndSaveJuz = async (juz: number) => {
+    const pageWordsForJuz = new Map<number, Record<string, WordToken[]>>();
+    const fallbackPagesForJuz = new Map<number, AyahData[]>();
+    let pageParam = 1;
+
+    while (pageParam) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const url = `https://api.quran.com/api/v4/verses/by_juz/${juz}?words=true&per_page=600&page=${pageParam}&word_fields=text_uthmani,text_uthmani_tajweed,line_number,page_number`;
+      const json = await fetchJsonWithRetry<{
+        verses?: Array<{
+          verse_key: string;
+          page_number?: number;
+          juz_number?: number;
+          rub_el_hizb_number?: number;
+          sajdah_number?: number | null;
+          words?: Array<{
+            id: number;
+            position: number;
+            char_type_name: string;
+            text_uthmani: string;
+            text_uthmani_tajweed?: string;
+            line_number?: number;
+            page_number?: number;
+            transliteration?: { text?: string };
+            translation?: { text?: string };
+          }>;
+        }>;
+        pagination?: { next_page?: number | null };
+      }>(url, signal, 3, 25000);
+
+      for (const v of json.verses ?? []) {
+        const [sNumRaw, aNumRaw] = v.verse_key.split(':').map(Number);
+        const sNum = sNumRaw || 1;
+        const aNum = aNumRaw || 1;
+        const sPad = String(sNum).padStart(3, '0');
+        const aPad = String(aNum).padStart(3, '0');
+        const versePage = v.page_number ?? v.words?.[0]?.page_number ?? 1;
+
+        if (!pageWordsForJuz.has(versePage)) {
+          pageWordsForJuz.set(versePage, {});
+        }
+        const pageEntry = pageWordsForJuz.get(versePage)!;
+
+        let seqWordIdx = 0;
+        const verseTextParts: string[] = [];
+        pageEntry[v.verse_key] = (v.words ?? [])
+          .filter((w) => w.char_type_name === 'word' || w.char_type_name === 'end')
+          .map((w) => {
+            let resolvedAudioUrl: string | null = null;
+            let fallbackAudioUrl: string | null = null;
+            if (w.char_type_name === 'word') {
+              seqWordIdx += 1;
+              verseTextParts.push(w.text_uthmani);
+              const wPad = String(seqWordIdx).padStart(3, '0');
+              resolvedAudioUrl = `https://audios.quranwbw.com/words/${sNum}/${sPad}_${aPad}_${wPad}.mp3`;
+              fallbackAudioUrl = `https://audio.qurancdn.com/wbw/${sPad}_${aPad}_${wPad}.mp3`;
+            }
+            return {
+              id: w.id,
+              position: w.position,
+              textUthmani: w.text_uthmani,
+              textTajweed: w.text_uthmani_tajweed ?? w.text_uthmani,
+              audioUrl: resolvedAudioUrl,
+              fallbackAudioUrl,
+              transliteration: w.transliteration?.text ?? '',
+              translationEn: w.translation?.text ?? '',
+              charType: w.char_type_name,
+              lineNumber: w.line_number ?? 1,
+              verseKey: v.verse_key,
+              surahNumber: sNum,
+              ayahNumberInSurah: aNum,
+            };
+          });
+
+        if (!hasAllTextPages && !existingPages.has(versePage)) {
+          if (!fallbackPagesForJuz.has(versePage)) {
+            fallbackPagesForJuz.set(versePage, []);
+          }
+          const globalNum = getGlobalAyahIndex(sNum, aNum, (SURAH_GLOBAL_OFFSETS[sNum] ?? 0) + aNum);
+          const surahMeta = SURAHS.find((item) => item.number === sNum);
+          fallbackPagesForJuz.get(versePage)!.push({
+            number: globalNum,
+            numberInSurah: aNum,
+            surahNumber: sNum,
+            surahNameAr: surahMeta ? `سُورَةُ ${surahMeta.nameAr}` : '',
+            surahNameEn: surahMeta?.nameEn ?? '',
+            textAr: verseTextParts.join(' '),
+            textKu: getBadiniTafsirForAyah(badiniLines, sNum, aNum, globalNum),
+            textEn: '',
+            tafsirAr: '',
+            page: versePage,
+            juz: v.juz_number ?? juz,
+            hizbQuarter: v.rub_el_hizb_number ?? 1,
+            sajda: Boolean(v.sajdah_number),
+          });
+        }
+      }
+
+      pageParam = json.pagination?.next_page ?? 0;
+    }
+
+    // Merge and save incrementally into IndexedDB (handles pages spanning two Juz!)
+    for (const [pageNum, wordsMap] of pageWordsForJuz.entries()) {
+      const prevWords = await getPageWordsFromIDB(pageNum);
+      const mergedWords = prevWords ? { ...prevWords, ...wordsMap } : wordsMap;
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORE_WORDS, 'readwrite');
+        tx.objectStore(STORE_WORDS).put(mergedWords, pageNum);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      existingWords.add(pageNum);
+    }
+
+    if (!hasAllTextPages && fallbackPagesForJuz.size > 0) {
+      for (const [pageNum, ayahs] of fallbackPagesForJuz.entries()) {
+        const prevPg = await getMushafPageFromIDB(pageNum);
+        const byGlobal = new Map<number, AyahData>();
+        (prevPg?.ayahs ?? []).forEach((a) => byGlobal.set(a.number, a));
+        ayahs.forEach((a) => byGlobal.set(a.number, a));
+        const mergedAyahs = Array.from(byGlobal.values()).sort((a, b) => a.number - b.number);
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction(STORE_PAGES, 'readwrite');
+          tx.objectStore(STORE_PAGES).put({ pageNumber: pageNum, ayahs: mergedAyahs });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    }
+
+    completedJuz += 1;
+    const pct = 24 + Math.round((completedJuz / 30) * 76);
+    onProgress(pct, `دابەزاندنا رێزێن موسحەفێ و تەجویدی (جزئـ ${completedJuz}/٣٠)...`);
+  };
+
+  for (let start = 1; start <= 30; start += 2) {
+    const batch = [start, start + 1].filter((j) => j <= 30);
+    await Promise.all(batch.map((j) => fetchAndSaveJuz(j)));
+  }
+
+  onProgress(100, 'ھەمی ٦٠٤ لاپەڕێن موسحەفێ بێ ئینتەرنێت ئامادەنە');
+}
+
+// ============================================================================
+// Offline Audio Cache (Cache API)
+// ============================================================================
+
+export function getOfflineAudioMap(): Record<string, number[]> {
+  try {
+    const raw = localStorage.getItem(OFFLINE_AUDIO_MAP_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, number[]>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveOfflineAudioMap(map: Record<string, number[]>): void {
+  try {
+    localStorage.setItem(OFFLINE_AUDIO_MAP_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
+
+export function isSurahAudioDownloaded(surahNumber: number, reciterId: string): boolean {
+  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const map = getOfflineAudioMap();
+  return Boolean(map[folder]?.includes(surahNumber));
+}
+
+export function getSurahAudioUrls(surahNumber: number, reciterId: string): string[] {
+  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const surah = SURAHS.find((s) => s.number === surahNumber);
+  if (!surah) return [];
+  const sPad = String(surahNumber).padStart(3, '0');
+  const urls: string[] = [];
+  for (let a = 1; a <= surah.ayahCount; a++) {
+    const aPad = String(a).padStart(3, '0');
+    urls.push(`https://everyayah.com/data/${folder}/${sPad}${aPad}.mp3`);
+  }
+  return urls;
+}
+
+async function fetchAndCacheAudioWithRetry(
+  cache: Cache,
+  url: string,
+  signal?: AbortSignal,
+  retries = 2
+): Promise<void> {
+  const existing = await cache.match(url);
+  if (existing) return;
+
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    try {
+      const res = await fetch(url, { mode: 'cors', signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await cache.put(url, res);
+      return;
+    } catch (err) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr;
+}
+
+export async function downloadSurahAudioOffline(
+  surahNumber: number,
+  reciterId: string,
+  includeWordPenAudio: boolean,
+  onProgress: (percent: number, doneCount: number, totalCount: number) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('OFFLINE_NOW');
+  }
+  if (typeof caches === 'undefined') {
+    throw new Error('Cache API unavailable');
+  }
+  const cache = await caches.open(AUDIO_CACHE_NAME);
+  const ayahUrls = getSurahAudioUrls(surahNumber, reciterId);
+  let allUrls = [...ayahUrls];
+
+  if (includeWordPenAudio) {
+    const surah = SURAHS.find((s) => s.number === surahNumber);
+    const nextSurah = SURAHS.find((s) => s.number === surahNumber + 1);
+    const surahEndPage = nextSurah ? nextSurah.startPage : 604;
+    if (surah) {
+      const wordUrls: string[] = [];
+      for (let pg = surah.startPage; pg <= surahEndPage; pg++) {
+        const wordsMap = await getPageWordsFromIDB(pg);
+        if (!wordsMap) {
+          try {
+            const json = await fetchJsonWithRetry<{
+              verses?: Array<{
+                verse_key: string;
+                words?: Array<{ char_type_name: string }>;
+              }>;
+            }>(
+              `https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&word_fields=text_uthmani,line_number`,
+              signal,
+              2,
+              15000
+            );
+            for (const v of json.verses ?? []) {
+              const [sN, aN] = v.verse_key.split(':').map(Number);
+              if (sN !== surahNumber) continue;
+              let idx = 0;
+              const sPad = String(sN).padStart(3, '0');
+              const aPad = String(aN).padStart(3, '0');
+              for (const w of v.words ?? []) {
+                if (w.char_type_name === 'word') {
+                  idx += 1;
+                  const wPad = String(idx).padStart(3, '0');
+                  wordUrls.push(
+                    `https://audios.quranwbw.com/words/${sN}/${sPad}_${aPad}_${wPad}.mp3`
+                  );
+                }
+              }
+            }
+          } catch {
+            // ignore optional word fetch error
+          }
+        } else {
+          Object.values(wordsMap).forEach((tokens) => {
+            tokens.forEach((tok) => {
+              if (tok.surahNumber === surahNumber && tok.audioUrl) {
+                wordUrls.push(tok.audioUrl);
+              }
+            });
+          });
+        }
+      }
+      allUrls = [...allUrls, ...Array.from(new Set(wordUrls))];
+    }
+  }
+
+  const total = allUrls.length;
+  let completed = 0;
+  onProgress(0, 0, total);
+
+  const CONCURRENCY = 5;
+  for (let i = 0; i < total; i += CONCURRENCY) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const slice = allUrls.slice(i, i + CONCURRENCY);
+    await Promise.all(
+      slice.map(async (url) => {
+        try {
+          await fetchAndCacheAudioWithRetry(cache, url, signal, 2);
+        } catch (err) {
+          // If it's a required Ayah recitation file, abort; if optional word MP3 is missing on CDN, skip cleanly
+          if (ayahUrls.includes(url)) {
+            throw err;
+          }
+        }
+        completed += 1;
+        onProgress(Math.round((completed / total) * 100), completed, total);
+      })
+    );
+  }
+
+  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const map = getOfflineAudioMap();
+  const list = new Set(map[folder] ?? []);
+  list.add(surahNumber);
+  map[folder] = Array.from(list).sort((a, b) => a - b);
+  saveOfflineAudioMap(map);
+}
+
+export async function deleteSurahAudioOffline(
+  surahNumber: number,
+  reciterId: string
+): Promise<void> {
+  if (typeof caches !== 'undefined') {
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const urls = getSurahAudioUrls(surahNumber, reciterId);
+    await Promise.all(urls.map((u) => cache.delete(u)));
+  }
+  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const map = getOfflineAudioMap();
+  if (map[folder]) {
+    map[folder] = map[folder].filter((n) => n !== surahNumber);
+    saveOfflineAudioMap(map);
+  }
+}
+
+export async function clearAllOfflineAudio(): Promise<void> {
+  if (typeof caches !== 'undefined') {
+    await caches.delete(AUDIO_CACHE_NAME);
+  }
+  saveOfflineAudioMap({});
+  activeBlobUrls.forEach((blobUrl) => URL.revokeObjectURL(blobUrl));
+  activeBlobUrls.clear();
+}
+
+export async function cacheSingleAudioInBackground(url: string): Promise<void> {
+  try {
+    if (typeof caches === 'undefined') return;
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const existing = await cache.match(url);
+    if (existing) return;
+    const res = await fetch(url, { mode: 'cors' });
+    if (res.ok) await cache.put(url, res);
+  } catch {
+    // ignore CORS or network issues for background Muezzin caching
+  }
+}
+
+/**
+ * Checks local CacheStorage first; if the audio file was downloaded offline,
+ * returns an in-memory Blob URL so <audio> plays seamlessly with zero internet.
+ * Otherwise returns the original HTTPS URL.
+ */
+export async function resolvePlayableAudioUrl(url: string): Promise<string> {
+  const existingBlob = activeBlobUrls.get(url);
+  if (existingBlob) return existingBlob;
+
+  try {
+    if (typeof caches === 'undefined') return url;
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const matched = await cache.match(url);
+    if (!matched) return url;
+
+    const blob = await matched.blob();
+    const blobUrl = URL.createObjectURL(blob);
+
+    // Keep cache bounded to avoid excessive memory usage across long listening sessions
+    if (activeBlobUrls.size > 40) {
+      const oldestKey = activeBlobUrls.keys().next().value;
+      if (oldestKey) {
+        const oldUrl = activeBlobUrls.get(oldestKey);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+        activeBlobUrls.delete(oldestKey);
+      }
+    }
+    activeBlobUrls.set(url, blobUrl);
+    return blobUrl;
+  } catch {
+    return url;
+  }
+}

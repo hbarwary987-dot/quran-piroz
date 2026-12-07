@@ -3,7 +3,7 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-registerSW({immediate: true});
+registerSW();
 
 if (typeof document !== 'undefined') {
   document.addEventListener('contextmenu', (e) => {

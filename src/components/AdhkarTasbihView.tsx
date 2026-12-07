@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
+  BookOpen,
   Check,
   CheckCheck,
   Copy,
   Moon,
   Plus,
   RotateCcw,
+  Square,
   Sun,
   Sunrise,
   Volume2,
@@ -23,6 +25,7 @@ import {
   TASBIH_PRESETS,
 } from '../data/adhkar';
 import { SURAHS } from '../data/surahs';
+import { getBadiniTafsirForAyah, loadBadiniTafsirLines } from '../services/badiniTafsir';
 
 interface AdhkarTasbihViewProps {
   lang: UILanguage;
@@ -73,6 +76,55 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   const [rounds, setRounds] = useState(0);
   const [dhikrCounts, setDhikrCounts] = useState<Record<string, number>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [badiniLines, setBadiniLines] = useState<string[] | null>(null);
+  const [playingDhikrId, setPlayingDhikrId] = useState<string | null>(null);
+  const dhikrAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadBadiniTafsirLines()
+      .then((lines) => {
+        if (active) setBadiniLines(lines);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+      if (dhikrAudioRef.current) {
+        dhikrAudioRef.current.pause();
+      }
+    };
+  }, []);
+
+  const stopDhikrAudio = () => {
+    if (dhikrAudioRef.current) {
+      dhikrAudioRef.current.pause();
+      dhikrAudioRef.current.currentTime = 0;
+    }
+    setPlayingDhikrId(null);
+  };
+
+  const toggleDhikrAudio = (item: DhikrItem) => {
+    if (!item.audioUrl) return;
+    if (playingDhikrId === item.id) {
+      stopDhikrAudio();
+      return;
+    }
+    try {
+      if (!dhikrAudioRef.current) {
+        dhikrAudioRef.current = new Audio();
+      }
+      const el = dhikrAudioRef.current;
+      el.pause();
+      el.src = item.audioUrl;
+      el.onended = () => setPlayingDhikrId(null);
+      el.onerror = () => setPlayingDhikrId(null);
+      el.play()
+        .then(() => setPlayingDhikrId(item.id))
+        .catch(() => setPlayingDhikrId(null));
+    } catch {
+      setPlayingDhikrId(null);
+    }
+  };
 
   const activeText = usingCustom && customText.trim() ? customText.trim() : selectedPreset.arabic;
   const activeTarget = usingCustom ? Math.max(1, customTarget) : selectedPreset.target;
@@ -162,6 +214,28 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs sm:text-sm font-bold text-[#efd077]">{item.titleKu}</span>
                   <div className="flex items-center gap-2">
+                    {item.audioUrl && (
+                      <button
+                        type="button"
+                        onClick={() => toggleDhikrAudio(item)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
+                          playingDhikrId === item.id
+                            ? 'gold-cta border-[#efd077]'
+                            : 'bg-[#153122] border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077]/60'
+                        }`}
+                        aria-label="گوهداری بکە"
+                      >
+                        {playingDhikrId === item.id ? (
+                          <Square className="w-3 h-3 fill-current" />
+                        ) : (
+                          <Volume2 className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {playingDhikrId === item.id ? 'ڕاوەستە' : item.reciterKu || 'گوهداری'}
+                        </span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -498,6 +572,14 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         <div className="space-y-3.5">
           {QURAN_DUAS.map((dua) => {
             const surah = SURAHS.find((s) => s.number === dua.surah);
+            const tafsirBadini = badiniLines
+              ? dua.id === 'musa-sharh'
+                ? [25, 26, 27, 28]
+                    .map((a) => getBadiniTafsirForAyah(badiniLines, dua.surah, a))
+                    .filter(Boolean)
+                    .join(' ')
+                : getBadiniTafsirForAyah(badiniLines, dua.surah, dua.ayah)
+              : '';
             return (
               <div key={dua.id} className="emerald-card rounded-2xl p-5 sm:p-6 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -512,7 +594,10 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(`${dua.arabic}\n${dua.kurdish}`);
+                        const copyText = tafsirBadini
+                          ? `${dua.arabic}\n${dua.kurdish}\n\nتەفسیرا بادینی:\n${tafsirBadini}`
+                          : `${dua.arabic}\n${dua.kurdish}`;
+                        navigator.clipboard.writeText(copyText);
                         setCopiedId(dua.id);
                         setTimeout(() => setCopiedId(null), 1500);
                       }}
@@ -545,6 +630,19 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                 >
                   {lang === 'en' ? dua.english : dua.kurdish}
                 </p>
+
+                {tafsirBadini && (
+                  <div
+                    dir="rtl"
+                    className="rounded-xl bg-[#0c2015] border border-[#c8a951]/25 p-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#efd077]">
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                      <span>تەفسیرا بادینی (تەفسیرا ساناهی)</span>
+                    </div>
+                    <p className="text-sm text-[#e6ebe8] leading-loose">{tafsirBadini}</p>
+                  </div>
+                )}
               </div>
             );
           })}

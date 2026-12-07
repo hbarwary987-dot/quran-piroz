@@ -6,11 +6,14 @@ import {
   Compass,
   Loader2,
   MapPin,
+  Minus,
   Moon,
   Navigation,
   Pause,
   Play,
+  Plus,
   RefreshCw,
+  RotateCcw,
   Sun,
   Volume2,
 } from 'lucide-react';
@@ -18,10 +21,16 @@ import { CityPreset, PrayerTimesData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import {
   CITY_PRESETS,
+  DEFAULT_PRAYER_OFFSETS,
+  PrayerOffsetKey,
+  PrayerOffsets,
+  applyPrayerOffsets,
   calculateDistanceToKaabaKm,
   calculateQiblaBearing,
   fetchPrayerTimesByCity,
   fetchPrayerTimesByCoords,
+  getPrayerOffsets,
+  savePrayerOffsets,
 } from '../services/prayerApi';
 
 import {
@@ -79,8 +88,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const [error, setError] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [deviceHeading, setDeviceHeading] = useState<number | null>(null);
+  const [phoneTilt, setPhoneTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [compassActive, setCompassActive] = useState(false);
+  const [compassNote, setCompassNote] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState(false);
+  const [offsets, setOffsets] = useState<PrayerOffsets>(() => getPrayerOffsets());
+
+  const unwrappedHeadingRef = useRef<number | null>(null);
+  const compassCleanupRef = useRef<(() => void) | null>(null);
+  const wasLockedRef = useRef(false);
 
   const [selectedMuezzinId, setSelectedMuezzinId] = useState<string>(() => {
     try {
@@ -108,6 +124,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const adhanAudioRef = useRef<HTMLAudioElement | null>(null);
   const duaAudioRef = useRef<HTMLAudioElement | null>(null);
   const triedFallbackRef = useRef(false);
+
+  const updateOffset = (key: PrayerOffsetKey, delta: number) => {
+    setOffsets((prev) => {
+      const nextVal = Math.max(-60, Math.min(60, (prev[key] ?? 0) + delta));
+      const next: PrayerOffsets = { ...prev, [key]: nextVal };
+      savePrayerOffsets(next);
+      return next;
+    });
+  };
+
+  const resetAllOffsets = () => {
+    const clean = { ...DEFAULT_PRAYER_OFFSETS };
+    setOffsets(clean);
+    savePrayerOffsets(clean);
+  };
 
   const selectedMuezzin = useMemo(
     () => MUEZZIN_LIST.find((m) => m.id === selectedMuezzinId) ?? MUEZZIN_LIST[0],
@@ -283,31 +314,284 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     );
   };
 
+  const disableCompass = () => {
+    compassCleanupRef.current?.();
+    compassCleanupRef.current = null;
+    unwrappedHeadingRef.current = null;
+    setCompassActive(false);
+    setDeviceHeading(null);
+    setPhoneTilt({ x: 0, y: 0 });
+  };
+
+  const startCompassListeners = () => {
+    compassCleanupRef.current?.();
+    compassCleanupRef.current = null;
+    setCompassNote(null);
+
+    let gotAbsoluteHeading = false;
+    let gotAnySensor = false;
+    let absSensorInstance: { stop?: () => void } | null = null;
+
+    const applySmoothUnwrappedHeading = (rawDeg: number) => {
+      if (!Number.isFinite(rawDeg)) return;
+      const norm = ((rawDeg % 360) + 360) % 360;
+      const prev = unwrappedHeadingRef.current;
+      if (prev === null) {
+        unwrappedHeadingRef.current = norm;
+        setDeviceHeading(norm);
+        return;
+      }
+      const prevNorm = ((prev % 360) + 360) % 360;
+      const delta = ((norm - prevNorm + 540) % 360) - 180;
+      // Adaptive damping: crisp for fast turns, ultra-steady when holding still
+      const factor = Math.abs(delta) < 1.5 ? 0.18 : 0.36;
+      const next = prev + delta * factor;
+      unwrappedHeadingRef.current = next;
+      setDeviceHeading(next);
+    };
+
+    const getScreenAngle = () => {
+      try {
+        return window.screen?.orientation?.angle ?? 0;
+      } catch {
+        return 0;
+      }
+    };
+
+    // Full 3D Z-X'-Y'' tilt-compensated azimuth from DeviceOrientation (alpha, beta, gamma)
+    const computeTiltCompensatedHeading = (
+      alpha: number,
+      beta: number | null,
+      gamma: number | null
+    ): number => {
+      const sa = getScreenAngle();
+      if (beta === null || gamma === null) {
+        return 360 - alpha + sa;
+      }
+      const d2r = Math.PI / 180;
+      const a = alpha * d2r;
+      const b = beta * d2r;
+      const g = gamma * d2r;
+
+      // Top of device [0, 1, 0] projected onto horizontal Earth (East, North)
+      const topE = -Math.sin(a) * Math.cos(b);
+      const topN = Math.cos(a) * Math.cos(b);
+      const topMag = Math.hypot(topE, topN);
+
+      // Back camera [-Z = 0, 0, -1] projected onto horizontal Earth (East, North) when held upright
+      const camE = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g);
+      const camN = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
+      const camMag = Math.hypot(camE, camN);
+
+      const useCam = camMag > topMag;
+      const east = useCam ? camE : topE;
+      const north = useCam ? camN : topN;
+      const az = (Math.atan2(east, north) * 180) / Math.PI;
+      return ((az + sa) % 360 + 360) % 360;
+    };
+
+    // Priority 1: W3C AbsoluteOrientationSensor (Hardware-fused Accelerometer + Gyroscope + Magnetometer)
+    try {
+      const AbsSensorCtor = (
+        window as unknown as {
+          AbsoluteOrientationSensor?: new (opts?: {
+            frequency?: number;
+            referenceFrame?: string;
+          }) => {
+            quaternion?: number[];
+            addEventListener: (ev: string, cb: () => void) => void;
+            removeEventListener?: (ev: string, cb: () => void) => void;
+            start: () => void;
+            stop: () => void;
+          };
+        }
+      ).AbsoluteOrientationSensor;
+
+      if (AbsSensorCtor) {
+        const sensor = new AbsSensorCtor({ frequency: 30, referenceFrame: 'device' });
+        const onReading = () => {
+          const q = sensor.quaternion;
+          if (!q || q.length < 4) return;
+          const [qx, qy, qz, qw] = q;
+          gotAnySensor = true;
+          gotAbsoluteHeading = true;
+          setCompassNote(null);
+
+          // Rotate device top [0, 1, 0] & back [0, 0, -1] by quaternion into ENU Earth frame
+          const rotVec = (vx: number, vy: number, vz: number) => {
+            const tx = 2 * (qy * vz - qz * vy);
+            const ty = 2 * (qz * vx - qx * vz);
+            const tz = 2 * (qx * vy - qy * vx);
+            return [
+              vx + qw * tx + (qy * tz - qz * ty),
+              vy + qw * ty + (qz * tx - qx * tz),
+              vz + qw * tz + (qx * ty - qy * tx),
+            ] as const;
+          };
+
+          const [topE, topN] = rotVec(0, 1, 0);
+          const [camE, camN] = rotVec(0, 0, -1);
+          const useCam = Math.hypot(camE, camN) > Math.hypot(topE, topN);
+          const az = (Math.atan2(useCam ? camE : topE, useCam ? camN : topN) * 180) / Math.PI;
+          const sa = getScreenAngle();
+          applySmoothUnwrappedHeading(((az + sa) % 360 + 360) % 360);
+
+          // Approximate spirit level from device Z normal
+          const [nx, ny] = rotVec(0, 0, 1);
+          setPhoneTilt({
+            x: Math.max(-12, Math.min(12, nx * 24)),
+            y: Math.max(-12, Math.min(12, -ny * 24)),
+          });
+        };
+        sensor.addEventListener('reading', onReading);
+        sensor.start();
+        absSensorInstance = sensor;
+      }
+    } catch {
+      // Fall back cleanly to DeviceOrientation listeners
+    }
+
+    const absListener = (event: DeviceOrientationEvent) => {
+      if (absSensorInstance && gotAbsoluteHeading) return;
+      if (typeof event.alpha !== 'number') return;
+      gotAnySensor = true;
+      gotAbsoluteHeading = true;
+      setCompassNote(null);
+      if (typeof event.beta === 'number' && typeof event.gamma === 'number') {
+        setPhoneTilt({
+          x: Math.max(-12, Math.min(12, (event.gamma / 45) * 12)),
+          y: Math.max(-12, Math.min(12, (event.beta / 45) * 12)),
+        });
+      }
+      applySmoothUnwrappedHeading(
+        computeTiltCompensatedHeading(event.alpha, event.beta, event.gamma)
+      );
+    };
+
+    const relListener = (event: DeviceOrientationEvent) => {
+      if (typeof event.beta === 'number' && typeof event.gamma === 'number') {
+        setPhoneTilt({
+          x: Math.max(-12, Math.min(12, (event.gamma / 45) * 12)),
+          y: Math.max(-12, Math.min(12, (event.beta / 45) * 12)),
+        });
+      }
+
+      const webkitHeading = (event as unknown as { webkitCompassHeading?: number })
+        .webkitCompassHeading;
+      if (typeof webkitHeading === 'number' && !Number.isNaN(webkitHeading)) {
+        gotAnySensor = true;
+        gotAbsoluteHeading = true;
+        setCompassNote(null);
+        applySmoothUnwrappedHeading(webkitHeading);
+        return;
+      }
+      if (typeof event.alpha === 'number') {
+        gotAnySensor = true;
+        if (event.absolute === true) {
+          gotAbsoluteHeading = true;
+          setCompassNote(null);
+          applySmoothUnwrappedHeading(
+            computeTiltCompensatedHeading(event.alpha, event.beta, event.gamma)
+          );
+        } else if (!gotAbsoluteHeading) {
+          applySmoothUnwrappedHeading(
+            computeTiltCompensatedHeading(event.alpha, event.beta, event.gamma)
+          );
+        }
+      }
+    };
+
+    window.addEventListener('deviceorientationabsolute', absListener as EventListener, true);
+    window.addEventListener('deviceorientation', relListener, true);
+
+    const noSensorTimer = window.setTimeout(() => {
+      if (!gotAnySensor) {
+        setCompassNote(
+          'سەنسەرێ جولەیا مۆبایلێ د ڤی بڕاوزەری دا نەھاتە دیتن؛ ل سەر بازنەیی ئاراستەیا ڕاستەقینە دیارە.'
+        );
+      }
+    }, 2000);
+
+    compassCleanupRef.current = () => {
+      window.clearTimeout(noSensorTimer);
+      try {
+        absSensorInstance?.stop?.();
+      } catch {
+        // ignore
+      }
+      window.removeEventListener('deviceorientationabsolute', absListener as EventListener, true);
+      window.removeEventListener('deviceorientation', relListener, true);
+    };
+
+    setCompassActive(true);
+  };
+
+  useEffect(() => {
+    const devOrient = window.DeviceOrientationEvent as unknown as {
+      requestPermission?: () => Promise<'granted' | 'denied'>;
+    };
+    if (
+      typeof window !== 'undefined' &&
+      ('DeviceOrientationEvent' in window || 'AbsoluteOrientationSensor' in window) &&
+      typeof devOrient?.requestPermission !== 'function'
+    ) {
+      startCompassListeners();
+    }
+
+    // Silently refine coordinates if GPS permission was already granted
+    try {
+      navigator.permissions
+        ?.query({ name: 'geolocation' as PermissionName })
+        .then((status) => {
+          if (status.state === 'granted') {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                fetchPrayerTimesByCoords(pos.coords.latitude, pos.coords.longitude, 'GPS')
+                  .then(setPrayerData)
+                  .catch(() => null);
+              },
+              () => null,
+              { maximumAge: 300000, timeout: 6000 }
+            );
+          }
+        })
+        .catch(() => null);
+    } catch {
+      // ignore
+    }
+
+    return () => {
+      compassCleanupRef.current?.();
+      compassCleanupRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleEnableCompass = async () => {
+    if (compassActive) {
+      disableCompass();
+      setCompassNote(null);
+      return;
+    }
+
+    setCompassNote(null);
     const devOrient = window.DeviceOrientationEvent as unknown as {
       requestPermission?: () => Promise<'granted' | 'denied'>;
     };
     if (devOrient && typeof devOrient.requestPermission === 'function') {
       try {
         const state = await devOrient.requestPermission();
-        if (state !== 'granted') return;
+        if (state !== 'granted') {
+          setCompassNote('دەستویریا سەنسەرێ قیبلێ نەهاتە دان.');
+          return;
+        }
       } catch {
+        setCompassNote('نەشیا سەنسەرێ قیبلێ کارا بکەت.');
         return;
       }
     }
 
-    const listener = (event: DeviceOrientationEvent) => {
-      const webkitHeading = (event as unknown as { webkitCompassHeading?: number })
-        .webkitCompassHeading;
-      if (typeof webkitHeading === 'number') {
-        setDeviceHeading(webkitHeading);
-      } else if (typeof event.alpha === 'number') {
-        setDeviceHeading(360 - event.alpha);
-      }
-    };
-
-    window.addEventListener('deviceorientation', listener, true);
-    setCompassActive(true);
+    startCompassListeners();
   };
 
   const qiblaBearing = useMemo(() => {
@@ -322,27 +606,32 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     return calculateDistanceToKaabaKm(lat, lng);
   }, [prayerData, selectedCity]);
 
+  const adjustedTimings = useMemo(() => {
+    if (!prayerData) return null;
+    return applyPrayerOffsets(prayerData.timings, offsets);
+  }, [prayerData, offsets]);
+
   const prayerRows = useMemo(() => {
-    if (!prayerData) return [];
+    if (!adjustedTimings) return [];
     return [
-      { key: 'Fajr', label: t.fajr, time: prayerData.timings.Fajr },
-      { key: 'Sunrise', label: t.sunrise, time: prayerData.timings.Sunrise },
-      { key: 'Dhuhr', label: t.dhuhr, time: prayerData.timings.Dhuhr },
-      { key: 'Asr', label: t.asr, time: prayerData.timings.Asr },
-      { key: 'Maghrib', label: t.maghrib, time: prayerData.timings.Maghrib },
-      { key: 'Isha', label: t.isha, time: prayerData.timings.Isha },
+      { key: 'Fajr' as const, adjustable: true, label: t.fajr, time: adjustedTimings.Fajr },
+      { key: 'Sunrise' as const, adjustable: false, label: t.sunrise, time: adjustedTimings.Sunrise },
+      { key: 'Dhuhr' as const, adjustable: true, label: t.dhuhr, time: adjustedTimings.Dhuhr },
+      { key: 'Asr' as const, adjustable: true, label: t.asr, time: adjustedTimings.Asr },
+      { key: 'Maghrib' as const, adjustable: true, label: t.maghrib, time: adjustedTimings.Maghrib },
+      { key: 'Isha' as const, adjustable: true, label: t.isha, time: adjustedTimings.Isha },
     ];
-  }, [prayerData, t]);
+  }, [adjustedTimings, t]);
 
   const nightMilestones = useMemo(() => {
-    if (!prayerData) return null;
-    return computeNightMilestones(prayerData.timings.Maghrib, prayerData.timings.Fajr);
-  }, [prayerData]);
+    if (!adjustedTimings) return null;
+    return computeNightMilestones(adjustedTimings.Maghrib, adjustedTimings.Fajr);
+  }, [adjustedTimings]);
 
   const duhaStartTime = useMemo(() => {
-    if (!prayerData) return null;
-    return addMinutesToTime(prayerData.timings.Sunrise, 15);
-  }, [prayerData]);
+    if (!adjustedTimings) return null;
+    return addMinutesToTime(adjustedTimings.Sunrise, 15);
+  }, [adjustedTimings]);
 
   const nextPrayerInfo = useMemo(() => {
     if (!prayerRows.length) return null;
@@ -384,10 +673,46 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     return { label: fajr.label, time: fajr.time, countdown: `${hrs}:${mins}:${secs}`, progressPct };
   }, [now, prayerRows]);
 
-  const compassRotation = deviceHeading !== null ? qiblaBearing - deviceHeading : qiblaBearing;
-  const isAlignedToQibla =
-    deviceHeading !== null &&
-    Math.abs(((qiblaBearing - deviceHeading + 540) % 360) - 180) <= 6;
+  const dialRotation = deviceHeading !== null ? -deviceHeading : 0;
+  const rawNeedleRotation = qiblaBearing + dialRotation;
+  const normalizedHeading =
+    deviceHeading !== null ? ((deviceHeading % 360) + 360) % 360 : null;
+  // Signed turn delta in [-180, 180]: positive = turn right (clockwise), negative = turn left
+  const turnDeltaDeg =
+    normalizedHeading !== null
+      ? ((qiblaBearing - normalizedHeading + 540) % 360) - 180
+      : null;
+  const absTurnDelta = turnDeltaDeg !== null ? Math.abs(turnDeltaDeg) : null;
+  const isAlignedToQibla = absTurnDelta !== null && absTurnDelta <= 8;
+  const isLockedOnQibla = absTurnDelta !== null && absTurnDelta <= 3.5;
+
+  // Magnetic auto-lock snaps the needle cleanly onto the 12-o'clock Kaaba target gate inside ±3.5°
+  const needleRotation = isLockedOnQibla ? 0 : rawNeedleRotation;
+
+  useEffect(() => {
+    if (isLockedOnQibla && !wasLockedRef.current) {
+      try {
+        navigator.vibrate?.([30, 30, 50]);
+      } catch {
+        // ignore
+      }
+    }
+    wasLockedRef.current = isLockedOnQibla;
+  }, [isLockedOnQibla]);
+
+  const qiblaCardinalKu = useMemo(() => {
+    const b = ((qiblaBearing % 360) + 360) % 360;
+    if (b >= 337.5 || b < 22.5) return 'باکور';
+    if (b < 67.5) return 'باکور-ڕۆژھەڵات';
+    if (b < 112.5) return 'ڕۆژھەڵات';
+    if (b < 157.5) return 'باشوور-ڕۆژھەڵات';
+    if (b < 202.5) return 'باشوور-ڕۆژئاوا';
+    if (b < 247.5) return 'باشوور-ڕۆژئاوا';
+    if (b < 292.5) return 'ڕۆژئاوا';
+    return 'باکور-ڕۆژئاوا';
+  }, [qiblaBearing]);
+
+  const hasAnyOffset = Object.values(offsets).some((v) => v !== 0);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
@@ -563,42 +888,91 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 <div className="divide-y divide-[#c8a951]/15">
                   {prayerRows.map((row) => {
                     const isNext = nextPrayerInfo?.label === row.label;
+                    const offsetVal = row.adjustable
+                      ? offsets[row.key as PrayerOffsetKey] ?? 0
+                      : 0;
                     return (
                       <div
                         key={row.key}
-                        className={`py-3.5 px-3.5 rounded-xl flex items-center justify-between ${
+                        className={`py-3 px-3 rounded-xl flex items-center justify-between gap-2 ${
                           isNext ? 'bg-[#e4ba5a]/15 border border-[#e4ba5a]/50' : ''
                         }`}
                       >
-                        <span
-                          className={`text-sm font-medium ${
-                            isNext ? 'text-[#f3d77f] font-bold' : 'text-[#e8e4d8]'
-                          }`}
-                        >
-                          {row.label}
-                        </span>
-                        <span
-                          dir="ltr"
-                          className="font-mono-num text-base font-semibold text-white tabular-nums"
-                        >
-                          {formatTime12h(row.time)}
-                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`text-sm font-medium ${
+                              isNext ? 'text-[#f3d77f] font-bold' : 'text-[#e8e4d8]'
+                            }`}
+                          >
+                            {row.label}
+                          </span>
+                          {offsetVal !== 0 && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-[#e4ba5a]/20 border border-[#e4ba5a]/40 text-[10px] font-bold text-[#efd077] tabular-nums">
+                              {offsetVal > 0 ? `+${offsetVal}` : offsetVal} خ
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {row.adjustable && (
+                            <div className="inline-flex items-center rounded-lg border border-[#c8a951]/30 bg-[#09160e] overflow-hidden">
+                              <button
+                                type="button"
+                                onClick={() => updateOffset(row.key as PrayerOffsetKey, -1)}
+                                aria-label={`کێمکرنا ١ خۆلەک بۆ ${row.label}`}
+                                title="١ خۆلەک کێم بکە"
+                                className="w-7 h-7 flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateOffset(row.key as PrayerOffsetKey, 1)}
+                                aria-label={`زێدەکرنا ١ خۆلەک بۆ ${row.label}`}
+                                title="١ خۆلەک زێدە بکە"
+                                className="w-7 h-7 flex items-center justify-center text-[#efd077] hover:bg-white/10 border-s border-[#c8a951]/25 cursor-pointer transition-colors"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+
+                          <span
+                            dir="ltr"
+                            className="font-mono-num text-base font-semibold text-white tabular-nums min-w-[76px] text-end"
+                          >
+                            {formatTime12h(row.time)}
+                          </span>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
 
+                {hasAnyOffset && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={resetAllOffsets}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#09160e] border border-[#c8a951]/35 text-[11px] font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>زڤڕاندنا دەمێن بنەڕەتی (٠ خۆلەک)</span>
+                    </button>
+                  </div>
+                )}
+
                 {/* Duha, Midnight & Last Third of Night (12-Hour Format) */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
                   {duhaStartTime && (
-                    <div className="p-3 rounded-2xl bg-[#09160e] border border-[#c8a951]/25 flex items-center justify-between">
+                    <div className="p-3 rounded-2xl bg-[#09160e] border border-[#c8a951]/25 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
-                        <Sun className="w-4 h-4 text-amber-300" />
-                        <span>نڤێژا چاشتێ</span>
+                        <Sun className="w-4 h-4 text-amber-300 shrink-0" />
+                        <span>نڤێژا تێشتەگەھێ (الضحى)</span>
                       </div>
                       <span
                         dir="ltr"
-                        className="font-mono-num text-xs sm:text-sm font-bold text-[#efd077] tabular-nums"
+                        className="font-mono-num text-xs sm:text-sm font-bold text-[#efd077] tabular-nums shrink-0"
                       >
                         {formatTime12h(duhaStartTime)}
                       </span>
@@ -639,80 +1013,255 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           </div>
         </div>
 
-        {/* Right: Qibla Compass */}
-        <div className="lg:col-span-5 emerald-card rounded-3xl p-6 flex flex-col justify-between items-center text-center space-y-5">
-          <div className="space-y-1">
+        {/* Right: Advanced Magnetic-Lock Qibla Compass */}
+        <div
+          className={`lg:col-span-5 rounded-3xl p-6 flex flex-col justify-between items-center text-center space-y-4 transition-all duration-200 ${
+            isAlignedToQibla
+              ? 'bg-gradient-to-b from-emerald-950/80 via-[#0d2a19] to-[#08170e] border-2 border-emerald-400 shadow-[0_0_36px_rgba(34,197,94,0.34)]'
+              : 'emerald-card'
+          }`}
+        >
+          <div className="space-y-1.5">
             <h2 className="text-xl font-bold text-white flex items-center justify-center gap-2">
-              <Compass className="w-5 h-5 text-[#efd077]" />
+              <Compass
+                className={`w-5 h-5 transition-colors ${
+                  isAlignedToQibla ? 'text-emerald-400' : 'text-[#efd077]'
+                }`}
+              />
               <span>{t.qiblaTitle}</span>
             </h2>
             <p className="text-xs text-[#9eb2a5]">{prayerData?.city ?? selectedCity.nameEn}</p>
-            {isAlignedToQibla && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-xs font-bold text-emerald-300 mt-1">
-                <Check className="w-3.5 h-3.5" />
+
+            {isLockedOnQibla ? (
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500 text-[#04210f] text-xs font-extrabold shadow-[0_0_22px_rgba(34,197,94,0.65)] mt-1">
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>قوفل بوو ل سەر قیبلێ!</span>
+              </span>
+            ) : isAlignedToQibla ? (
+              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/90 text-[#04210f] text-xs font-extrabold shadow-[0_0_16px_rgba(34,197,94,0.45)] mt-1">
+                <Check className="w-4 h-4 stroke-[3]" />
                 <span>ڕوو ب قیبلێ یە!</span>
               </span>
-            )}
+            ) : turnDeltaDeg !== null ? (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#09160e] border border-[#c8a951]/40 text-xs font-bold text-[#efd077] mt-1 tabular-nums">
+                <span>
+                  {turnDeltaDeg > 0
+                    ? `↻ ${Math.round(turnDeltaDeg)}° بەر ب ڕاستێ بزڤڕە`
+                    : `↺ ${Math.round(Math.abs(turnDeltaDeg))}° بەر ب چەپێ بزڤڕە`}
+                </span>
+              </span>
+            ) : null}
           </div>
 
-          <div className="relative w-60 h-60 flex items-center justify-center">
+          <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+            {isLockedOnQibla && (
+              <div className="absolute inset-2 rounded-full border-2 border-emerald-400/50 animate-ping pointer-events-none" />
+            )}
+
             <svg viewBox="0 0 220 220" className="w-full h-full">
+              {/* Fixed Top Alignment Target Gate (Top of Phone) */}
+              <path
+                d="M99 4 L110 15 L121 4"
+                fill="none"
+                stroke={isAlignedToQibla ? '#22c55e' : '#efd077'}
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Outer Instrument Bezel Circle */}
               <circle
                 cx="110"
                 cy="110"
-                r="102"
-                fill="none"
-                stroke={isAlignedToQibla ? '#4ade80' : '#c8a951'}
-                strokeOpacity={isAlignedToQibla ? '0.85' : '0.4'}
-                strokeWidth="2"
+                r="98"
+                fill={isAlignedToQibla ? 'rgba(34, 197, 94, 0.16)' : 'rgba(7, 20, 13, 0.45)'}
+                stroke={isAlignedToQibla ? '#22c55e' : '#c8a951'}
+                strokeOpacity={isAlignedToQibla ? '1' : '0.5'}
+                strokeWidth={isAlignedToQibla ? '3.5' : '2'}
               />
               <circle
                 cx="110"
                 cy="110"
-                r="82"
+                r="74"
                 fill="none"
-                stroke="#c8a951"
-                strokeOpacity="0.25"
+                stroke={isAlignedToQibla ? '#4ade80' : '#c8a951'}
+                strokeOpacity={isAlignedToQibla ? '0.6' : '0.25'}
                 strokeWidth="1"
                 strokeDasharray="3 5"
               />
-              <text x="110" y="22" textAnchor="middle" className="fill-[#efd077] text-[11px] font-bold">
-                باکور (N)
-              </text>
-              <text x="110" y="206" textAnchor="middle" className="fill-[#9eb2a5] text-[11px]">
-                باشوور (S)
-              </text>
-              <text x="196" y="114" textAnchor="middle" className="fill-[#9eb2a5] text-[10px]">
-                E
-              </text>
-              <text x="24" y="114" textAnchor="middle" className="fill-[#9eb2a5] text-[10px]">
-                W
-              </text>
 
+              {/* Rotating 360° Compass Rose (72 precision ticks + Cardinal Labels + True Qibla Gate) */}
               <g
                 style={{
-                  transform: `rotate(${compassRotation}deg)`,
+                  transform: `rotate(${dialRotation}deg)`,
                   transformOrigin: '110px 110px',
-                  transition: 'transform 220ms ease-out',
                 }}
               >
-                <polygon points="110,28 118,110 102,110" className="fill-[#f3d77f]" />
-                <polygon points="110,192 116,110 104,110" className="fill-[#1c3e2a]" />
-                <circle cx="110" cy="110" r="8" className="fill-[#dca842]" />
+                {Array.from({ length: 72 }).map((_, idx) => {
+                  const deg = idx * 5;
+                  const isCardinal = deg % 90 === 0;
+                  const isMedium = deg % 15 === 0;
+                  return (
+                    <line
+                      key={deg}
+                      x1="110"
+                      y1="12"
+                      x2="110"
+                      y2={isCardinal ? '21' : isMedium ? '18' : '15'}
+                      stroke={isAlignedToQibla ? '#4ade80' : '#c8a951'}
+                      strokeOpacity={isCardinal ? '0.95' : isMedium ? '0.55' : '0.25'}
+                      strokeWidth={isCardinal ? '2.2' : isMedium ? '1.3' : '0.8'}
+                      transform={`rotate(${deg}, 110, 110)`}
+                    />
+                  );
+                })}
+
+                {/* True Qibla Bearing Marker fixed onto Compass Rose at exact qiblaBearing */}
+                <g transform={`rotate(${qiblaBearing}, 110, 110)`}>
+                  <rect
+                    x="104.5"
+                    y="12"
+                    width="11"
+                    height="11"
+                    rx="2"
+                    fill="#22c55e"
+                    stroke="#07140d"
+                    strokeWidth="1.2"
+                  />
+                  <line x1="104.5" y1="16" x2="115.5" y2="16" stroke="#fde047" strokeWidth="1" />
+                </g>
+
+                <text
+                  x="110"
+                  y="33"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  transform={`rotate(${-dialRotation}, 110, 33)`}
+                  className="fill-[#f3d77f] text-[10px] font-bold"
+                >
+                  باکور (N)
+                </text>
+                <text
+                  x="110"
+                  y="188"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  transform={`rotate(${-dialRotation}, 110, 188)`}
+                  className="fill-emerald-300 text-[10px] font-bold"
+                >
+                  باشوور (S)
+                </text>
+                <text
+                  x="187"
+                  y="110"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  transform={`rotate(${-dialRotation}, 187, 110)`}
+                  className="fill-[#9eb2a5] text-[10px] font-semibold"
+                >
+                  E
+                </text>
+                <text
+                  x="33"
+                  y="110"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  transform={`rotate(${-dialRotation}, 33, 110)`}
+                  className="fill-[#9eb2a5] text-[10px] font-semibold"
+                >
+                  W
+                </text>
               </g>
+
+              {/* Qibla Pointer Needle with Kaaba Emblem (Auto-Locks onto 12 o'clock when aligned) */}
+              <g
+                style={{
+                  transform: `rotate(${needleRotation}deg)`,
+                  transformOrigin: '110px 110px',
+                  transition: isLockedOnQibla ? 'transform 140ms ease-out' : undefined,
+                }}
+              >
+                <polygon
+                  points="110,25 120,110 100,110"
+                  fill={isAlignedToQibla ? '#22c55e' : '#f3d77f'}
+                />
+                <rect x="106" y="42" width="8" height="8" rx="1.2" fill="#07140d" />
+                <line
+                  x1="106"
+                  y1="45"
+                  x2="114"
+                  y2="45"
+                  stroke={isAlignedToQibla ? '#4ade80' : '#efd077'}
+                  strokeWidth="1.2"
+                />
+                <polygon
+                  points="110,185 116,110 104,110"
+                  fill={isAlignedToQibla ? '#14532d' : '#1c3e2a'}
+                />
+              </g>
+
+              {/* Centered 2-Axis Spirit Level Target & Bubble */}
+              <circle
+                cx="110"
+                cy="110"
+                r="14"
+                fill="#07140d"
+                stroke={isAlignedToQibla ? '#22c55e' : '#c8a951'}
+                strokeWidth="1.6"
+              />
+              <circle
+                cx={110 + phoneTilt.x}
+                cy={110 + phoneTilt.y}
+                r="5"
+                fill={
+                  isAlignedToQibla
+                    ? '#22c55e'
+                    : Math.hypot(phoneTilt.x, phoneTilt.y) <= 4
+                    ? '#4ade80'
+                    : '#dca842'
+                }
+              />
             </svg>
           </div>
 
-          <div className="w-full grid grid-cols-2 gap-3 pt-2 border-t border-[#c8a951]/20">
+          <p
+            className={`text-xs font-semibold ${
+              isAlignedToQibla ? 'text-emerald-300' : 'text-[#efd077]'
+            }`}
+          >
+            ئاراستەیا کەعبەیا پیرۆز: {qiblaCardinalKu} ({qiblaBearing.toFixed(1)}°)
+          </p>
+
+          {compassNote && (
+            <p className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2 leading-relaxed">
+              {compassNote}
+            </p>
+          )}
+
+          <div className="w-full grid grid-cols-3 gap-2 pt-2 border-t border-[#c8a951]/20">
             <div>
-              <p className="text-xs text-[#9eb2a5]">{t.qiblaBearing}</p>
-              <p className="font-mono-num text-lg font-bold text-[#efd077] tabular-nums">
+              <p className="text-[11px] text-[#9eb2a5]">ئاراستەیا مۆبایلێ</p>
+              <p
+                className={`font-mono-num text-base font-bold tabular-nums ${
+                  isAlignedToQibla ? 'text-emerald-300' : 'text-white'
+                }`}
+              >
+                {normalizedHeading !== null ? `${Math.round(normalizedHeading)}°` : '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#9eb2a5]">{t.qiblaBearing}</p>
+              <p
+                className={`font-mono-num text-base font-bold tabular-nums ${
+                  isAlignedToQibla ? 'text-emerald-300' : 'text-[#efd077]'
+                }`}
+              >
                 {qiblaBearing.toFixed(1)}°
               </p>
             </div>
             <div>
-              <p className="text-xs text-[#9eb2a5]">{t.distanceToKaaba}</p>
-              <p className="font-mono-num text-lg font-bold text-white tabular-nums">
+              <p className="text-[11px] text-[#9eb2a5]">{t.distanceToKaaba}</p>
+              <p className="font-mono-num text-base font-bold text-white tabular-nums">
                 {distanceKm.toLocaleString()} km
               </p>
             </div>
@@ -722,13 +1271,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             type="button"
             onClick={handleEnableCompass}
             className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              compassActive
+              isAlignedToQibla
+                ? 'bg-emerald-500 text-[#052010]'
+                : compassActive
                 ? 'gold-cta'
                 : 'bg-[#153122] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
             }`}
           >
             <Navigation className="w-4 h-4" />
-            <span>{compassActive ? t.compassActive : t.enableCompass}</span>
+            <span>{compassActive ? `${t.compassActive} (ڕاوەستاندن)` : t.enableCompass}</span>
           </button>
         </div>
       </div>

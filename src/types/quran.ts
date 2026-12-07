@@ -18,7 +18,12 @@ export type AppTab =
   | 'calendar'
   | 'search'
   | 'scholar'
-  | 'hadith';
+  | 'hadith'
+  | 'wudu_prayer'
+  | 'tracker'
+  | 'notifications'
+  | 'fiqh_qa'
+  | 'quiz';
 
 export interface SurahMeta {
   number: number;

@@ -1,15 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Baby,
+  BellRing,
   BookOpen,
   Calendar,
   Check,
+  CheckSquare,
   Coins,
   Compass,
   Copy,
+  Droplets,
   GraduationCap,
   HeartHandshake,
+  HelpCircle,
   MapPin,
   Moon,
   Palette,
@@ -17,7 +21,9 @@ import {
   Search,
   SkipForward,
   Sparkles,
+  Square,
   Target,
+  Trophy,
   Volume2,
 } from 'lucide-react';
 import {
@@ -28,7 +34,12 @@ import {
   PrayerTimesData,
 } from '../types/quran';
 import { DAILY_AYAH_QUOTES, DAILY_ZIKR_QUOTES } from '../data/islamicModules';
-import { CITY_PRESETS, fetchPrayerTimesByCity } from '../services/prayerApi';
+import {
+  CITY_PRESETS,
+  applyPrayerOffsets,
+  fetchPrayerTimesByCity,
+  getPrayerOffsets,
+} from '../services/prayerApi';
 
 interface HomeDashboardProps {
   khatma: KhatmaState;
@@ -134,10 +145,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [prayerData, setPrayerData] = useState<PrayerTimesData | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [zikrPlaying, setZikrPlaying] = useState(false);
+  const zikrAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const quote = DAILY_AYAH_QUOTES[quoteIdx];
   const dailyZikr = DAILY_ZIKR_QUOTES[zikrIdx];
   const khatmaPercent = Math.round((khatma.completedJuz.length / 30) * 100);
+
+  useEffect(() => {
+    return () => {
+      if (zikrAudioRef.current) {
+        zikrAudioRef.current.pause();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     fetchPrayerTimesByCity(selectedCity)
@@ -150,6 +171,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     return () => clearInterval(t);
   }, []);
 
+  const [prayerOffsets, setPrayerOffsets] = useState(() => getPrayerOffsets());
+
+  useEffect(() => {
+    const syncOffsets = () => setPrayerOffsets(getPrayerOffsets());
+    window.addEventListener('prayer-offsets-updated', syncOffsets);
+    window.addEventListener('storage', syncOffsets);
+    return () => {
+      window.removeEventListener('prayer-offsets-updated', syncOffsets);
+      window.removeEventListener('storage', syncOffsets);
+    };
+  }, []);
+
   const prayerItems = useMemo(() => {
     if (!prayerData) {
       return [
@@ -160,14 +193,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         { key: 'Isha', label: 'عیشا', time: '18:19' },
       ];
     }
+    const adj = applyPrayerOffsets(prayerData.timings, prayerOffsets);
     return [
-      { key: 'Fajr', label: 'سپێدە', time: prayerData.timings.Fajr },
-      { key: 'Dhuhr', label: 'نیڤرۆ', time: prayerData.timings.Dhuhr },
-      { key: 'Asr', label: 'ئێڤار', time: prayerData.timings.Asr },
-      { key: 'Maghrib', label: 'مەغرەب', time: prayerData.timings.Maghrib },
-      { key: 'Isha', label: 'عیشا', time: prayerData.timings.Isha },
+      { key: 'Fajr', label: 'سپێدە', time: adj.Fajr },
+      { key: 'Dhuhr', label: 'نیڤرۆ', time: adj.Dhuhr },
+      { key: 'Asr', label: 'ئێڤار', time: adj.Asr },
+      { key: 'Maghrib', label: 'مەغرەب', time: adj.Maghrib },
+      { key: 'Isha', label: 'عیشا', time: adj.Isha },
     ];
-  }, [prayerData]);
+  }, [prayerData, prayerOffsets]);
 
   const format12h = (hhmm: string) => {
     const [hStr, mStr] = hhmm.split(':');
@@ -209,17 +243,34 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     setTimeout(() => setCopiedQuote(false), 1800);
   };
 
-  const handleSpeakZikr = (text: string) => {
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ar-SA';
-        utter.rate = 0.85;
-        window.speechSynthesis.speak(utter);
-      } catch {
-        // Ignore speech synthesis failures
+  const stopZikrAudio = () => {
+    if (zikrAudioRef.current) {
+      zikrAudioRef.current.pause();
+      zikrAudioRef.current.currentTime = 0;
+    }
+    setZikrPlaying(false);
+  };
+
+  const handleToggleZikrAudio = (audioUrl: string) => {
+    if (!audioUrl) return;
+    if (zikrPlaying && zikrAudioRef.current) {
+      stopZikrAudio();
+      return;
+    }
+    try {
+      if (!zikrAudioRef.current) {
+        zikrAudioRef.current = new Audio();
       }
+      const el = zikrAudioRef.current;
+      el.pause();
+      el.src = audioUrl;
+      el.onended = () => setZikrPlaying(false);
+      el.onerror = () => setZikrPlaying(false);
+      el.play()
+        .then(() => setZikrPlaying(true))
+        .catch(() => setZikrPlaying(false));
+    } catch {
+      setZikrPlaying(false);
     }
   };
 
@@ -246,6 +297,36 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       title: 'قورئان بۆ زارۆکان',
       subtitle: 'ئەکادیمیا + جزء عمّ',
       icon: <Baby className="w-6 h-6 text-amber-300" />,
+    },
+    {
+      id: 'wudu_prayer',
+      title: 'دەستنڤێژ و نڤێژ',
+      subtitle: 'ڕێبەر + دەنگ',
+      icon: <Droplets className="w-6 h-6 text-sky-300" />,
+    },
+    {
+      id: 'tracker',
+      title: 'عیبادەتێن ڕۆژانە',
+      subtitle: 'پێڤەرێ ڕۆژانە',
+      icon: <CheckSquare className="w-6 h-6 text-emerald-300" />,
+    },
+    {
+      id: 'notifications',
+      title: 'ئاگادارکەرێن بانگان',
+      subtitle: 'بانگ + زیکر + ئەینی',
+      icon: <BellRing className="w-6 h-6 text-[#efd077]" />,
+    },
+    {
+      id: 'fiqh_qa',
+      title: 'پرسیارێن فقهی',
+      subtitle: '٢٠ بەرسڤ + دەلیل',
+      icon: <HelpCircle className="w-6 h-6 text-teal-300" />,
+    },
+    {
+      id: 'quiz',
+      title: 'پێشبرکیا ئایینی',
+      subtitle: '٣٠ پرسیار بۆ گەنجان',
+      icon: <Trophy className="w-6 h-6 text-amber-300" />,
     },
     {
       id: 'zakat',
@@ -398,8 +479,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               type="button"
               onClick={() => {
                 if (dailyMode === 'ayah') {
+                  stopZikrAudio();
                   setQuoteIdx((i) => (i + 1) % DAILY_AYAH_QUOTES.length);
                 } else {
+                  stopZikrAudio();
                   setZikrIdx((i) => (i + 1) % DAILY_ZIKR_QUOTES.length);
                 }
               }}
@@ -426,6 +509,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               type="button"
               onClick={() => {
                 if (dailyMode === 'ayah') {
+                  stopZikrAudio();
                   onPlayGlobalAyah(
                     quote.globalNumber,
                     quote.surah,
@@ -434,13 +518,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     quote.badini
                   );
                 } else {
-                  handleSpeakZikr(dailyZikr.arabic);
+                  handleToggleZikrAudio(dailyZikr.audioUrl);
                 }
               }}
               title="گوهداری بکە"
-              className="w-9 h-9 rounded-full bg-[#153122] border border-[#c8a951]/30 text-[#efd077] hover:border-[#e4ba5a] flex items-center justify-center cursor-pointer"
+              className={`w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
+                dailyMode === 'zikr' && zikrPlaying
+                  ? 'gold-cta border-[#efd077]'
+                  : 'bg-[#153122] border-[#c8a951]/30 text-[#efd077] hover:border-[#e4ba5a]'
+              }`}
             >
-              <Volume2 className="w-4 h-4" />
+              {dailyMode === 'zikr' && zikrPlaying ? (
+                <Square className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
             </button>
           </div>
         </div>
@@ -483,7 +575,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               {dailyZikr.badini}
             </p>
             <p className="text-[11px] text-[#efd077]/90 leading-relaxed">
-              ✦ {dailyZikr.virtueKu}
+              ✦ {dailyZikr.virtueKu} · <span className="text-[#9eb2a5]">ب دەنگێ {dailyZikr.reciterKu}</span>
             </p>
           </div>
         )}

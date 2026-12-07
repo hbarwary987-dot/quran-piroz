@@ -2,18 +2,23 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
-  BookOpenText,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CloudDownload,
   Copy,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
-  MessageSquarePlus,
+  Maximize2,
+  Minimize2,
   Pause,
   PenTool,
   Play,
   RefreshCw,
   Repeat,
+  RotateCcw,
   Volume2,
 } from 'lucide-react';
 import {
@@ -33,7 +38,16 @@ import {
   fetchMushafPageWords,
   toArabicIndicNumber,
 } from '../services/quranApi';
+import {
+  isSurahAudioDownloaded,
+  resolvePlayableAudioUrl,
+} from '../services/offlineStorage';
+import {
+  getBadiniTafsirForAyah,
+  loadBadiniTafsirLines,
+} from '../services/badiniTafsir';
 import { AyahCardModal } from './AyahCardModal';
+import { OfflineManagerModal } from './OfflineManagerModal';
 
 interface SurahReaderProps {
   surahNumber: number;
@@ -44,6 +58,7 @@ interface SurahReaderProps {
   reciterId: string;
   playingGlobalAyah: number | null;
   isAudioPlaying: boolean;
+  repeatCount?: number;
   bookmarks: BookmarkItem[];
   t: Translations;
   onOpenIndex?: () => void;
@@ -51,6 +66,7 @@ interface SurahReaderProps {
   onSelectSurah: (surahNumber: number, ayahNumber?: number) => void;
   onSelectPage: (pageNumber: number) => void;
   onChangeReciter: (reciterId: string) => void;
+  onSelectRepeatCount?: (count: number) => void;
   onPlayQueue: (ayahs: AyahData[], startIndex: number) => void;
   onTogglePlayPause: () => void;
   onPauseAyahAudio: () => void;
@@ -250,17 +266,18 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   reciterId,
   playingGlobalAyah,
   isAudioPlaying,
+  repeatCount = 1,
   bookmarks,
   t,
   onChangeMode,
   onSelectSurah,
   onSelectPage,
   onChangeReciter,
+  onSelectRepeatCount,
   onPlayQueue,
   onTogglePlayPause,
   onPauseAyahAudio,
   onToggleBookmark,
-  onUpdateBookmarkNote,
   onUpdateLastRead,
 }) => {
   const [pageData, setPageData] = useState<MushafPageData | null>(null);
@@ -288,21 +305,56 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const [showTajweed, setShowTajweed] = useState(true);
   const [showBadini, setShowBadini] = useState(true);
   const [showEn, setShowEn] = useState(false);
-  const [showArTafsir, setShowArTafsir] = useState(false);
-  const [expandedTafsir, setExpandedTafsir] = useState<Record<number, boolean>>({});
-  const [editingNoteFor, setEditingNoteFor] = useState<number | null>(null);
-  const [noteDraft, setNoteDraft] = useState('');
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [cardModalAyah, setCardModalAyah] = useState<AyahData | null>(null);
   const [selectedMushafAyah, setSelectedMushafAyah] = useState<AyahData | null>(null);
-  const [fontScale, setFontScale] = useState<number>(22);
+  const [fontScale, setFontScale] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('quran_font_scale'));
+      return saved >= 16 && saved <= 50 ? saved : 26;
+    } catch {
+      return 26;
+    }
+  });
+  const [wideMushaf, setWideMushaf] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('quran_wide_mushaf') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [pageJump, setPageJump] = useState(String(mushafPage));
+  const [offlineModalOpen, setOfflineModalOpen] = useState(false);
+  const [offlineVersion, setOfflineVersion] = useState(0);
+
+  // Hifz (Memorization) Mode State
+  const [hifzMode, setHifzMode] = useState(false);
+  const [hifzHideStyle, setHifzHideStyle] = useState<'all' | 'first-word' | 'alternating'>('all');
+  const [revealedTokenIds, setRevealedTokenIds] = useState<Set<number>>(() => new Set());
+  const [revealedVerseKeys, setRevealedVerseKeys] = useState<Set<string>>(() => new Set());
+  const [revealedVerseWordKeys, setRevealedVerseWordKeys] = useState<Set<string>>(() => new Set());
 
   const surahMeta = SURAHS.find((s) => s.number === surahNumber) ?? SURAHS[0];
 
   useEffect(() => {
     continuousWordPenRef.current = continuousWordPen;
   }, [continuousWordPen]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('quran_font_scale', String(fontScale));
+    } catch {
+      // ignore
+    }
+  }, [fontScale]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('quran_wide_mushaf', String(wideMushaf));
+    } catch {
+      // ignore
+    }
+  }, [wideMushaf]);
 
   const stopWordPenAudio = () => {
     if (wordAudioRef.current) {
@@ -316,12 +368,30 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     setLoading(true);
     setError(false);
     try {
-      const [data, wordsMap] = await Promise.all([
+      const [rawPageData, wordsMap] = await Promise.all([
         fetchMushafPage(mushafPage),
         mode === 'mushaf'
           ? fetchMushafPageWords(mushafPage).catch(() => ({} as Record<string, WordToken[]>))
           : Promise.resolve({} as Record<string, WordToken[]>),
       ]);
+
+      let data = rawPageData;
+      if (data.ayahs.some((a) => !a.textKu || !a.textKu.trim())) {
+        const lines = await loadBadiniTafsirLines().catch(() => [] as string[]);
+        if (lines.length >= 6236) {
+          data = {
+            ...data,
+            ayahs: data.ayahs.map((a) => ({
+              ...a,
+              textKu:
+                a.textKu && a.textKu.trim()
+                  ? a.textKu
+                  : getBadiniTafsirForAyah(lines, a.surahNumber, a.numberInSurah, a.number),
+            })),
+          };
+        }
+      }
+
       setPageData(data);
       setPageWordsMap(wordsMap);
       setWordsReadyPage(
@@ -350,6 +420,13 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     loadContent();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surahNumber, mode, mushafPage]);
+
+  // Reset per-page Hifz reveals when changing page or hide style
+  useEffect(() => {
+    setRevealedTokenIds(new Set());
+    setRevealedVerseKeys(new Set());
+    setRevealedVerseWordKeys(new Set());
+  }, [mushafPage, hifzHideStyle]);
 
   // Pre-fetch next page words & text silently for zero-lag page turning
   useEffect(() => {
@@ -491,9 +568,13 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     if (word.audioUrl) {
       audio.onended = advanceToNextWord;
       audio.onerror = tryFallbackOrAdvance;
-      audio.src = word.audioUrl;
-      audio.load();
-      audio.play().catch(() => tryFallbackOrAdvance());
+      const rawUrl = word.audioUrl;
+      resolvePlayableAudioUrl(rawUrl).then((playableUrl) => {
+        if (wordPlaySeqRef.current !== playSeq) return;
+        audio.src = playableUrl;
+        audio.load();
+        audio.play().catch(() => tryFallbackOrAdvance());
+      });
     } else {
       advanceToNextWord();
     }
@@ -536,9 +617,107 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     }
   };
 
+  const isMushafTokenHidden = (token: WordToken): boolean => {
+    if (!hifzMode || token.charType !== 'word') return false;
+    if (revealedVerseKeys.has(token.verseKey) || revealedTokenIds.has(token.id)) {
+      return false;
+    }
+    if (hifzHideStyle === 'first-word' && token.position === 1) return false;
+    if (hifzHideStyle === 'alternating' && token.position % 2 === 1) return false;
+    return true;
+  };
+
+  const isVerseWordHidden = (
+    ayah: AyahData,
+    wordIdx: number
+  ): boolean => {
+    if (!hifzMode) return false;
+    const verseKey = `${ayah.surahNumber}:${ayah.numberInSurah}`;
+    if (revealedVerseKeys.has(verseKey)) return false;
+    if (revealedVerseWordKeys.has(`${ayah.number}:${wordIdx}`)) return false;
+    if (hifzHideStyle === 'first-word' && wordIdx === 0) return false;
+    if (hifzHideStyle === 'alternating' && wordIdx % 2 === 0) return false;
+    return true;
+  };
+
+  const handleToggleRevealAyah = (verseKey: string) => {
+    setRevealedVerseKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(verseKey)) next.delete(verseKey);
+      else next.add(verseKey);
+      return next;
+    });
+  };
+
+  const handleRevealNextPageWord = () => {
+    if (mode === 'mushaf' && orderedPageWords.length > 0) {
+      const nextHidden = orderedPageWords.find((tok) => isMushafTokenHidden(tok));
+      if (nextHidden) {
+        setRevealedTokenIds((prev) => new Set(prev).add(nextHidden.id));
+        const el = document.querySelector(`[data-word-id="${nextHidden.id}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+    if (pageData) {
+      for (const ayah of pageData.ayahs) {
+        const words = ayah.textAr.trim().split(/\s+/);
+        for (let wIdx = 0; wIdx < words.length; wIdx++) {
+          if (isVerseWordHidden(ayah, wIdx)) {
+            setRevealedVerseWordKeys((prev) =>
+              new Set(prev).add(`${ayah.number}:${wIdx}`)
+            );
+            return;
+          }
+        }
+      }
+    }
+  };
+
+  const handleResetOrRevealAllPage = () => {
+    if (!pageData) return;
+    if (mode === 'mushaf' && orderedPageWords.length > 0) {
+      const anyHidden = orderedPageWords.some((tok) => isMushafTokenHidden(tok));
+      if (anyHidden) {
+        setRevealedTokenIds(new Set(orderedPageWords.map((t) => t.id)));
+      } else {
+        setRevealedTokenIds(new Set());
+        setRevealedVerseKeys(new Set());
+      }
+      return;
+    }
+    let anyHidden = false;
+    const allWordKeys: string[] = [];
+    for (const ayah of pageData.ayahs) {
+      const words = ayah.textAr.trim().split(/\s+/);
+      words.forEach((_, idx) => {
+        allWordKeys.push(`${ayah.number}:${idx}`);
+        if (isVerseWordHidden(ayah, idx)) anyHidden = true;
+      });
+    }
+    if (anyHidden) {
+      setRevealedVerseWordKeys(new Set(allWordKeys));
+    } else {
+      setRevealedVerseWordKeys(new Set());
+      setRevealedVerseKeys(new Set());
+    }
+  };
+
   const handleTapToken = (token: WordToken) => {
     const matched = ayahByKey.get(token.verseKey);
     if (!matched) return;
+
+    if (hifzMode) {
+      setSelectedMushafAyah(matched.ayah);
+      if (token.charType === 'end') {
+        handleToggleRevealAyah(token.verseKey);
+        return;
+      }
+      if (isMushafTokenHidden(token)) {
+        setRevealedTokenIds((prev) => new Set(prev).add(token.id));
+        return;
+      }
+    }
 
     if (penMode === 'word') {
       if (token.charType === 'word') {
@@ -645,22 +824,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     setTimeout(() => setCopiedId(null), 1800);
   };
 
-  const openNoteEditor = (ayah: AyahData) => {
-    const existing = bookmarks.find((b) => b.globalAyahNumber === ayah.number);
-    setEditingNoteFor(ayah.number);
-    setNoteDraft(existing?.note ?? '');
-  };
-
-  const handleSaveNote = (ayah: AyahData) => {
-    const existing = bookmarks.find((b) => b.globalAyahNumber === ayah.number);
-    if (existing) {
-      onUpdateBookmarkNote(ayah.number, noteDraft);
-    } else {
-      onToggleBookmark(ayah, noteDraft);
-    }
-    setEditingNoteFor(null);
-  };
-
   const handlePageJumpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const num = Math.min(604, Math.max(1, Number(pageJump) || 1));
@@ -669,6 +832,10 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
   const activeMushafSurahNum = pageData?.ayahs[0]?.surahNumber ?? surahNumber;
   const activeMushafJuz = pageData?.ayahs[0]?.juz ?? surahMeta.startJuz;
+  const isCurrentSurahOffline = useMemo(() => {
+    void offlineVersion;
+    return isSurahAudioDownloaded(activeMushafSurahNum, reciterId);
+  }, [activeMushafSurahNum, reciterId, offlineVersion]);
   const isNightPaper = paper === 'night';
   const paperClass =
     paper === 'parchment'
@@ -678,7 +845,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       : 'mushaf-paper-night';
 
   return (
-    <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 space-y-4">
+    <div className="max-w-[1460px] mx-auto px-1.5 sm:px-4 lg:px-6 py-3 sm:py-6 pb-28 space-y-4">
       {/* Organized Mushaf & Reading Pen Control Bar */}
       <div className="emerald-card rounded-2xl p-3 sm:p-4 space-y-2.5">
         {/* Row 1: Reciter + Surah Selectors & Reader Mode Toggle */}
@@ -804,10 +971,29 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 </button>
               )}
 
+              <button
+                type="button"
+                onClick={() => setHifzMode((v) => !v)}
+                aria-pressed={hifzMode}
+                title="شێوازێ ژبەرکرنا قورئانێ (حفظ القرآن)"
+                className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
+                  hifzMode
+                    ? 'gold-cta border-transparent'
+                    : 'bg-[#0b1b12] border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                }`}
+              >
+                {hifzMode ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+                <span>ژبەرکرن</span>
+              </button>
+
               <div className="inline-flex items-center h-9 border border-[#c8a951]/35 rounded-xl overflow-hidden bg-[#0b1b12]">
                 <button
                   type="button"
-                  onClick={() => setFontScale((s) => Math.max(14, s - 2))}
+                  onClick={() => setFontScale((s) => Math.max(16, s - 2))}
                   aria-label="بچووککرنا خەتی"
                   className="h-full px-2.5 text-xs font-bold text-[#f4f1e8] hover:bg-white/10 cursor-pointer"
                 >
@@ -818,42 +1004,99 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setFontScale((s) => Math.min(42, s + 2))}
+                  onClick={() => setFontScale((s) => Math.min(50, s + 2))}
                   aria-label="مەزنکرنا خەتی"
                   className="h-full px-2.5 text-xs font-bold text-[#f4f1e8] hover:bg-white/10 border-s border-[#c8a951]/25 cursor-pointer"
                 >
                   A+
                 </button>
               </div>
+
+              {mode === 'mushaf' && (
+                <button
+                  type="button"
+                  onClick={() => setWideMushaf((v) => !v)}
+                  aria-pressed={wideMushaf}
+                  title="مەزنکرنا لاپەڕێ موسحەفێ"
+                  className={`hidden lg:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
+                    wideMushaf
+                      ? 'gold-cta border-transparent'
+                      : 'bg-[#0b1b12] border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                  }`}
+                >
+                  {wideMushaf ? (
+                    <Minimize2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <Maximize2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>پەڕێ مەزن</span>
+                </button>
+              )}
             </div>
 
-            {pageData && pageData.ayahs.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {mode === 'mushaf' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    document
+                      .getElementById('mushaf-tafsir-panel')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                  title="چوونا سەر تەفسیرا بادینی یا ڤێ ئایەتێ"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#0b1b12] border border-[#c8a951]/45 text-xs font-semibold text-[#efd077] hover:border-[#efd077] whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>تەفسیر</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => {
-                  stopWordPenAudio();
-                  const list = pageData.ayahs;
-                  const isThisPlaying =
-                    isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
-                  if (isThisPlaying) onTogglePlayPause();
-                  else onPlayQueue(list, 0);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer"
+                onClick={() => setOfflineModalOpen(true)}
+                title="دابەزاندنا موسحەف و دەنگان بۆ بێ ئینتەرنێت"
+                className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border whitespace-nowrap cursor-pointer transition-colors ${
+                  isCurrentSurahOffline
+                    ? 'bg-emerald-900/50 border-emerald-400/50 text-emerald-200 hover:bg-emerald-900/70'
+                    : 'bg-[#0b1b12] border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                }`}
               >
-                {isAudioPlaying &&
-                pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
-                  <>
-                    <Pause className="w-3.5 h-3.5" />
-                    <span>ڕاوەستاندن</span>
-                  </>
+                {isCurrentSurahOffline ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
                 ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5" />
-                    <span>خواندنا لاپەڕێ</span>
-                  </>
+                  <CloudDownload className="w-3.5 h-3.5" />
                 )}
+                <span>بێ ئینتەرنێت</span>
               </button>
-            )}
+
+              {pageData && pageData.ayahs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopWordPenAudio();
+                    const list = pageData.ayahs;
+                    const isThisPlaying =
+                      isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
+                    if (isThisPlaying) onTogglePlayPause();
+                    else onPlayQueue(list, 0);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer"
+                >
+                  {isAudioPlaying &&
+                  pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5" />
+                      <span>ڕاوەستاندن</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5" />
+                      <span>خواندنا لاپەڕێ</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -926,6 +1169,95 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
         </div>
       )}
 
+      {/* Hifz (Memorization) Control Bar */}
+      {hifzMode && (
+        <div className="rounded-2xl bg-[#102519] border border-[#e4ba5a]/50 px-4 py-3 space-y-2.5 shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[#efd077]">
+              <EyeOff className="w-4 h-4 shrink-0" />
+              <span>بەشێ ژبەرکرنا قورئانێ (حفظ) · ل سەر پەیڤ یان ئایەتا ڤەشارتی بدە بۆ ئاشکراکرنێ</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleRevealNextPageWord}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl gold-cta text-[11px] font-bold cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>پەیڤا دویڤدا ئاشکرا بکە</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetOrRevealAllPage}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#09160e] border border-[#c8a951]/40 text-[11px] font-semibold text-[#f4f1e8] hover:border-[#efd077] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-[#efd077]" />
+                <span>ئاشکراکرن / ڤەشارتنا لاپەڕێ</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#c8a951]/20">
+            {/* Masking style presets */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-[#b9c5bd] font-medium">شێوازێ ڤەشارتنێ:</span>
+              {(
+                [
+                  { id: 'all', label: 'ڤەشارتنا تەمام' },
+                  { id: 'first-word', label: 'پەیڤا ئێکێ دیار بیت' },
+                  { id: 'alternating', label: 'پەیڤەکا بەرزە' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setHifzHideStyle(opt.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                    hifzHideStyle === opt.id
+                      ? 'gold-cta'
+                      : 'bg-[#09160e] border border-[#c8a951]/25 text-[#cbd6cf] hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Direct Ayah Audio Repeat selector */}
+            {onSelectRepeatCount && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] text-[#b9c5bd] font-medium">
+                  <Repeat className="w-3 h-3 text-[#efd077]" />
+                  <span>دووبارەکرنا ئایەتێ:</span>
+                </span>
+                {[
+                  { value: 1, label: '١×' },
+                  { value: 3, label: '٣×' },
+                  { value: 5, label: '٥×' },
+                  { value: 10, label: '١٠×' },
+                  { value: 999, label: '∞' },
+                ].map((rOpt) => (
+                  <button
+                    key={rOpt.value}
+                    type="button"
+                    onClick={() => onSelectRepeatCount(rOpt.value)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                      repeatCount === rOpt.value
+                        ? 'gold-cta'
+                        : 'bg-[#09160e] border border-[#c8a951]/25 text-[#cbd6cf] hover:text-white'
+                    }`}
+                  >
+                    {rOpt.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Loading / Error */}
       {loading && (
         <div className="py-24 text-center space-y-3">
@@ -950,10 +1282,12 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
       {/* AUTHENTIC PRINTED MADINAH MUSHAF PAGE (15-LINE LAYOUT + ILLUMINATED FRAME) */}
       {!loading && !error && mode === 'mushaf' && pageData && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
           {/* Printed Mushaf Book Leaf */}
           <div
-            className={`lg:col-span-8 ${paperClass} rounded-2xl p-2 sm:p-4 border-2 ${
+            className={`${
+              wideMushaf ? 'lg:col-span-12 max-w-5xl mx-auto w-full' : 'lg:col-span-8 xl:col-span-9'
+            } ${paperClass} rounded-2xl p-1.5 sm:p-4 border-2 ${
               isNightPaper ? 'border-[#b99345]/70' : 'border-[#b38939]/80'
             }`}
           >
@@ -982,13 +1316,13 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
             {/* Double Illuminated Inner Mushaf Frame */}
             <div
-              className={`relative rounded-xl border-2 p-1.5 sm:p-2.5 ${
+              className={`relative rounded-xl border-2 p-1 sm:p-2.5 ${
                 isNightPaper ? 'border-[#b99345]/75' : 'border-[#9e742a]/85'
               }`}
             >
               {/* Inner hairline border without corner ornaments */}
               <div
-                className={`relative rounded-lg border px-3 py-4 sm:px-7 sm:py-6 ${
+                className={`relative rounded-lg border px-2 py-3.5 sm:px-7 sm:py-6 ${
                   isNightPaper
                     ? 'border-[#b99345]/45 bg-[#0a1710]/35'
                     : 'border-[#b38939]/55 bg-[#fffcf2]/45'
@@ -1001,14 +1335,14 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     dir="rtl"
                     style={{
                       fontSize: `clamp(${Math.max(
-                        12.5,
-                        Math.round(fontScale * 0.56)
-                      )}px, ${((fontScale / 22) * 4.25).toFixed(2)}vw, ${fontScale}px)`,
+                        14.5,
+                        Math.round(fontScale * 0.62)
+                      )}px, ${((fontScale / 24) * 4.55).toFixed(2)}vw, ${fontScale}px)`,
                     }}
                     className={`font-quran ${
                       pageData.pageNumber <= 2
-                        ? 'my-2 sm:my-4 mx-auto max-w-xl rounded-2xl border-2 border-[#b38939]/65 px-3 py-5 sm:px-8 sm:py-7 space-y-2'
-                        : 'space-y-0.5 sm:space-y-1'
+                        ? 'my-2 sm:my-4 mx-auto max-w-3xl rounded-2xl border-2 border-[#b38939]/65 px-3 py-5 sm:px-10 sm:py-8 space-y-2.5'
+                        : 'space-y-1 sm:space-y-1.5'
                     }`}
                   >
                     {mushafLines.map((slot, lineIdx) => {
@@ -1152,6 +1486,8 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                 );
                               }
 
+                              const isHiddenWord = isMushafTokenHidden(token);
+
                               return (
                                 <React.Fragment key={`${token.id}-${tIdx}`}>
                                   <span
@@ -1169,7 +1505,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                       }
                                     }}
                                     className={`cursor-pointer rounded transition-colors inline ${
-                                      isWordActive
+                                      isHiddenWord
+                                        ? isNightPaper
+                                          ? 'bg-[#173a26]/80 border-b-2 border-dashed border-[#e4ba5a]/55 px-0.5 select-none'
+                                          : 'bg-[#e7d4a5]/65 border-b-2 border-dashed border-[#9e742a]/65 px-0.5 select-none'
+                                        : isWordActive
                                         ? 'bg-[#e4ba5a] text-[#1a1306] shadow-sm px-0.5'
                                         : isAyahPlaying
                                         ? isNightPaper
@@ -1186,9 +1526,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                         : ''
                                     }`}
                                   >
-                                    {showTajweed && token.textTajweed
-                                      ? renderTajweedMarkup(token.textTajweed, isNightPaper)
-                                      : token.textUthmani}
+                                    <span className={isHiddenWord ? 'opacity-0' : undefined}>
+                                      {showTajweed && token.textTajweed
+                                        ? renderTajweedMarkup(token.textTajweed, isNightPaper)
+                                        : token.textUthmani}
+                                    </span>
                                   </span>
                                   {tIdx < slot.tokens.length - 1 ? ' ' : ''}
                                 </React.Fragment>
@@ -1243,7 +1585,14 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                             role="button"
                             tabIndex={0}
                             data-verse-key={`${ayah.surahNumber}:${ayah.numberInSurah}`}
-                            onClick={() => handleTapMushafAyah(ayah, idx)}
+                            onClick={() => {
+                              if (hifzMode) {
+                                handleToggleRevealAyah(`${ayah.surahNumber}:${ayah.numberInSurah}`);
+                                setSelectedMushafAyah(ayah);
+                              } else {
+                                handleTapMushafAyah(ayah, idx);
+                              }
+                            }}
                             className={`cursor-pointer rounded-md px-1 transition-colors inline ${
                               isPlaying
                                 ? 'bg-emerald-600/20'
@@ -1252,7 +1601,36 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                 : 'hover:bg-[#e4ba5a]/15'
                             }`}
                           >
-                            {ayah.textAr}{' '}
+                            {hifzMode ? (
+                              ayah.textAr.trim().split(/\s+/).map((w, wIdx) => {
+                                const hidden = isVerseWordHidden(ayah, wIdx);
+                                return (
+                                  <React.Fragment key={wIdx}>
+                                    <span
+                                      onClick={(e) => {
+                                        if (hidden) {
+                                          e.stopPropagation();
+                                          setRevealedVerseWordKeys((prev) =>
+                                            new Set(prev).add(`${ayah.number}:${wIdx}`)
+                                          );
+                                        }
+                                      }}
+                                      className={
+                                        hidden
+                                          ? isNightPaper
+                                            ? 'inline rounded px-0.5 bg-[#173a26]/80 border-b-2 border-dashed border-[#e4ba5a]/55 select-none'
+                                            : 'inline rounded px-0.5 bg-[#e7d4a5]/65 border-b-2 border-dashed border-[#9e742a]/65 select-none'
+                                          : undefined
+                                      }
+                                    >
+                                      <span className={hidden ? 'opacity-0' : undefined}>{w}</span>
+                                    </span>{' '}
+                                  </React.Fragment>
+                                );
+                              })
+                            ) : (
+                              `${ayah.textAr} `
+                            )}
                             <span
                               className={`font-amiri text-[0.82em] select-none ${
                                 isNightPaper ? 'text-amber-400' : 'text-[#9E742A]'
@@ -1418,7 +1796,12 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
           </div>
 
           {/* Adjacent Badini Tafsir & Reading Pen Side Panel */}
-          <aside className="lg:col-span-4 emerald-card rounded-2xl p-5 space-y-4 lg:sticky lg:top-20">
+          <aside
+            id="mushaf-tafsir-panel"
+            className={`${
+              wideMushaf ? 'lg:col-span-12 max-w-5xl mx-auto w-full' : 'lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20'
+            } emerald-card rounded-2xl p-5 space-y-4 scroll-mt-20`}
+          >
             {selectedMushafAyah ? (
               <>
                 <div className="flex items-start justify-between gap-2 border-b border-[#c8a951]/20 pb-3">
@@ -1509,66 +1892,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   </span>
                 </p>
 
-                {selectedMushafAyah.textKu && (
-                  <div className="space-y-1.5 pt-3 border-t border-[#c8a951]/20">
-                    <p className="text-xs font-bold text-[#efd077]">{t.tafsirBadiniLabel}</p>
-                    <p dir="rtl" className="text-sm text-[#e4ece7] leading-relaxed">
-                      {selectedMushafAyah.textKu}
-                    </p>
-                  </div>
-                )}
-
-                {selectedMushafAyah.tafsirAr && (
-                  <details className="pt-2 border-t border-[#c8a951]/20">
-                    <summary className="text-xs font-semibold text-[#c9b078] cursor-pointer select-none">
-                      {t.tafsirTitle}
-                    </summary>
-                    <p
-                      dir="rtl"
-                      className="mt-2 text-xs sm:text-sm text-[#bac8bf] leading-relaxed"
-                    >
-                      {selectedMushafAyah.tafsirAr}
-                    </p>
-                  </details>
-                )}
-
-                <div className="pt-2 border-t border-[#c8a951]/20">
-                  {editingNoteFor === selectedMushafAyah.number ? (
-                    <div className="space-y-2">
-                      <textarea
-                        rows={2}
-                        value={noteDraft}
-                        onChange={(e) => setNoteDraft(e.target.value)}
-                        placeholder={t.notePlaceholder}
-                        className="w-full p-2.5 rounded-xl border border-[#c8a951]/30 bg-[#08130d] text-xs sm:text-sm text-white"
-                      />
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSaveNote(selectedMushafAyah)}
-                          className="px-3.5 py-1.5 rounded-full gold-cta text-xs font-bold cursor-pointer"
-                        >
-                          {t.saveNote}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingNoteFor(null)}
-                          className="px-3 py-1.5 rounded-full border border-[#c8a951]/30 text-xs text-[#c8d4cc] cursor-pointer"
-                        >
-                          {t.close}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openNoteEditor(selectedMushafAyah)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#b9c8be] hover:text-[#efd077] cursor-pointer"
-                    >
-                      <MessageSquarePlus className="w-3.5 h-3.5" />
-                      <span>{t.addNote}</span>
-                    </button>
-                  )}
+                <div className="space-y-1.5 pt-3 border-t border-[#c8a951]/20">
+                  <p className="text-xs font-bold text-[#efd077]">{t.tafsirBadiniLabel}</p>
+                  <p dir="rtl" className="text-sm text-[#e4ece7] leading-relaxed">
+                    {selectedMushafAyah.textKu || 'تەفسیرا بادینی بۆ ڤێ ئایەتێ بەردەستە.'}
+                  </p>
                 </div>
               </>
             ) : (
@@ -1600,15 +1928,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 }`}
               >
                 {t.showEnglish}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowArTafsir((v) => !v)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
-                  showArTafsir ? 'gold-cta' : 'emerald-card text-[#c8d4cc]'
-                }`}
-              >
-                {t.showTafsir}
               </button>
             </div>
 
@@ -1656,7 +1975,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 const bookmarkEntry = bookmarks.find(
                   (b) => b.globalAyahNumber === ayah.number
                 );
-                const isArTafsirOpen = showArTafsir || Boolean(expandedTafsir[ayah.number]);
 
                 return (
                   <React.Fragment key={ayah.number}>
@@ -1713,19 +2031,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              setExpandedTafsir((prev) => ({
-                                ...prev,
-                                [ayah.number]: !prev[ayah.number],
-                              }))
-                            }
-                            className="p-2 rounded-full border border-[#c8ac71]/50 cursor-pointer"
-                            title={t.tafsirTitle}
-                          >
-                            <BookOpenText className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
                             onClick={() => onToggleBookmark(ayah)}
                             className="p-2 rounded-full border border-[#c8ac71]/50 cursor-pointer"
                             title={t.bookmarkAyah}
@@ -1768,8 +2073,52 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                         }}
                         className="font-quran text-right leading-[2.3]"
                       >
-                        {ayah.textAr}{' '}
-                        <span className="font-amiri text-[0.8em] text-[#9E742A]">
+                        {hifzMode
+                          ? ayah.textAr
+                              .trim()
+                              .split(/\s+/)
+                              .map((word, wIdx) => {
+                                const hidden = isVerseWordHidden(ayah, wIdx);
+                                return (
+                                  <React.Fragment key={wIdx}>
+                                    <span
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={() => {
+                                        if (hidden) {
+                                          setRevealedVerseWordKeys((prev) =>
+                                            new Set(prev).add(`${ayah.number}:${wIdx}`)
+                                          );
+                                        }
+                                      }}
+                                      className={
+                                        hidden
+                                          ? isNightPaper
+                                            ? 'inline rounded px-1 cursor-pointer bg-[#173a26]/80 border-b-2 border-dashed border-[#e4ba5a]/55 select-none'
+                                            : 'inline rounded px-1 cursor-pointer bg-[#e7d4a5]/65 border-b-2 border-dashed border-[#9e742a]/65 select-none'
+                                          : undefined
+                                      }
+                                    >
+                                      <span className={hidden ? 'opacity-0' : undefined}>{word}</span>
+                                    </span>{' '}
+                                  </React.Fragment>
+                                );
+                              })
+                          : `${ayah.textAr} `}
+                        <span
+                          role={hifzMode ? 'button' : undefined}
+                          onClick={() => {
+                            if (hifzMode) {
+                              handleToggleRevealAyah(
+                                `${ayah.surahNumber}:${ayah.numberInSurah}`
+                              );
+                            }
+                          }}
+                          title={hifzMode ? 'ئاشکراکرن / ڤەشارتنا ئایەتێ' : undefined}
+                          className={`font-amiri text-[0.8em] text-[#9E742A] ${
+                            hifzMode ? 'cursor-pointer hover:underline' : ''
+                          }`}
+                        >
                           ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
                         </span>
                       </p>
@@ -1800,15 +2149,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                         <p dir="ltr" className="text-left text-sm opacity-80 leading-relaxed">
                           {ayah.textEn}
                         </p>
-                      )}
-
-                      {isArTafsirOpen && ayah.tafsirAr && (
-                        <div
-                          dir="rtl"
-                          className="p-3.5 rounded-xl border border-[#c8ac71]/40 text-sm leading-relaxed"
-                        >
-                          {ayah.tafsirAr}
-                        </div>
                       )}
                     </article>
                   </React.Fragment>
@@ -1904,6 +2244,18 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
         lang={lang}
         t={t}
         onClose={() => setCardModalAyah(null)}
+      />
+
+      <OfflineManagerModal
+        isOpen={offlineModalOpen}
+        onClose={() => setOfflineModalOpen(false)}
+        reciterId={reciterId}
+        onChangeReciter={onChangeReciter}
+        activeSurahNumber={activeMushafSurahNum}
+        onOfflineStateChanged={() => {
+          setOfflineVersion((v) => v + 1);
+          if (error) loadContent();
+        }}
       />
     </div>
   );

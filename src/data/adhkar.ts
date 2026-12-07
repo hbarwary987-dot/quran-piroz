@@ -18,6 +18,8 @@ export interface DhikrItem {
   english: string;
   virtueKu: string;
   target: number;
+  audioUrl?: string;
+  reciterKu?: string;
 }
 
 export interface TasbihPreset {
@@ -170,6 +172,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Ayatul Kursi (Al-Baqarah 2:255) — protection until evening.',
     virtueKu: 'هەچیێ سپێدێ بخوینیت هەتا ئێڤارێ ژ خرابیێن جننان دهێتە پاراستن.',
     target: 1,
+    audioUrl: '/audio/adhkar/ayat_kursi.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'm-ikhlas',
@@ -180,6 +184,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Surah Al-Ikhlas recited 3 times.',
     virtueKu: 'دگەل الفلق و الناس هەر ئێک ٣ جاران بۆ پاراستن ژ هەمی تشتان بەسە.',
     target: 3,
+    audioUrl: '/audio/adhkar/ikhlas.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'm-falaq',
@@ -190,6 +196,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Surah Al-Falaq recited 3 times.',
     virtueKu: 'قەڵغانێ پاراستنێ یە ژ چاڤپێن و حەسەدێ و سیحرێ.',
     target: 3,
+    audioUrl: '/audio/adhkar/falaq.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'm-nas',
@@ -200,6 +208,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Surah An-Nas recited 3 times.',
     virtueKu: 'پارێزەرە ژ وەسوەسە و دڵگرانیێ.',
     target: 3,
+    audioUrl: '/audio/adhkar/nas.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'm-asbahna',
@@ -210,6 +220,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'We have reached the morning and all sovereignty belongs to Allah...',
     virtueKu: 'زیکرێ دەستپێکا ڕۆژێ بۆ داخوازا بەرەکەتا ڕۆژێ (صحيح مسلم).',
     target: 1,
+    audioUrl: '/audio/adhkar/asbahna.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-bika-asbahna',
@@ -220,6 +232,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, by Your leave we have reached the morning and evening, by You we live and die, and unto You is the resurrection.',
     virtueKu: 'زیکرێ ڕادەستکرنا ژیانێ بۆ خودێ ل سپێدێ.',
     target: 1,
+    audioUrl: '/audio/adhkar/bika_asbahna.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-sayyid',
@@ -230,6 +244,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Master Supplication for Forgiveness.',
     virtueKu: 'هەچیێ ب باوەری سپێدێ بێژیت و بەری ئێڤارێ بمریت دێ چیتە بەحەشتێ (البخاري).',
     target: 1,
+    audioUrl: '/audio/adhkar/sayyid_istighfar.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-ushhiduka',
@@ -240,6 +256,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'I have reached the morning calling You and Your Throne-bearers to witness...',
     virtueKu: 'هەچیێ سپێدێ ٤ جاران بێژیت خودێ لەشێ وی ژ ئاگرێ دۆزەخێ ئازاد دکەت.',
     target: 4,
+    audioUrl: '/audio/adhkar/ushhiduka_morning.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-nimah',
@@ -250,6 +268,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Whatever blessing has come upon me this morning is from You alone.',
     virtueKu: 'سوپاسیا نیعمەتێن وێ ڕۆژێ تەمام دکەت.',
     target: 1,
+    audioUrl: '/audio/adhkar/nimah_morning.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-afiyah',
@@ -260,6 +280,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, grant health to my body, hearing, and sight; I seek refuge from disbelief and poverty.',
     virtueKu: '٣ جاران سپێدێ بۆ ساخلەمیا لەشی و دینی.',
     target: 3,
+    audioUrl: '/audio/adhkar/afiyah.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-hasbiyallah',
@@ -270,6 +292,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Sufficient for me is Allah; in Him I trust.',
     virtueKu: 'هەچیێ سپێدێ ٧ جاران بێژیت خودێ خەمێن دونیا و ئاخرەتا وی تەمام دکەت.',
     target: 7,
+    audioUrl: '/audio/adhkar/hasbiyallah.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-dunya-akhira',
@@ -280,6 +304,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, I ask You for pardon and well-being in my religion, worldly affairs, family, and wealth.',
     virtueKu: 'دوعایا پاراستنا تەمام ژ هەمی ئالیان (سنن أبي داود).',
     target: 1,
+    audioUrl: '/audio/adhkar/afw_afiyah_dunya.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-alim-ghayb',
@@ -290,6 +316,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Knower of the unseen and seen, protect me from the evil of my soul and Shaytan.',
     virtueKu: 'پاراستن ژ خرابییا نەفسێ و وەسوەسا شەیتانی.',
     target: 1,
+    audioUrl: '/audio/adhkar/alim_ghayb.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-bismillah',
@@ -300,6 +328,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'In the name of Allah with whose name nothing harms on earth or heaven.',
     virtueKu: 'هەچیێ ٣ جاران بێژیت چ بەلایەکا نشکەکێ ڤە وی ناگریت.',
     target: 3,
+    audioUrl: '/audio/adhkar/bismillah_ladhi.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-raditu',
@@ -310,6 +340,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'I am pleased with Allah as my Lord, Islam as my religion, and Muhammad as Prophet.',
     virtueKu: 'حەقە ل سەر خودێ وی ڕۆژا قیامەتێ ڕازی بکەت (٣ جاران).',
     target: 3,
+    audioUrl: '/audio/adhkar/raditu.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-hayyu-qayyum',
@@ -320,6 +352,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'O Ever-Living, by Your mercy I seek help; rectify all my affairs.',
     virtueKu: 'داخوازا هاریکاریا خودێ د هەمی کارێن ڕۆژێ دا.',
     target: 1,
+    audioUrl: '/audio/adhkar/hayyu_qayyum.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-fitrah',
@@ -330,6 +364,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'We rise upon the nature of Islam and word of sincerity.',
     virtueKu: 'تازەکرنا پەیمانا تەوحیدێ هەر سپێدەهییەکێ.',
     target: 1,
+    audioUrl: '/audio/adhkar/fitrah_morning.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-subhan-adada',
@@ -340,6 +376,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Glory and praise be to Allah by the number of His creation...',
     virtueKu: '٣ جاران سپێدێ خێرا چەندین دەمژمێرێن زیکری ددەت.',
     target: 3,
+    audioUrl: '/audio/adhkar/subhan_adada.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-ilm-nafi',
@@ -350,6 +388,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, I ask You for beneficial knowledge, pure provision, and accepted deeds.',
     virtueKu: 'سێ باشترین داخوازی پشتی نڤێژا سپێدێ.',
     target: 1,
+    audioUrl: '/audio/adhkar/ilm_nafi.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'm-subhan-100',
@@ -360,6 +400,8 @@ export const MORNING_ADHKAR: DhikrItem[] = [
     english: 'Glory and praise be to Allah (100 times).',
     virtueKu: 'هەچیێ ١٠٠ جاران سپێدێ و ئێڤاری بێژیت کەس ژ وی باشتر ناهێتە ڕۆژا قیامەتێ ژبلی یێ پتر گۆتی.',
     target: 100,
+    audioUrl: '/audio/adhkar/subhan_bihamdihi.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
 ];
 
@@ -373,6 +415,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Ayatul Kursi recited in the evening for protection until morning.',
     virtueKu: 'هەتا سپێدێ پاراستی دبیت ژ هەمی خرابیێن شەیتانان.',
     target: 1,
+    audioUrl: '/audio/adhkar/ayat_kursi.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'e-ikhlas',
@@ -383,6 +427,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Surah Al-Ikhlas recited 3 times.',
     virtueKu: 'دگەل الفلق و الناس ل ئێڤاری بۆ پاراستنێ بەسە.',
     target: 3,
+    audioUrl: '/audio/adhkar/ikhlas.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'e-falaq',
@@ -393,6 +439,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Surah Al-Falaq recited 3 times.',
     virtueKu: 'پاراستنا شەڤێ ژ هەمی خرابیێ.',
     target: 3,
+    audioUrl: '/audio/adhkar/falaq.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'e-nas',
@@ -403,6 +451,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Surah An-Nas recited 3 times.',
     virtueKu: 'پاراستن ژ خرابیێن شەڤێ.',
     target: 3,
+    audioUrl: '/audio/adhkar/nas.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'e-amsayna',
@@ -433,6 +483,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Master Supplication for Forgiveness.',
     virtueKu: 'هەچیێ ئێڤاری ب دڵسۆزی بێژیت و وێ شەڤێ بمریت، بەحەشت بۆ وی یە.',
     target: 1,
+    audioUrl: '/audio/adhkar/sayyid_istighfar.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-ushhiduka',
@@ -463,6 +515,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, grant health to my body, hearing, and sight.',
     virtueKu: '٣ جاران ل ئێڤاری بۆ پاراستنێ.',
     target: 3,
+    audioUrl: '/audio/adhkar/afiyah.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-hasbiyallah',
@@ -473,6 +527,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Sufficient for me is Allah; in Him I trust.',
     virtueKu: '٧ جاران ئێڤاری خەم و کێشەیان ل سەر تە سڤک دکەت.',
     target: 7,
+    audioUrl: '/audio/adhkar/hasbiyallah.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-dunya-akhira',
@@ -483,6 +539,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, ask You for pardon and safety for myself, my family, and my wealth.',
     virtueKu: 'پاراستن ژ هەمی ئالیان ل شەڤێ.',
     target: 1,
+    audioUrl: '/audio/adhkar/afw_afiyah_dunya.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-alim-ghayb',
@@ -493,6 +551,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Protect me from the evil of my soul and the traps of Shaytan.',
     virtueKu: 'پێغەمبەری ﷺ فەرمان کریە سپێدێ، ئێڤاری و بەری نڤستنێ بهێتە گۆتن.',
     target: 1,
+    audioUrl: '/audio/adhkar/alim_ghayb.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-bismillah',
@@ -503,6 +563,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'In the name of Allah with whose name nothing causes harm.',
     virtueKu: '٣ جاران ئێڤاری پارێزەرە هەتا سپێدێ.',
     target: 3,
+    audioUrl: '/audio/adhkar/bismillah_ladhi.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-kalimat-tammat',
@@ -513,6 +575,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'I seek refuge in the perfect words of Allah from the evil of what He created.',
     virtueKu: 'تایبەت ل ئێڤاری ٣ جاران — چ پێڤەدان و خرابیێن شەڤێ زیانێ ناگەهینن.',
     target: 3,
+    audioUrl: '/audio/adhkar/kalimat_tammat.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-raditu',
@@ -523,6 +587,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'I am pleased with Allah as Lord, Islam as religion, and Muhammad as Prophet.',
     virtueKu: '٣ جاران ل ئێڤاری دڵئارامیا ئیمانێ دەت.',
     target: 3,
+    audioUrl: '/audio/adhkar/raditu.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-hayyu-qayyum',
@@ -533,6 +599,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'O Ever-Living, rectify all my affairs and leave me not to myself.',
     virtueKu: 'تەسلیمکرنا کاران بۆ خودێ ل ئێڤاری.',
     target: 1,
+    audioUrl: '/audio/adhkar/hayyu_qayyum.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-fitrah',
@@ -553,6 +621,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'Glory and praise be to Allah (100 times).',
     virtueKu: 'گونەهێن وێ ڕۆژێ دسڕیت و خێرا مەزن تۆمار دکەت.',
     target: 100,
+    audioUrl: '/audio/adhkar/subhan_bihamdihi.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'e-salawat-10',
@@ -563,6 +633,8 @@ export const EVENING_ADHKAR: DhikrItem[] = [
     english: 'O Allah, send blessings and peace upon our Prophet Muhammad.',
     virtueKu: '١٠ جاران سپێدێ و ١٠ جاران ئێڤاری شەفاعەتا پێغەمبەری ﷺ بدەست تە دئینیت.',
     target: 10,
+    audioUrl: '/audio/adhkar/salawat_10.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
 ];
 
@@ -576,26 +648,32 @@ export const AFTER_PRAYER_AND_SLEEP_ADHKAR: DhikrItem[] = [
     english: 'I seek Allah’s forgiveness (3x). O Allah, You are Peace and from You comes peace.',
     virtueKu: 'ئێکەم زیکرێ سوننەت یێ پێغەمبەری ﷺ پشتی هەمی نڤێژان.',
     target: 3,
+    audioUrl: '/audio/adhkar/after_salam.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'p-ayatul-kursi',
     category: 'prayer',
     titleKu: '٢. ئایەتا کورسیێ پشتی هەر نڤێژەکا فەرز',
-    arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ...',
+    arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',
     kurdish: 'خواندنا ئایەتا کورسیێ پشتی هەر پێنج نڤێژێن فەرز.',
     english: 'Reciting Ayatul Kursi after every obligatory prayer.',
     virtueKu: 'هەچیێ پشتی هەر نڤێژەکا فەرز بخوینیت چ تشت د ناڤبەرا وی و بەحەشتێ دا نینن ژبلی مرنێ.',
     target: 1,
+    audioUrl: '/audio/adhkar/ayat_kursi.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 'p-tasbih-33',
     category: 'prayer',
     titleKu: '٣. تەسبیحا زەهرا (٣٣+٣٣+٣٣+١)',
-    arabic: 'سُبْحَانَ اللَّهِ (٣٣) · الْحَمْدُ لِلَّهِ (٣٣) · اللَّهُ أَكْبَرُ (٣٣) · لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ (١)',
+    arabic: 'سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَاللَّهُ أَكْبَرُ (ثَلَاثًا وَثَلَاثِينَ) · لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
     kurdish: '٣٣ جاران سُبْحَانَ اللَّهِ، ٣٣ الْحَمْدُ لِلَّهِ، ٣٣ اللَّهُ أَكْبَرُ و جارەکێ لا إله إلا الله.',
     english: 'SubhanAllah 33x, Alhamdulillah 33x, Allahu Akbar 33x, then Tahlil 1x.',
     virtueKu: 'هەمی گونەهـ ژێدچن خۆ ئەگەر وەکی کەفا دەریایێ بن (صحيح مسلم).',
     target: 33,
+    audioUrl: '/audio/adhkar/tasbih_33.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 'p-muadhdhin-ianni',
@@ -606,16 +684,20 @@ export const AFTER_PRAYER_AND_SLEEP_ADHKAR: DhikrItem[] = [
     english: 'O Allah, help me to remember You, thank You, and worship You well.',
     virtueKu: 'وەسیەتا پێغەمبەری ﷺ بۆ معاذ بن جبل د دویماهیا هەر نڤێژێ دا.',
     target: 1,
+    audioUrl: '/audio/adhkar/ainni_ala_dhikrika.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 's-baqara-last2',
     category: 'sleep',
     titleKu: '٥. بەری نڤستنێ: دوو ئایەتێن دویماهیێ ژ البقرة',
-    arabic: 'آمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْهِ مِنْ رَبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ...',
+    arabic: 'آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ ۝ لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ',
     kurdish: 'ئایەتێن ٢٨٥–٢٨٦ یێن سوورەتا البقرة بەری نڤستنێ.',
     english: 'Last two verses of Surah Al-Baqarah before sleep.',
     virtueKu: 'هەچیێ بشەڤ بخوینیت، وێ شەڤێ ژ هەمی خرابیەکێ بۆ وی بەسە.',
     target: 1,
+    audioUrl: '/audio/adhkar/baqarah_last2.mp3',
+    reciterKu: 'شێخ مشاری ئەلعەفاسی',
   },
   {
     id: 's-bismika-amut',
@@ -626,6 +708,8 @@ export const AFTER_PRAYER_AND_SLEEP_ADHKAR: DhikrItem[] = [
     english: 'In Your name, O Allah, I die and I live.',
     virtueKu: 'زیکرێ نڤستنێ ل سەر تەنشتا ڕاستێ.',
     target: 1,
+    audioUrl: '/audio/adhkar/bismika_amut.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 's-qini-adhabaka',
@@ -636,6 +720,8 @@ export const AFTER_PRAYER_AND_SLEEP_ADHKAR: DhikrItem[] = [
     english: 'O Allah, protect me from Your punishment on the Day You resurrect Your servants.',
     virtueKu: '٣ جاران بەری نڤستنێ دەمێ دەست ل بن ڕویێ خۆ دادەیت.',
     target: 3,
+    audioUrl: '/audio/adhkar/qini_adhabaka.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
   {
     id: 's-aslamtu-nafsi',
@@ -646,6 +732,8 @@ export const AFTER_PRAYER_AND_SLEEP_ADHKAR: DhikrItem[] = [
     english: 'O Allah, I submit my soul to You and entrust my affair to You...',
     virtueKu: 'ئەگەر وێ شەڤێ بمریت ل سەر فیترەتا پاقژ دمریت (صحيح البخاري).',
     target: 1,
+    audioUrl: '/audio/adhkar/aslamtu_nafsi.mp3',
+    reciterKu: 'شێخ حەمەد ئەلدرێهیم',
   },
 ];
 

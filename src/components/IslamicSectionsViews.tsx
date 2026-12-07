@@ -48,6 +48,7 @@ import { QURAN_DUAS } from '../data/adhkar';
 import { SURAHS } from '../data/surahs';
 import { AyahData } from '../types/quran';
 import { toArabicIndicNumber } from '../services/quranApi';
+import { getBadiniTafsirForAyah, loadBadiniTafsirLines } from '../services/badiniTafsir';
 import {
   HijriCalendarDay,
   convertGregorianToHijri,
@@ -2115,6 +2116,19 @@ export const DuasRuqyahView: React.FC<{
 }> = ({ onBack, onPlayAyah, onJumpToMushaf }) => {
   const [tab, setTab] = useState<'duas' | 'ruqyah'>('duas');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [badiniLines, setBadiniLines] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadBadiniTafsirLines()
+      .then((lines) => {
+        if (active) setBadiniLines(lines);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 pb-28 space-y-6">
@@ -2150,6 +2164,14 @@ export const DuasRuqyahView: React.FC<{
         <div className="space-y-3.5">
           {QURAN_DUAS.map((dua) => {
             const surah = SURAHS.find((s) => s.number === dua.surah);
+            const tafsirBadini = badiniLines
+              ? dua.id === 'musa-sharh'
+                ? [25, 26, 27, 28]
+                    .map((a) => getBadiniTafsirForAyah(badiniLines, dua.surah, a))
+                    .filter(Boolean)
+                    .join(' ')
+                : getBadiniTafsirForAyah(badiniLines, dua.surah, dua.ayah)
+              : '';
             return (
               <div key={dua.id} className="emerald-card rounded-2xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2160,7 +2182,10 @@ export const DuasRuqyahView: React.FC<{
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(`${dua.arabic}\n${dua.kurdish}`);
+                        const copyText = tafsirBadini
+                          ? `${dua.arabic}\n${dua.kurdish}\n\nتەفسیرا بادینی:\n${tafsirBadini}`
+                          : `${dua.arabic}\n${dua.kurdish}`;
+                        navigator.clipboard.writeText(copyText);
                         setCopiedId(dua.id);
                         setTimeout(() => setCopiedId(null), 1500);
                       }}
@@ -2186,6 +2211,18 @@ export const DuasRuqyahView: React.FC<{
                   {dua.arabic}
                 </p>
                 <p className="text-sm text-[#c8d4cc] leading-relaxed">{dua.kurdish}</p>
+                {tafsirBadini && (
+                  <div
+                    dir="rtl"
+                    className="rounded-xl bg-[#0c2015] border border-[#c8a951]/25 p-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#efd077]">
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                      <span>تەفسیرا بادینی (تەفسیرا ساناهی)</span>
+                    </div>
+                    <p className="text-sm text-[#e6ebe8] leading-loose">{tafsirBadini}</p>
+                  </div>
+                )}
               </div>
             );
           })}

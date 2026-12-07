@@ -5,6 +5,73 @@ export const KAABA_COORDS = {
   lng: 39.826206,
 };
 
+export type PrayerOffsetKey = 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha';
+export type PrayerOffsets = Record<PrayerOffsetKey, number>;
+
+const PRAYER_OFFSETS_STORAGE_KEY = 'quran_prayer_offsets';
+
+export const DEFAULT_PRAYER_OFFSETS: PrayerOffsets = {
+  Fajr: 0,
+  Dhuhr: 0,
+  Asr: 0,
+  Maghrib: 0,
+  Isha: 0,
+};
+
+export function getPrayerOffsets(): PrayerOffsets {
+  try {
+    const raw = localStorage.getItem(PRAYER_OFFSETS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PRAYER_OFFSETS };
+    const parsed = JSON.parse(raw) as Partial<PrayerOffsets>;
+    const clamp = (val: unknown) => {
+      const n = Number(val);
+      return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : 0;
+    };
+    return {
+      Fajr: clamp(parsed.Fajr),
+      Dhuhr: clamp(parsed.Dhuhr),
+      Asr: clamp(parsed.Asr),
+      Maghrib: clamp(parsed.Maghrib),
+      Isha: clamp(parsed.Isha),
+    };
+  } catch {
+    return { ...DEFAULT_PRAYER_OFFSETS };
+  }
+}
+
+export function savePrayerOffsets(offsets: PrayerOffsets): void {
+  try {
+    localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(offsets));
+    window.dispatchEvent(new Event('prayer-offsets-updated'));
+  } catch {
+    // ignore
+  }
+}
+
+export function shiftTimeHHMM(hhmm: string, deltaMinutes: number): string {
+  if (!deltaMinutes) return hhmm;
+  const [h, m] = hhmm.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+  const total = (((h * 60 + m + deltaMinutes) % 1440) + 1440) % 1440;
+  const nh = Math.floor(total / 60);
+  const nm = total % 60;
+  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+}
+
+export function applyPrayerOffsets(
+  timings: PrayerTimesData['timings'],
+  offsets: PrayerOffsets
+): PrayerTimesData['timings'] {
+  return {
+    Fajr: shiftTimeHHMM(timings.Fajr, offsets.Fajr),
+    Sunrise: timings.Sunrise,
+    Dhuhr: shiftTimeHHMM(timings.Dhuhr, offsets.Dhuhr),
+    Asr: shiftTimeHHMM(timings.Asr, offsets.Asr),
+    Maghrib: shiftTimeHHMM(timings.Maghrib, offsets.Maghrib),
+    Isha: shiftTimeHHMM(timings.Isha, offsets.Isha),
+  };
+}
+
 export const CITY_PRESETS: CityPreset[] = [
   { id: 'duhok', nameKu: 'دهۆک', nameAr: 'دهوك', nameEn: 'Duhok', cityQuery: 'Duhok', countryQuery: 'Iraq', lat: 36.8669, lng: 42.9503 },
   { id: 'erbil', nameKu: 'هەولێر', nameAr: 'أربيل', nameEn: 'Erbil', cityQuery: 'Erbil', countryQuery: 'Iraq', lat: 36.1911, lng: 44.0092 },
@@ -21,6 +88,152 @@ export const CITY_PRESETS: CityPreset[] = [
   { id: 'istanbul', nameKu: 'ئیستەنبۆل', nameAr: 'إسطنبول', nameEn: 'Istanbul', cityQuery: 'Istanbul', countryQuery: 'Turkey', lat: 41.0082, lng: 28.9784 },
   { id: 'london', nameKu: 'لەندەن', nameAr: 'لندن', nameEn: 'London', cityQuery: 'London', countryQuery: 'United Kingdom', lat: 51.5074, lng: -0.1278 },
 ];
+
+const HIJRI_MONTHS_AR = [
+  'محرّم',
+  'صفر',
+  'ربيع الأول',
+  'ربيع الآخر',
+  'جمادى الأولى',
+  'جمادى الآخرة',
+  'رجب',
+  'شعبان',
+  'رمضان',
+  'شوال',
+  'ذو القعدة',
+  'ذو الحجة',
+];
+
+const WEEKDAYS_AR = [
+  'الأحد',
+  'الإثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+];
+
+const WEEKDAYS_EN = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+function getLocalHijriParts(date: Date): {
+  day: number;
+  month: number;
+  year: number;
+  monthAr: string;
+  weekdayAr: string;
+  weekdayEn: string;
+} {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+      day: 'numeric',
+      month: 'numeric',
+      year: 'numeric',
+    });
+    const parts = fmt.formatToParts(date);
+    const day = Number(parts.find((p) => p.type === 'day')?.value ?? 1);
+    const month = Number(parts.find((p) => p.type === 'month')?.value ?? 1);
+    const yearRaw = parts.find((p) => p.type === 'year')?.value ?? '1447';
+    const year = Number(yearRaw.replace(/\D/g, '')) || 1447;
+    const wd = date.getDay();
+    return {
+      day,
+      month,
+      year,
+      monthAr: HIJRI_MONTHS_AR[month - 1] ?? HIJRI_MONTHS_AR[0],
+      weekdayAr: WEEKDAYS_AR[wd],
+      weekdayEn: WEEKDAYS_EN[wd],
+    };
+  } catch {
+    const wd = date.getDay();
+    return {
+      day: 1,
+      month: 1,
+      year: 1447,
+      monthAr: HIJRI_MONTHS_AR[0],
+      weekdayAr: WEEKDAYS_AR[wd],
+      weekdayEn: WEEKDAYS_EN[wd],
+    };
+  }
+}
+
+function toHHMM(hoursFloat: number): string {
+  const norm = ((hoursFloat % 24) + 24) % 24;
+  const h = Math.floor(norm);
+  const m = Math.round((norm - h) * 60);
+  const finalH = m === 60 ? (h + 1) % 24 : h;
+  const finalM = m === 60 ? 0 : m;
+  return `${String(finalH).padStart(2, '0')}:${String(finalM).padStart(2, '0')}`;
+}
+
+function calculateOfflinePrayerTimings(
+  lat: number,
+  lng: number,
+  date: Date
+): PrayerTimesData['timings'] {
+  const start = new Date(date.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor(
+    (date.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)
+  );
+  const tzOffsetHours = -date.getTimezoneOffset() / 60;
+  const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
+
+  const eqTime =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma));
+
+  const decl =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma) -
+    0.002697 * Math.cos(3 * gamma) +
+    0.00148 * Math.sin(3 * gamma);
+
+  const latRad = (lat * Math.PI) / 180;
+  const solarNoon = 12 + tzOffsetHours - lng / 15 - eqTime / 60;
+
+  const hourAngle = (angleDeg: number) => {
+    const rad = (angleDeg * Math.PI) / 180;
+    const cosH =
+      (Math.cos(rad) - Math.sin(latRad) * Math.sin(decl)) /
+      (Math.cos(latRad) * Math.cos(decl));
+    const clamped = Math.max(-0.999, Math.min(0.999, cosH));
+    return (Math.acos(clamped) * 180) / Math.PI / 15;
+  };
+
+  const asrAngle =
+    90 - (Math.atan(1 / (1 + Math.tan(Math.abs(latRad - decl)))) * 180) / Math.PI;
+
+  const fajr = solarNoon - hourAngle(108); // 18 deg below horizon
+  const sunrise = solarNoon - hourAngle(90.833);
+  const dhuhr = solarNoon + 0.03;
+  const asr = solarNoon + hourAngle(asrAngle);
+  const maghrib = solarNoon + hourAngle(90.833);
+  const isha = solarNoon + hourAngle(107); // 17 deg below horizon
+
+  return {
+    Fajr: toHHMM(fajr),
+    Sunrise: toHHMM(sunrise),
+    Dhuhr: toHHMM(dhuhr),
+    Asr: toHHMM(asr),
+    Maghrib: toHHMM(maghrib),
+    Isha: toHHMM(isha),
+  };
+}
 
 export function calculateQiblaBearing(lat: number, lng: number): number {
   const phi1 = (lat * Math.PI) / 180;
@@ -51,33 +264,64 @@ export function calculateDistanceToKaabaKm(lat: number, lng: number): number {
 }
 
 export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<PrayerTimesData> {
-  const res = await fetch(
-    `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(
-      preset.cityQuery
-    )}&country=${encodeURIComponent(preset.countryQuery)}&method=3`
-  );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = await res.json();
-  const d = json.data;
-  return {
-    city: preset.nameEn,
-    country: preset.countryQuery,
-    dateReadable: d.date.readable,
-    hijriDate: `${d.date.hijri.day} ${d.date.hijri.month.ar} ${d.date.hijri.year}`,
-    hijriMonthAr: d.date.hijri.month.ar,
-    hijriMonthEn: d.date.hijri.month.en,
-    hijriYear: d.date.hijri.year,
-    timings: {
-      Fajr: d.timings.Fajr.split(' ')[0],
-      Sunrise: d.timings.Sunrise.split(' ')[0],
-      Dhuhr: d.timings.Dhuhr.split(' ')[0],
-      Asr: d.timings.Asr.split(' ')[0],
-      Maghrib: d.timings.Maghrib.split(' ')[0],
-      Isha: d.timings.Isha.split(' ')[0],
-    },
-    latitude: preset.lat,
-    longitude: preset.lng,
-  };
+  const cacheKey = `quran_prayer_cache_${preset.id}`;
+  try {
+    const res = await fetch(
+      `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(
+        preset.cityQuery
+      )}&country=${encodeURIComponent(preset.countryQuery)}&method=3`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const d = json.data;
+    const result: PrayerTimesData = {
+      city: preset.nameEn,
+      country: preset.countryQuery,
+      dateReadable: d.date.readable,
+      hijriDate: `${d.date.hijri.day} ${d.date.hijri.month.ar} ${d.date.hijri.year}`,
+      hijriMonthAr: d.date.hijri.month.ar,
+      hijriMonthEn: d.date.hijri.month.en,
+      hijriYear: d.date.hijri.year,
+      timings: {
+        Fajr: d.timings.Fajr.split(' ')[0],
+        Sunrise: d.timings.Sunrise.split(' ')[0],
+        Dhuhr: d.timings.Dhuhr.split(' ')[0],
+        Asr: d.timings.Asr.split(' ')[0],
+        Maghrib: d.timings.Maghrib.split(' ')[0],
+        Isha: d.timings.Isha.split(' ')[0],
+      },
+      latitude: preset.lat,
+      longitude: preset.lng,
+    };
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(result));
+    } catch {
+      // ignore
+    }
+    return result;
+  } catch {
+    try {
+      const cachedRaw = localStorage.getItem(cacheKey);
+      if (cachedRaw) return JSON.parse(cachedRaw) as PrayerTimesData;
+    } catch {
+      // ignore
+    }
+    // Pure offline solar & Umm al-Qura fallback
+    const now = new Date();
+    const h = getLocalHijriParts(now);
+    return {
+      city: preset.nameEn,
+      country: preset.countryQuery,
+      dateReadable: now.toDateString(),
+      hijriDate: `${h.day} ${h.monthAr} ${h.year}`,
+      hijriMonthAr: h.monthAr,
+      hijriMonthEn: h.monthAr,
+      hijriYear: String(h.year),
+      timings: calculateOfflinePrayerTimings(preset.lat, preset.lng, now),
+      latitude: preset.lat,
+      longitude: preset.lng,
+    };
+  }
 }
 
 export async function fetchPrayerTimesByCoords(
@@ -86,31 +330,48 @@ export async function fetchPrayerTimesByCoords(
   label = 'GPS Location'
 ): Promise<PrayerTimesData> {
   const timestamp = Math.floor(Date.now() / 1000);
-  const res = await fetch(
-    `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=3`
-  );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = await res.json();
-  const d = json.data;
-  return {
-    city: label,
-    country: '',
-    dateReadable: d.date.readable,
-    hijriDate: `${d.date.hijri.day} ${d.date.hijri.month.ar} ${d.date.hijri.year}`,
-    hijriMonthAr: d.date.hijri.month.ar,
-    hijriMonthEn: d.date.hijri.month.en,
-    hijriYear: d.date.hijri.year,
-    timings: {
-      Fajr: d.timings.Fajr.split(' ')[0],
-      Sunrise: d.timings.Sunrise.split(' ')[0],
-      Dhuhr: d.timings.Dhuhr.split(' ')[0],
-      Asr: d.timings.Asr.split(' ')[0],
-      Maghrib: d.timings.Maghrib.split(' ')[0],
-      Isha: d.timings.Isha.split(' ')[0],
-    },
-    latitude: lat,
-    longitude: lng,
-  };
+  try {
+    const res = await fetch(
+      `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=3`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const d = json.data;
+    return {
+      city: label,
+      country: '',
+      dateReadable: d.date.readable,
+      hijriDate: `${d.date.hijri.day} ${d.date.hijri.month.ar} ${d.date.hijri.year}`,
+      hijriMonthAr: d.date.hijri.month.ar,
+      hijriMonthEn: d.date.hijri.month.en,
+      hijriYear: d.date.hijri.year,
+      timings: {
+        Fajr: d.timings.Fajr.split(' ')[0],
+        Sunrise: d.timings.Sunrise.split(' ')[0],
+        Dhuhr: d.timings.Dhuhr.split(' ')[0],
+        Asr: d.timings.Asr.split(' ')[0],
+        Maghrib: d.timings.Maghrib.split(' ')[0],
+        Isha: d.timings.Isha.split(' ')[0],
+      },
+      latitude: lat,
+      longitude: lng,
+    };
+  } catch {
+    const now = new Date();
+    const h = getLocalHijriParts(now);
+    return {
+      city: label,
+      country: '',
+      dateReadable: now.toDateString(),
+      hijriDate: `${h.day} ${h.monthAr} ${h.year}`,
+      hijriMonthAr: h.monthAr,
+      hijriMonthEn: h.monthAr,
+      hijriYear: String(h.year),
+      timings: calculateOfflinePrayerTimings(lat, lng, now),
+      latitude: lat,
+      longitude: lng,
+    };
+  }
 }
 
 export interface HijriCalendarDay {
@@ -142,70 +403,146 @@ export async function fetchTodayHijri(): Promise<{
   weekdayAr: string;
   gregorianDate: string;
 }> {
-  const todayStr = formatDDMMYYYY(new Date());
-  const res = await fetch(`https://api.aladhan.com/v1/gToH/${todayStr}`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = await res.json();
-  const h = json.data.hijri;
-  return {
-    day: Number(h.day),
-    month: Number(h.month.number),
-    year: Number(h.year),
-    monthAr: h.month.ar,
-    weekdayAr: h.weekday.ar,
-    gregorianDate: todayStr,
-  };
+  const now = new Date();
+  const todayStr = formatDDMMYYYY(now);
+  const cacheKey = `quran_hijri_today_${todayStr}`;
+  try {
+    const res = await fetch(`https://api.aladhan.com/v1/gToH/${todayStr}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const h = json.data.hijri;
+    const result = {
+      day: Number(h.day),
+      month: Number(h.month.number),
+      year: Number(h.year),
+      monthAr: h.month.ar,
+      weekdayAr: h.weekday.ar,
+      gregorianDate: todayStr,
+    };
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(result));
+    } catch {
+      // ignore
+    }
+    return result;
+  } catch {
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached);
+    } catch {
+      // ignore
+    }
+    const local = getLocalHijriParts(now);
+    return {
+      day: local.day,
+      month: local.month,
+      year: local.year,
+      monthAr: local.monthAr,
+      weekdayAr: local.weekdayAr,
+      gregorianDate: todayStr,
+    };
+  }
+}
+
+function buildOfflineHijriMonth(hijriMonth: number, hijriYear: number): HijriCalendarDay[] {
+  // Approximate Gregorian start using Umm al-Qura epoch (~622-07-16 + (year-1)*354.367 + (month-1)*29.53)
+  const approxDays = Math.round((hijriYear - 1) * 354.36667 + (hijriMonth - 1) * 29.530588);
+  const approxDate = new Date(Date.UTC(622, 6, 16) + approxDays * 86400000);
+  // Scan -35..+40 days around estimate to collect every day matching (hijriMonth, hijriYear)
+  const days: HijriCalendarDay[] = [];
+  for (let delta = -35; delta <= 40; delta++) {
+    const d = new Date(approxDate.getTime() + delta * 86400000);
+    const parts = getLocalHijriParts(d);
+    if (parts.year === hijriYear && parts.month === hijriMonth) {
+      days.push({
+        hijriDay: parts.day,
+        hijriMonth: parts.month,
+        hijriMonthAr: parts.monthAr,
+        hijriYear: parts.year,
+        gregorianDate: formatDDMMYYYY(d),
+        gregorianDay: d.getDate(),
+        gregorianMonth: d.getMonth() + 1,
+        gregorianYear: d.getFullYear(),
+        weekdayEn: parts.weekdayEn,
+        weekdayAr: parts.weekdayAr,
+        holidays: [],
+      });
+    }
+  }
+  return days.sort((a, b) => a.hijriDay - b.hijriDay);
 }
 
 export async function fetchHijriMonthCalendar(
   hijriMonth: number,
   hijriYear: number
 ): Promise<HijriCalendarDay[]> {
-  const res = await fetch(
-    `https://api.aladhan.com/v1/hToGCalendar/${hijriMonth}/${hijriYear}`
-  );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const json = await res.json();
-  return (json.data ?? []).map(
-    (entry: {
-      hijri: {
-        day: string;
-        month: { number: number; ar: string };
-        year: string;
-        weekday: { en: string; ar: string };
-        holidays?: string[];
-      };
-      gregorian: {
-        date: string;
-        day: string;
-        month: { number: number };
-        year: string;
-      };
-    }) => ({
-      hijriDay: Number(entry.hijri.day),
-      hijriMonth: Number(entry.hijri.month.number),
-      hijriMonthAr: entry.hijri.month.ar,
-      hijriYear: Number(entry.hijri.year),
-      gregorianDate: entry.gregorian.date,
-      gregorianDay: Number(entry.gregorian.day),
-      gregorianMonth: Number(entry.gregorian.month.number),
-      gregorianYear: Number(entry.gregorian.year),
-      weekdayEn: entry.hijri.weekday.en,
-      weekdayAr: entry.hijri.weekday.ar,
-      holidays: entry.hijri.holidays ?? [],
-    })
-  );
+  const cacheKey = `quran_hijri_cal_${hijriYear}_${hijriMonth}`;
+  try {
+    const res = await fetch(
+      `https://api.aladhan.com/v1/hToGCalendar/${hijriMonth}/${hijriYear}`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const mapped: HijriCalendarDay[] = (json.data ?? []).map(
+      (entry: {
+        hijri: {
+          day: string;
+          month: { number: number; ar: string };
+          year: string;
+          weekday: { en: string; ar: string };
+          holidays?: string[];
+        };
+        gregorian: {
+          date: string;
+          day: string;
+          month: { number: number };
+          year: string;
+        };
+      }) => ({
+        hijriDay: Number(entry.hijri.day),
+        hijriMonth: Number(entry.hijri.month.number),
+        hijriMonthAr: entry.hijri.month.ar,
+        hijriYear: Number(entry.hijri.year),
+        gregorianDate: entry.gregorian.date,
+        gregorianDay: Number(entry.gregorian.day),
+        gregorianMonth: Number(entry.gregorian.month.number),
+        gregorianYear: Number(entry.gregorian.year),
+        weekdayEn: entry.hijri.weekday.en,
+        weekdayAr: entry.hijri.weekday.ar,
+        holidays: entry.hijri.holidays ?? [],
+      })
+    );
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(mapped));
+    } catch {
+      // ignore
+    }
+    return mapped;
+  } catch {
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) return JSON.parse(cached) as HijriCalendarDay[];
+    } catch {
+      // ignore
+    }
+    return buildOfflineHijriMonth(hijriMonth, hijriYear);
+  }
 }
 
 export async function convertGregorianToHijri(isoDate: string): Promise<string> {
-  // isoDate: YYYY-MM-DD
   const [y, m, d] = isoDate.split('-');
   if (!y || !m || !d) return '';
-  const res = await fetch(`https://api.aladhan.com/v1/gToH/${d}-${m}-${y}`);
-  if (!res.ok) throw new Error('Conversion failed');
-  const json = await res.json();
-  const h = json.data.hijri;
-  return `${h.weekday.ar} · ${h.day} ${h.month.ar} ${h.year} هـ`;
+  try {
+    const res = await fetch(`https://api.aladhan.com/v1/gToH/${d}-${m}-${y}`);
+    if (!res.ok) throw new Error('Conversion failed');
+    const json = await res.json();
+    const h = json.data.hijri;
+    return `${h.weekday.ar} · ${h.day} ${h.month.ar} ${h.year} هـ`;
+  } catch {
+    const dt = new Date(Number(y), Number(m) - 1, Number(d));
+    const local = getLocalHijriParts(dt);
+    return `${local.weekdayAr} · ${local.day} ${local.monthAr} ${local.year} هـ`;
+  }
 }
 
 export async function convertHijriToGregorian(
@@ -215,9 +552,18 @@ export async function convertHijriToGregorian(
 ): Promise<string> {
   const dd = String(day).padStart(2, '0');
   const mm = String(month).padStart(2, '0');
-  const res = await fetch(`https://api.aladhan.com/v1/hToG/${dd}-${mm}-${year}`);
-  if (!res.ok) throw new Error('Conversion failed');
-  const json = await res.json();
-  const g = json.data.gregorian;
-  return `${g.weekday.en} · ${g.day} / ${g.month.number} / ${g.year}`;
+  try {
+    const res = await fetch(`https://api.aladhan.com/v1/hToG/${dd}-${mm}-${year}`);
+    if (!res.ok) throw new Error('Conversion failed');
+    const json = await res.json();
+    const g = json.data.gregorian;
+    return `${g.weekday.en} · ${g.day} / ${g.month.number} / ${g.year}`;
+  } catch {
+    const monthDays = buildOfflineHijriMonth(month, year);
+    const match = monthDays.find((item) => item.hijriDay === day) ?? monthDays[0];
+    if (match) {
+      return `${match.weekdayEn} · ${match.gregorianDay} / ${match.gregorianMonth} / ${match.gregorianYear}`;
+    }
+    return '';
+  }
 }

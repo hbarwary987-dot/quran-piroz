@@ -83,6 +83,7 @@ interface KidsDuaItem {
   id: string;
   titleKu: string;
   occasionKu: string;
+  reciterKu: string;
   arabic: string;
   meaningKu: string;
 }
@@ -92,6 +93,7 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'before_eat',
     titleKu: 'بەری خارن و ڤەخارنێ',
     occasionKu: 'ب دەستێ ڕاستێ بێژە:',
+    reciterKu: 'ب دەنگێ سروشتیێ مرۆڤی',
     arabic: 'بِسْمِ اللَّهِ',
     meaningKu: 'ب ناڤێ خودێ (دەست ب خارنێ دکەم).',
   },
@@ -99,20 +101,23 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'after_eat',
     titleKu: 'پشتی خارنێ',
     occasionKu: 'سوپاسییا خودێ بکە:',
-    arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا وَجَعَلَنَا مُسْلِمِينَ',
-    meaningKu: 'سوپاس بۆ وی خودایێ خارن و ڤەخارن دایە مە و ئەم کرینە موسلمان.',
+    reciterKu: 'حەمەد الدریهم (حصن المسلم)',
+    arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ',
+    meaningKu: 'سوپاس بۆ وی خودایێ ئەڤ خارنە دایە من و ب ڕزقێ من کری، بێ هێز و شیانا من.',
   },
   {
     id: 'parents',
     titleKu: 'دوعا بۆ دایک و بابان',
     occasionKu: 'د هەر نڤێژەکێ دا بخوینە:',
-    arabic: 'رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
-    meaningKu: 'خودایێ من، دلۆڤانیێ پێ ببە هەر وەکی وان ب بچووکی ئەز خودان کریم.',
+    reciterKu: 'مشاری ڕاشد العفاسی',
+    arabic: 'وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
+    meaningKu: 'بێژە: خودایێ من، دلۆڤانیێ پێ ببە هەر وەکی وان ب بچووکی ئەز خودان کریم.',
   },
   {
     id: 'knowledge',
     titleKu: 'دوعا زانین و زیرەکیێ',
     occasionKu: 'بەری خواندنا قوتابخانێ و قورئانێ:',
+    reciterKu: 'مشاری ڕاشد العفاسی',
     arabic: 'رَبِّ زِدْنِي عِلْمًا',
     meaningKu: 'خودایێ من، زانین و تێگەهشتنا من زێدە بکە.',
   },
@@ -120,6 +125,7 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'sleep',
     titleKu: 'بەری نڤستنێ',
     occasionKu: 'دەمێ دچیە سەر جهێ نڤستنێ:',
+    reciterKu: 'حەمەد الدریهم (حصن المسلم)',
     arabic: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
     meaningKu: 'خودایێ من، ب ناڤێ تە دمرم (دنڤم) و ب ناڤێ تە ساخ دبمەڤە.',
   },
@@ -127,6 +133,7 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'wake_up',
     titleKu: 'ل دەمێ هشیاربوونێ',
     occasionKu: 'هەر سپێدێ دەمێ ژ خەو ڕادبی:',
+    reciterKu: 'مشاری ڕاشد العفاسی',
     arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',
     meaningKu: 'سوپاس بۆ وی خودایێ ئەم ساخ کرینەڤە پشتی مراندنا مە (خەوێ) و زڤڕین بۆ لایێ وی یە.',
   },
@@ -134,6 +141,7 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'leave_home',
     titleKu: 'دەمێ دەرکەفتنێ ژ مالێ',
     occasionKu: 'بۆ پاراستنێ د ڕێکێ دا:',
+    reciterKu: 'مشاری ڕاشد العفاسی',
     arabic: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
     meaningKu: 'ب ناڤێ خودێ، من پشت ب خودێ گەرم کر، چ هێز و شیان نینن ژبلی ب خودێ.',
   },
@@ -141,13 +149,15 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'enter_home',
     titleKu: 'دەمێ چوونا ناڤ مالێ',
     occasionKu: 'ب گرنژین و سڵاڤ ڤە بچە ژوور:',
-    arabic: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى رَبِّنَا تَوَكَّلْنَا',
+    reciterKu: 'حەمەد الدریهم (حصن المسلم)',
+    arabic: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
     meaningKu: 'ب ناڤێ خودێ چووینە ژوور، و ب ناڤێ خودێ دەرکەفتین، و مە پشت ب خودایێ خۆ گەرم کر.',
   },
   {
     id: 'riding',
     titleKu: 'ل دەمێ سواربوونا ترۆمبێلێ',
     occasionKu: 'دەمێ ب سەفەر یان بۆ قوتابخانێ دچی:',
+    reciterKu: 'مشاری ڕاشد العفاسی',
     arabic: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ',
     meaningKu: 'پاکی بۆ وی خودایێ ئەڤە بۆ مە ڕام کری و مە ب خۆ شیانێن وێ نەبوون.',
   },
@@ -155,8 +165,9 @@ const KIDS_DUAS: KidsDuaItem[] = [
     id: 'greeting',
     titleKu: 'سڵاڤا موسلمانان',
     occasionKu: 'ل گەل دایک، باب، مامۆستا و هەڤاڵان:',
-    arabic: 'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ',
-    meaningKu: 'ئاشتی و دلۆڤانی و بەرەکەتا خودێ ل سەر هەوە بیت.',
+    reciterKu: 'ب دەنگێ سروشتیێ مرۆڤی',
+    arabic: 'السَّلَامُ عَلَيْكُمْ',
+    meaningKu: 'ئاشتی و سەلامەتییا خودێ ل سەر هەوە بیت.',
   },
 ];
 
@@ -597,6 +608,9 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   });
   const hifzAudioRef = useRef<HTMLAudioElement | null>(null);
   const wordAudioRef = useRef<HTMLAudioElement | null>(null);
+  const duaAudioRef = useRef<HTMLAudioElement | null>(null);
+  const letterAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingDuaId, setPlayingDuaId] = useState<string | null>(null);
 
   // Persistent kid academy progress
   const [memorized, setMemorized] = useState<number[]>(() => {
@@ -820,30 +834,65 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     return letter;
   };
 
-  const speakArabicText = (text: string, onSuccess?: () => void) => {
-    playSoftChime(660);
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ar-SA';
-        utter.rate = 0.78;
-        window.speechSynthesis.speak(utter);
-      } catch {
-        // Fallback chime already played
-      }
+  const stopDuaAndLetterAudio = () => {
+    if (duaAudioRef.current) {
+      duaAudioRef.current.pause();
+      duaAudioRef.current.currentTime = 0;
     }
-    onSuccess?.();
+    if (letterAudioRef.current) {
+      letterAudioRef.current.pause();
+      letterAudioRef.current.currentTime = 0;
+    }
+    setPlayingDuaId(null);
+  };
+
+  useEffect(() => {
+    stopDuaAndLetterAudio();
+  }, [academyTab, selectedSurah]);
+
+  const togglePlayDua = (duaId: string) => {
+    const el = duaAudioRef.current;
+    if (!el) return;
+
+    if (playingDuaId === duaId && !el.paused) {
+      el.pause();
+      el.currentTime = 0;
+      setPlayingDuaId(null);
+      return;
+    }
+
+    if (letterAudioRef.current) {
+      letterAudioRef.current.pause();
+      letterAudioRef.current.currentTime = 0;
+    }
+
+    setPlayingDuaId(duaId);
+    el.src = `/audio/duas/${duaId}.mp3`;
+    el.load();
+    el.play().catch(() => {
+      setPlayingDuaId(null);
+    });
   };
 
   const handleLetterClick = (item: ArabicLetterItem) => {
     setSelectedLetter(item);
-    const spoken = formatLetterWithHarakat(item.letter, harakatMode);
-    speakArabicText(`${spoken}، ${item.exampleWord}`, () => {
-      setPracticedLetters((prev) =>
-        prev.includes(item.letter) ? prev : [...prev, item.letter]
-      );
-    });
+    setPracticedLetters((prev) =>
+      prev.includes(item.letter) ? prev : [...prev, item.letter]
+    );
+
+    const idx = ARABIC_LETTERS.findIndex((l) => l.letter === item.letter);
+    const el = letterAudioRef.current;
+    if (el && idx >= 0) {
+      if (duaAudioRef.current) {
+        duaAudioRef.current.pause();
+        duaAudioRef.current.currentTime = 0;
+        setPlayingDuaId(null);
+      }
+      const padded = String(idx + 1).padStart(2, '0');
+      el.src = `/audio/letters/${padded}.mp3`;
+      el.load();
+      el.play().catch(() => null);
+    }
   };
 
   const toggleDuaDone = (id: string) => {
@@ -1119,6 +1168,14 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-6">
+      <audio
+        ref={duaAudioRef}
+        preload="none"
+        onEnded={() => setPlayingDuaId(null)}
+        onError={() => setPlayingDuaId(null)}
+        className="hidden"
+      />
+      <audio ref={letterAudioRef} preload="none" className="hidden" />
       {/* Academy Header with Level, Progress & Total Stars */}
       <div className="emerald-card-featured rounded-3xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1357,7 +1414,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     type="button"
                     onClick={() => {
                       setHarakatMode(m);
-                      speakArabicText(formatLetterWithHarakat(selectedLetter.letter, m));
+                      handleLetterClick(selectedLetter);
                     }}
                     className="w-12 h-12 rounded-xl bg-[#102619] border border-[#234f36] hover:border-[#efd077] font-amiri text-2xl text-white cursor-pointer"
                   >
@@ -1422,25 +1479,45 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {KIDS_DUAS.map((dua) => {
             const done = completedDuas.includes(dua.id);
+            const isPlayingThisDua = playingDuaId === dua.id;
             return (
               <div
                 key={dua.id}
-                className={`emerald-card rounded-2xl p-5 space-y-3 border ${
-                  done ? 'border-[#efd077]/70' : 'border-[#1f4830]'
+                className={`emerald-card rounded-2xl p-5 space-y-3 border transition-colors ${
+                  isPlayingThisDua
+                    ? 'border-[#efd077] bg-[#133220]'
+                    : done
+                      ? 'border-[#efd077]/70'
+                      : 'border-[#1f4830]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-base font-bold text-[#efd077]">{dua.titleKu}</h3>
                     <p className="text-[11px] text-[#9eb2a5]">{dua.occasionKu}</p>
+                    <p className="text-[10px] text-[#7fb596] mt-0.5">{dua.reciterKu}</p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => speakArabicText(dua.arabic)}
-                    className="p-2 rounded-full bg-[#102619] border border-[#234f36] text-[#efd077] hover:border-[#efd077] cursor-pointer"
-                    title="گوهداریکرن"
+                    onClick={() => togglePlayDua(dua.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                      isPlayingThisDua
+                        ? 'gold-cta'
+                        : 'bg-[#102619] border border-[#234f36] text-[#efd077] hover:border-[#efd077]'
+                    }`}
+                    title={isPlayingThisDua ? 'راوەستاندن' : 'گوهداریکرن'}
                   >
-                    <Volume2 className="w-4 h-4" />
+                    {isPlayingThisDua ? (
+                      <>
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                        <span>راوەستاندن</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-4 h-4" />
+                        <span>گوهداریکرن</span>
+                      </>
+                    )}
                   </button>
                 </div>
 
