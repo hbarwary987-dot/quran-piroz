@@ -5,6 +5,7 @@ import {
   AyahData,
   BookmarkItem,
   CityPreset,
+  HifzBookmark,
   KhatmaState,
   LastReadState,
   PrayerTimesData,
@@ -12,7 +13,7 @@ import {
   UILanguage,
 } from './types/quran';
 import { I18N } from './data/i18n';
-import { SURAHS } from './data/surahs';
+import { JUZ_LIST, SURAHS } from './data/surahs';
 import { MUEZZIN_LIST, formatTime12h } from './data/muezzins';
 import {
   CITY_PRESETS,
@@ -108,31 +109,46 @@ export default function App() {
     })
   );
 
+  const [hifzBookmark, setHifzBookmark] = useState<HifzBookmark | null>(() =>
+    readStorage<HifzBookmark | null>('quran_hifz_bookmark', null)
+  );
+
   const [selectedSurah, setSelectedSurah] = useState<number>(() =>
-    readSession<number>('quran_session_surah', lastRead.surahNumber || 1)
+    readSession<number>(
+      'quran_session_surah',
+      hifzBookmark?.surahNumber || lastRead.surahNumber || 1
+    )
   );
   const [targetAyah, setTargetAyah] = useState<number | undefined>(
-    () => lastRead.ayahNumberInSurah || 1
+    () => hifzBookmark?.ayahNumberInSurah || lastRead.ayahNumberInSurah || 1
   );
   const [readerMode, setReaderMode] = useState<ReaderMode>(() =>
     readSession<ReaderMode>('quran_session_mode', 'mushaf')
   );
   const [mushafPage, setMushafPage] = useState<number>(() =>
-    readSession<number>('quran_session_page', lastRead.page || 1)
+    readSession<number>(
+      'quran_session_page',
+      hifzBookmark?.page || lastRead.page || 1
+    )
   );
 
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() =>
     readStorage('quran_bookmarks', [])
   );
 
-  const [khatma, setKhatma] = useState<KhatmaState>(() =>
-    readStorage('quran_khatma', {
+  const [khatma, setKhatma] = useState<KhatmaState>(() => {
+    const saved = readStorage<KhatmaState>('quran_khatma', {
       completedJuz: [],
+      readPages: [],
       targetDays: 30,
       startDate: new Date().toISOString().slice(0, 10),
       dailyPagesRead: 0,
-    })
-  );
+    });
+    return {
+      ...saved,
+      readPages: Array.isArray(saved.readPages) ? saved.readPages : [],
+    };
+  });
 
   const [lifetimeTasbih, setLifetimeTasbih] = useState<number>(() =>
     readStorage('quran_tasbih_total', 0)
@@ -153,6 +169,8 @@ export default function App() {
   // Persistent Audio Player State
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeAudioSourceKeyRef = useRef<string>('');
+  const autoAdvancePageRef = useRef<boolean>(true);
+  const audioRetryRef = useRef<number>(0);
   const [audioQueue, setAudioQueue] = useState<AyahData[]>([]);
   const [queueIndex, setQueueIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -237,6 +255,18 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('quran_last_read', JSON.stringify(lastRead));
   }, [lastRead]);
+
+  useEffect(() => {
+    try {
+      if (hifzBookmark) {
+        localStorage.setItem('quran_hifz_bookmark', JSON.stringify(hifzBookmark));
+      } else {
+        localStorage.removeItem('quran_hifz_bookmark');
+      }
+    } catch {
+      // ignore
+    }
+  }, [hifzBookmark]);
 
   useEffect(() => {
     localStorage.setItem('quran_bookmarks', JSON.stringify(bookmarks));
@@ -522,12 +552,17 @@ export default function App() {
   ]);
 
   const advanceNextPageOrSurah = async () => {
-    if (activeTab === 'quran' && mushafPage < 604) {
+    if (
+      autoAdvancePageRef.current &&
+      activeTab === 'quran' &&
+      mushafPage < 604
+    ) {
       const nextPage = mushafPage + 1;
       try {
         const nextData = await fetchMushafPage(nextPage);
         if (nextData.ayahs.length > 0) {
           setMushafPage(nextPage);
+          setSelectedSurah(nextData.ayahs[0].surahNumber);
           setTargetAyah(undefined);
           setAudioQueue(nextData.ayahs);
           setQueueIndex(0);
@@ -544,54 +579,98 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Prefetch next Mushaf page when nearing the end of current audio queue
+    // Prefetch next Mushaf page & first ayah audio whenever reading/playing near the end or on short pages (e.g., Al-Fatihah -> Al-Baqarah)
     if (
       activeTab === 'quran' &&
-      readerMode === 'mushaf' &&
       isPlaying &&
       mushafPage < 604 &&
       audioQueue.length > 0 &&
-      queueIndex >= audioQueue.length - 2
+      (audioQueue.length <= 7 || queueIndex >= audioQueue.length - 3)
     ) {
-      fetchMushafPage(mushafPage + 1).catch(() => null);
+      fetchMushafPage(mushafPage + 1)
+        .then((nextPg) => {
+          const firstNext = nextPg.ayahs[0];
+          if (firstNext) {
+            const firstUrl = getAudioUrl(
+              reciterId,
+              firstNext.number,
+              firstNext.surahNumber,
+              firstNext.numberInSurah
+            );
+            cacheSingleAudioInBackground(firstUrl).catch(() => null);
+          }
+        })
+        .catch(() => null);
     }
-  }, [activeTab, readerMode, isPlaying, mushafPage, audioQueue.length, queueIndex]);
+  }, [activeTab, isPlaying, mushafPage, audioQueue.length, queueIndex, reciterId]);
+
+  const handleEndedRef = useRef<() => void>(() => {});
+  handleEndedRef.current = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (repeatRemaining > 1) {
+      setRepeatRemaining((r) => (r >= 999 ? 999 : r - 1));
+      audio.currentTime = 0;
+      audio.play().catch(() => setIsPlaying(false));
+      return;
+    }
+
+    if (queueIndex + 1 < audioQueue.length) {
+      setRepeatRemaining(repeatCount);
+      setQueueIndex((idx) => idx + 1);
+    } else {
+      advanceNextPageOrSurah();
+    }
+  };
+
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+
+  const handleErrorRef = useRef<() => void>(() => {});
+  handleErrorRef.current = () => {
+    const audio = audioRef.current;
+    if (!audio || !isPlayingRef.current) return;
+    const failedSrc = audio.src;
+    if (audioRetryRef.current < 1) {
+      audioRetryRef.current += 1;
+      setTimeout(() => {
+        const el = audioRef.current;
+        if (!el || !isPlayingRef.current || el.src !== failedSrc) return;
+        el.load();
+        el.play().catch(() => {
+          handleEndedRef.current();
+        });
+      }, 250);
+      return;
+    }
+    handleEndedRef.current();
+  };
 
   useEffect(() => {
     if (!audioRef.current) {
       audioRef.current = new Audio();
+      audioRef.current.preload = 'auto';
     }
     const audio = audioRef.current;
 
-    const handleTimeUpdate = () => {
+    const onTimeUpdate = () => {
       if (audio.duration && Number.isFinite(audio.duration)) {
         setAudioProgress((audio.currentTime / audio.duration) * 100);
       }
     };
+    const onEnded = () => handleEndedRef.current();
+    const onError = () => handleErrorRef.current();
 
-    const handleEnded = () => {
-      if (repeatRemaining > 1) {
-        setRepeatRemaining((r) => (r >= 999 ? 999 : r - 1));
-        audio.currentTime = 0;
-        audio.play().catch(() => setIsPlaying(false));
-        return;
-      }
-
-      if (queueIndex + 1 < audioQueue.length) {
-        setRepeatRemaining(repeatCount);
-        setQueueIndex((idx) => idx + 1);
-      } else {
-        advanceNextPageOrSurah();
-      }
-    };
-
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
     return () => {
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
     };
-  });
+  }, []);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -607,15 +686,24 @@ export default function App() {
     const syncAndPlay = async () => {
       if (activeAudioSourceKeyRef.current !== url) {
         activeAudioSourceKeyRef.current = url;
+        audioRetryRef.current = 0;
         setAudioProgress(0);
         const playableUrl = await resolvePlayableAudioUrl(url);
         if (cancelled) return;
         audio.src = playableUrl;
+        audio.currentTime = 0;
+        audio.load();
+      } else if (audio.ended && isPlaying) {
+        audio.currentTime = 0;
       }
       audio.playbackRate = playbackRate;
       if (isPlaying) {
-        audio.play().catch(() => {
-          if (!cancelled) setIsPlaying(false);
+        audio.play().catch((err) => {
+          if (cancelled) return;
+          if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
+            return;
+          }
+          setIsPlaying(false);
         });
       } else {
         audio.pause();
@@ -628,7 +716,12 @@ export default function App() {
     };
   }, [currentPlayingAyah, isPlaying, playbackRate, reciterId]);
 
-  const handlePlayQueue = (ayahs: AyahData[], startIndex: number) => {
+  const handlePlayQueue = (
+    ayahs: AyahData[],
+    startIndex: number,
+    autoAdvancePage = true
+  ) => {
+    autoAdvancePageRef.current = autoAdvancePage;
     setAudioQueue(ayahs);
     setQueueIndex(startIndex);
     setRepeatRemaining(repeatCount);
@@ -636,7 +729,7 @@ export default function App() {
   };
 
   const handlePlaySingleAyah = (ayah: AyahData) => {
-    handlePlayQueue([ayah], 0);
+    handlePlayQueue([ayah], 0, false);
   };
 
   const handleOpenSurah = (
@@ -649,9 +742,17 @@ export default function App() {
     setSelectedSurah(surahNumber);
     setTargetAyah(ayahNumber);
     setReaderMode(mode);
-    const startPage = SURAHS.find((s) => s.number === surahNumber)?.startPage ?? 1;
+    const matchingHifzPage =
+      hifzBookmark &&
+      hifzBookmark.surahNumber === surahNumber &&
+      hifzBookmark.ayahNumberInSurah === ayahNumber &&
+      hifzBookmark.page
+        ? hifzBookmark.page
+        : null;
+    const startPage =
+      matchingHifzPage ?? SURAHS.find((s) => s.number === surahNumber)?.startPage ?? 1;
     setMushafPage(startPage);
-    if (ayahNumber && ayahNumber > 1) {
+    if (!matchingHifzPage && ayahNumber && ayahNumber > 1) {
       fetchAyahPageNumber(surahNumber, ayahNumber).then((pg) => setMushafPage(pg));
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -718,7 +819,30 @@ export default function App() {
     setRepeatRemaining(count);
   };
 
+  const handleToggleHifzBookmark = (ayah: AyahData) => {
+    setHifzBookmark((prev) => {
+      if (prev && prev.globalAyahNumber === ayah.number) {
+        return null;
+      }
+      const surah = SURAHS.find((s) => s.number === ayah.surahNumber);
+      return {
+        surahNumber: ayah.surahNumber,
+        surahNameAr: surah?.nameAr ?? ayah.surahNameAr ?? '',
+        ayahNumberInSurah: ayah.numberInSurah,
+        globalAyahNumber: ayah.number,
+        page: ayah.page || mushafPage,
+        textAr: ayah.textAr,
+        updatedAt: Date.now(),
+      };
+    });
+  };
+
   const navigateTab = (tab: AppTab) => {
+    if (tab === 'quran' && hifzBookmark && (activeTab !== 'quran' || indexOpen)) {
+      setSelectedSurah(hifzBookmark.surahNumber);
+      setTargetAyah(hifzBookmark.ayahNumberInSurah);
+      setMushafPage(hifzBookmark.page);
+    }
     setActiveTab(tab);
     setIndexOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -858,6 +982,7 @@ export default function App() {
           <HomeDashboard
             khatma={khatma}
             lastRead={lastRead}
+            hifzBookmark={hifzBookmark}
             lifetimeTasbih={lifetimeTasbih}
             selectedCity={selectedCity}
             onSelectCity={setSelectedCity}
@@ -906,6 +1031,8 @@ export default function App() {
             isAudioPlaying={isPlaying}
             repeatCount={repeatCount}
             bookmarks={bookmarks}
+            khatma={khatma}
+            hifzBookmark={hifzBookmark}
             t={t}
             onOpenIndex={() => setIndexOpen(true)}
             onChangeMode={setReaderMode}
@@ -920,16 +1047,69 @@ export default function App() {
               setIsPlaying(false);
             }}
             onToggleBookmark={handleToggleBookmark}
+            onToggleHifzBookmark={handleToggleHifzBookmark}
+            onJumpToHifzBookmark={() => {
+              if (hifzBookmark) {
+                handleOpenSurah(
+                  hifzBookmark.surahNumber,
+                  hifzBookmark.ayahNumberInSurah,
+                  readerMode
+                );
+              }
+            }}
             onUpdateBookmarkNote={handleUpdateBookmarkNote}
-            onUpdateLastRead={(surahNumber, ayahNumberInSurah, page, mode) =>
+            onToggleReadPage={(pageNum, pageJuz) => {
+              setKhatma((prev) => {
+                const prevPages = prev.readPages ?? [];
+                const exists = prevPages.includes(pageNum);
+                const nextPages = exists
+                  ? prevPages.filter((p) => p !== pageNum)
+                  : [...prevPages, pageNum].sort((a, b) => a - b);
+
+                const juzMeta = JUZ_LIST.find((j) => j.number === pageJuz);
+                const nextJuzMeta = JUZ_LIST.find((j) => j.number === pageJuz + 1);
+                let nextCompletedJuz = prev.completedJuz;
+                if (juzMeta) {
+                  const startPg = juzMeta.startPage;
+                  const endPg = nextJuzMeta ? nextJuzMeta.startPage - 1 : 604;
+                  let allRead = true;
+                  for (let p = startPg; p <= endPg; p++) {
+                    if (!nextPages.includes(p)) {
+                      allRead = false;
+                      break;
+                    }
+                  }
+                  if (allRead && !nextCompletedJuz.includes(pageJuz)) {
+                    nextCompletedJuz = [...nextCompletedJuz, pageJuz].sort((a, b) => a - b);
+                  }
+                }
+
+                return {
+                  ...prev,
+                  readPages: nextPages,
+                  completedJuz: nextCompletedJuz,
+                  dailyPagesRead: nextPages.length,
+                };
+              });
+            }}
+            onToggleJuzComplete={(juzNum) =>
+              setKhatma((prev) => ({
+                ...prev,
+                completedJuz: prev.completedJuz.includes(juzNum)
+                  ? prev.completedJuz.filter((j) => j !== juzNum)
+                  : [...prev.completedJuz, juzNum].sort((a, b) => a - b),
+              }))
+            }
+            onUpdateLastRead={(surahNumber, ayahNumberInSurah, page, mode) => {
+              setSelectedSurah(surahNumber);
               setLastRead({
                 surahNumber,
                 ayahNumberInSurah,
                 page,
                 mode,
                 updatedAt: Date.now(),
-              })
-            }
+              });
+            }}
           />
         )}
 
@@ -970,7 +1150,12 @@ export default function App() {
               setKhatma((prev) => ({ ...prev, targetDays: days }))
             }
             onResetKhatma={() =>
-              setKhatma((prev) => ({ ...prev, completedJuz: [] }))
+              setKhatma((prev) => ({
+                ...prev,
+                completedJuz: [],
+                readPages: [],
+                dailyPagesRead: 0,
+              }))
             }
             onRemoveBookmark={(globalAyah) =>
               setBookmarks((prev) =>

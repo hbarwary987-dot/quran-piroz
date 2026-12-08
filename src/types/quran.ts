@@ -118,9 +118,20 @@ export interface LastReadState {
 
 export interface KhatmaState {
   completedJuz: number[];
+  readPages?: number[];
   targetDays: number;
   startDate: string;
   dailyPagesRead: number;
+}
+
+export interface HifzBookmark {
+  surahNumber: number;
+  surahNameAr: string;
+  ayahNumberInSurah: number;
+  globalAyahNumber: number;
+  page: number;
+  textAr: string;
+  updatedAt: number;
 }
 
 export interface SearchMatch {

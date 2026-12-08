@@ -262,6 +262,55 @@ export async function fetchSurahWithTranslations(surahNumber: number): Promise<A
   }
 }
 
+const arTafsirPageCache = new Map<number, Map<number, string>>();
+
+export async function fetchPageArabicTafsir(
+  pageNumber: number
+): Promise<Map<number, string>> {
+  const cached = arTafsirPageCache.get(pageNumber);
+  if (cached) return cached;
+
+  const res = await fetch(`${API_BASE}/page/${pageNumber}/ar.muyassar`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  const ayahs: RawApiAyah[] = json.data?.ayahs ?? [];
+  const map = new Map<number, string>();
+  for (const a of ayahs) {
+    if (a.text) map.set(a.number, a.text);
+  }
+  arTafsirPageCache.set(pageNumber, map);
+  return map;
+}
+
+export async function enrichPageWithArabicTafsir(
+  page: MushafPageData
+): Promise<MushafPageData> {
+  const needsAr = page.ayahs.some((a) => !a.tafsirAr || !a.tafsirAr.trim());
+  if (!needsAr) return page;
+
+  try {
+    const arMap = await fetchPageArabicTafsir(page.pageNumber);
+    if (arMap.size === 0) return page;
+    let changed = false;
+    const enrichedAyahs = page.ayahs.map((a) => {
+      if (a.tafsirAr && a.tafsirAr.trim()) return a;
+      const tafsir = arMap.get(a.number) ?? '';
+      if (tafsir) {
+        changed = true;
+        return { ...a, tafsirAr: tafsir };
+      }
+      return a;
+    });
+    if (!changed) return page;
+    const updated: MushafPageData = { ...page, ayahs: enrichedAyahs };
+    pageCache.set(page.pageNumber, updated);
+    saveMushafPageToIDB(updated).catch(() => null);
+    return updated;
+  } catch {
+    return page;
+  }
+}
+
 export async function fetchMushafPage(pageNumber: number): Promise<MushafPageData> {
   const cached = pageCache.get(pageNumber);
   if (cached) return enrichPageWithBadini(cached);
@@ -273,9 +322,10 @@ export async function fetchMushafPage(pageNumber: number): Promise<MushafPageDat
     return enriched;
   }
 
-  const [arRes, enRes, badiniLines] = await Promise.all([
+  const [arRes, enRes, arTafsirMap, badiniLines] = await Promise.all([
     fetch(`${API_BASE}/page/${pageNumber}/quran-uthmani`),
     fetch(`${API_BASE}/page/${pageNumber}/en.sahih`).catch(() => null),
+    fetchPageArabicTafsir(pageNumber).catch(() => new Map<number, string>()),
     loadBadiniTafsirLines().catch(() => [] as string[]),
   ]);
 
@@ -310,7 +360,7 @@ export async function fetchMushafPage(pageNumber: number): Promise<MushafPageDat
       textAr: cleanArabic || arAyah.text,
       textKu: badiniText,
       textEn: enAyahs[idx]?.text ?? '',
-      tafsirAr: '',
+      tafsirAr: arTafsirMap.get(arAyah.number) ?? '',
       page: arAyah.page,
       juz: arAyah.juz,
       hizbQuarter: arAyah.hizbQuarter,

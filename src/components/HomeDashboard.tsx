@@ -17,6 +17,8 @@ import {
   MapPin,
   Moon,
   Palette,
+  Pause,
+  Play,
   ScrollText,
   Search,
   SkipForward,
@@ -29,6 +31,7 @@ import {
 import {
   AppTab,
   CityPreset,
+  HifzBookmark,
   KhatmaState,
   LastReadState,
   PrayerTimesData,
@@ -44,6 +47,7 @@ import {
 interface HomeDashboardProps {
   khatma: KhatmaState;
   lastRead: LastReadState;
+  hifzBookmark?: HifzBookmark | null;
   lifetimeTasbih: number;
   selectedCity: CityPreset;
   onSelectCity: (city: CityPreset) => void;
@@ -130,6 +134,7 @@ const TasbihBeadsIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   khatma,
   lastRead,
+  hifzBookmark,
   lifetimeTasbih,
   selectedCity,
   onSelectCity,
@@ -139,8 +144,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onPlayGlobalAyah,
 }) => {
   const [dailyMode, setDailyMode] = useState<'ayah' | 'zikr'>('ayah');
-  const [quoteIdx, setQuoteIdx] = useState(0);
-  const [zikrIdx, setZikrIdx] = useState(0);
+  const [quoteIdx, setQuoteIdx] = useState(() =>
+    Math.floor(Math.random() * DAILY_AYAH_QUOTES.length)
+  );
+  const [zikrIdx, setZikrIdx] = useState(() =>
+    Math.floor(Math.random() * DAILY_ZIKR_QUOTES.length)
+  );
+  const [autoRotate, setAutoRotate] = useState(true);
   const [copiedQuote, setCopiedQuote] = useState(false);
   const [prayerData, setPrayerData] = useState<PrayerTimesData | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -159,6 +169,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!autoRotate || zikrPlaying) return;
+    const timer = window.setInterval(() => {
+      if (dailyMode === 'ayah') {
+        setQuoteIdx((i) => (i + 1) % DAILY_AYAH_QUOTES.length);
+      } else {
+        setZikrIdx((i) => (i + 1) % DAILY_ZIKR_QUOTES.length);
+      }
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, [autoRotate, zikrPlaying, dailyMode, quoteIdx, zikrIdx]);
 
   useEffect(() => {
     fetchPrayerTimesByCity(selectedCity)
@@ -453,7 +475,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="inline-flex items-center p-1 rounded-full bg-[#0d2217] border border-[#c8a951]/30 gap-1">
             <button
               type="button"
-              onClick={() => setDailyMode('ayah')}
+              onClick={() => {
+                stopZikrAudio();
+                setDailyMode('ayah');
+              }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                 dailyMode === 'ayah' ? 'gold-cta' : 'text-[#c8d4cc] hover:text-white'
               }`}
@@ -474,7 +499,29 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setAutoRotate((prev) => !prev)}
+              title={
+                autoRotate
+                  ? 'گوهۆڕینا ئۆتۆ چالاکە — لێبدە بۆ ڕاگرتنێ'
+                  : 'گوهۆڕینا ئۆتۆ ڕاگرتیە — لێبدە بۆ دەستپێکرنێ'
+              }
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs transition-colors cursor-pointer ${
+                autoRotate
+                  ? 'bg-[#2a331d]/90 border-[#e4ba5a]/60 text-[#efd077]'
+                  : 'bg-[#153122] border-[#c8a951]/25 text-[#9eb2a5] hover:text-white'
+              }`}
+            >
+              {autoRotate ? (
+                <Pause className="w-3 h-3" />
+              ) : (
+                <Play className="w-3 h-3" />
+              )}
+              <span>ئۆتۆ</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -646,7 +693,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       {/* Featured Quran Mushaf Card (قورئانا پیرۆز) */}
       <section
-        onClick={() => onOpenMushafPage(lastRead.page || 1)}
+        onClick={() => {
+          if (hifzBookmark && onOpenSurah) {
+            onOpenSurah(hifzBookmark.surahNumber, hifzBookmark.ayahNumberInSurah);
+          } else {
+            onOpenMushafPage(lastRead.page || 1);
+          }
+        }}
         className="emerald-card-featured rounded-3xl p-5 sm:p-6 space-y-4 cursor-pointer hover:border-[#efd077]/60 transition-colors"
       >
         <div className="flex items-start gap-4">
@@ -663,7 +716,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         <div className="flex items-center justify-between gap-3 pt-1">
           <span className="px-4 py-2 rounded-full bg-[#242c19]/80 border border-[#c8a951]/45 text-xs text-[#efd077] truncate">
-            {lastRead.page > 1
+            {hifzBookmark
+              ? `نیشانا حفظێ · ${hifzBookmark.surahNameAr} (${hifzBookmark.ayahNumberInSurah}) · لاپەڕە ${hifzBookmark.page}`
+              : lastRead.page > 1
               ? `بەردەوامیا خواندنێ · پەڕا ${lastRead.page} ژ ٦٠٤`
               : '٦٠٤ پەڕێن موسحەفێ · قەلەمێ خواندنێ + ٣٠ قارئ'}
           </span>

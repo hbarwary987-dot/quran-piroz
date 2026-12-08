@@ -29,8 +29,9 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
   onJumpToAyah,
 }) => {
   const completedCount = khatma.completedJuz.length;
+  const readPagesCount = khatma.readPages?.length ?? 0;
   const percent = Math.round((completedCount / 30) * 100);
-  const remainingPages = Math.max(0, Math.round(((30 - completedCount) / 30) * 604));
+  const remainingPages = Math.max(0, 604 - Math.max(readPagesCount, Math.round((completedCount / 30) * 604)));
   const pagesPerDay = Math.max(1, Math.ceil(604 / Math.max(1, khatma.targetDays)));
   const daysLeftAtPace = Math.ceil(remainingPages / pagesPerDay);
 
@@ -59,6 +60,9 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
             <p className="text-3xl font-bold text-[#f3d77f] tabular-nums">
               {completedCount} / 30{' '}
               <span className="text-base font-normal text-[#c8d4cc]">({percent}%)</span>
+            </p>
+            <p className="text-xs text-[#c8d4cc] tabular-nums">
+              {readPagesCount} / ٦٠٤ لاپەڕێن موسحەفێ هاتینە خواندن
             </p>
           </div>
 

@@ -57,7 +57,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   return (
     <div
       dir={lang === 'en' ? 'ltr' : 'rtl'}
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-[#c8a951]/30 bg-[#091810]/95 backdrop-blur-md shadow-2xl"
+      className="fixed bottom-0 inset-x-0 z-[55] border-t border-[#c8a951]/30 bg-[#091810]/95 backdrop-blur-md shadow-2xl"
     >
       {/* Thin hairline progress bar */}
       <div className="h-0.5 w-full bg-[#153122]">
