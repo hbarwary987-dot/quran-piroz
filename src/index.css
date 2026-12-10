@@ -136,6 +136,69 @@
   scrollbar-width: none;
 }
 
+/* Smooth Royal Sanctuary Section & Card Entrances (fill-mode: backwards keeps sticky children intact) */
+@keyframes sanctuaryCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sanctuary-view-content > div > * {
+  animation: sanctuaryCardEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.sanctuary-view-content > div > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.sanctuary-view-content > div > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+.sanctuary-view-content > div > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+.sanctuary-view-content > div > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+.sanctuary-view-content > div > *:nth-child(5) {
+  animation-delay: 175ms;
+}
+.sanctuary-view-content > div > *:nth-child(n + 6) {
+  animation-delay: 210ms;
+}
+
+.royal-card-interactive {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.royal-card-interactive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(250, 231, 165, 0.14) 50%,
+    transparent 80%
+  );
+  transform: translateX(-115%);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.royal-card-interactive:hover::after,
+.royal-card-interactive:active::after {
+  transform: translateX(115%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -148,3 +211,4 @@
     transition-duration: 0.01ms !important;
   }
 }
+

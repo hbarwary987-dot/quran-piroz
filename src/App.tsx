@@ -32,6 +32,7 @@ import {
   resolvePlayableAudioUrl,
 } from './services/offlineStorage';
 import { showAppNotification } from './services/notifications';
+import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuranIndexView } from './components/QuranIndexView';
@@ -1037,6 +1038,16 @@ export default function App() {
       )}
 
       <main className="flex-1">
+        <SectionTransitionShell
+          sectionKey={
+            activeTab === 'quran'
+              ? indexOpen
+                ? 'quran-index'
+                : 'quran-reader'
+              : activeTab
+          }
+          activeTab={activeTab}
+        >
         {activeTab === 'home' && (
           <HomeDashboard
             khatma={khatma}
@@ -1297,6 +1308,7 @@ export default function App() {
         {activeTab === 'fiqh_qa' && <FiqhQAView onBack={() => navigateTab('home')} />}
 
         {activeTab === 'quiz' && <AdultQuizView onBack={() => navigateTab('home')} />}
+        </SectionTransitionShell>
       </main>
 
       <AudioPlayerBar

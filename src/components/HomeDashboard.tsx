@@ -917,7 +917,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               onOpenMushafPage(lastRead.page || 1);
             }
           }}
-          className="emerald-card-featured rounded-[20px] overflow-hidden relative cursor-pointer hover:border-[#fae7a5]/75 transition-all group"
+          className="emerald-card-featured royal-card-interactive rounded-[20px] overflow-hidden relative cursor-pointer hover:border-[#fae7a5]/75 active:scale-[0.99] transition-all group"
         >
           <img
             src={mushafBannerImg}
@@ -990,7 +990,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 key={card.id}
                 type="button"
                 onClick={() => onNavigate(card.id)}
-                className={`emerald-card rounded-[15px] px-2.5 py-2.5 sm:px-3.5 sm:py-3 flex items-center gap-2.5 text-start hover:border-[#fae7a5]/75 hover:shadow-[0_12px_28px_-10px_rgba(215,178,100,0.28)] active:scale-[0.985] transition-all cursor-pointer min-h-[64px] ${
+                className={`emerald-card royal-card-interactive rounded-[15px] px-2.5 py-2.5 sm:px-3.5 sm:py-3 flex items-center gap-2.5 text-start hover:border-[#fae7a5]/75 hover:shadow-[0_12px_28px_-10px_rgba(215,178,100,0.28)] active:scale-[0.975] transition-all cursor-pointer min-h-[64px] ${
                   isLastOnMobile ? 'col-span-2 sm:col-span-3' : 'col-span-1'
                 } ${isBottomWideOnDesktop ? 'sm:col-span-3' : 'sm:col-span-2'}`}
               >
