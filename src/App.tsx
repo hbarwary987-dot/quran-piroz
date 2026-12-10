@@ -31,6 +31,7 @@ import {
   cacheSingleAudioInBackground,
   resolvePlayableAudioUrl,
 } from './services/offlineStorage';
+import { showAppNotification } from './services/notifications';
 import { TopHeader } from './components/TopHeader';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuranIndexView } from './components/QuranIndexView';
@@ -85,6 +86,15 @@ function subtractMinutesFromHHMM(hhmm: string, mins: number): string {
   if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
   const total = (h * 60 + m - mins + 1440) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function isWithinMinuteWindow(targetHHMM: string, now: Date, catchupMins = 2): boolean {
+  const [h, m] = targetHHMM.split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return false;
+  const targetTotal = h * 60 + m;
+  const nowTotal = now.getHours() * 60 + now.getMinutes();
+  const diff = nowTotal - targetTotal;
+  return diff >= 0 && diff <= catchupMins;
 }
 
 export default function App() {
@@ -343,15 +353,11 @@ export default function App() {
     audioRef.current?.pause();
     setIsPlaying(false);
 
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try {
-        new Notification(`دەمێ بانگێ ${prayerLabel} هات`, {
-          body: `${selectedCity.nameKu} (${timeLabel}) · ب دەنگێ ${muezzin.nameKu}`,
-        });
-      } catch {
-        // ignore notification errors in constrained browsers
-      }
-    }
+    showAppNotification(
+      `دەمێ بانگێ ${prayerLabel} هات`,
+      `${selectedCity.nameKu} (${timeLabel}) · ب دەنگێ ${muezzin.nameKu}`,
+      `adhan-${prayerLabel}`
+    ).catch(() => null);
 
     const el = globalAdhanAudioRef.current;
     if (!el) {
@@ -398,13 +404,7 @@ export default function App() {
     actionLabel?: string,
     surahNumber?: number
   ) => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try {
-        new Notification(title, { body });
-      } catch {
-        // ignore browser notification constraint
-      }
-    }
+    showAppNotification(title, body, `reminder-${actionTab || 'general'}`).catch(() => null);
     if (reminderTimeoutRef.current) {
       window.clearTimeout(reminderTimeoutRef.current);
     }
@@ -454,7 +454,7 @@ export default function App() {
           : null
         : reminderSettings.eveningAzkarTime;
 
-    const interval = setInterval(() => {
+    const runScheduleCheck = () => {
       const now = new Date();
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
         now.getDate()
@@ -462,14 +462,18 @@ export default function App() {
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(
         now.getMinutes()
       ).padStart(2, '0')}`;
-      const dayKey = `${today}_${hhmm}`;
 
-      // 1) Exact Prayer Adhan & Optional Lead Reminder
+      // 1) Exact Prayer Adhan (with 2-minute wake catch-up) & Optional Lead Reminder
       for (const p of prayerList) {
         if (!reminderSettings.prayerAlerts[p.key]) continue;
 
-        if (autoAdhanEnabled && p.time === hhmm && lastAdhanKeyRef.current !== dayKey) {
-          lastAdhanKeyRef.current = dayKey;
+        const prayerSlotKey = `${today}_${p.key}_${p.time}`;
+        if (
+          autoAdhanEnabled &&
+          isWithinMinuteWindow(p.time, now, 2) &&
+          lastAdhanKeyRef.current !== prayerSlotKey
+        ) {
+          lastAdhanKeyRef.current = prayerSlotKey;
           triggerAdhanAlert(p.label, adhanMuezzinId, p.time);
           break;
         }
@@ -477,7 +481,10 @@ export default function App() {
         if (reminderSettings.prayerLeadMinutes > 0) {
           const leadHHMM = subtractMinutesFromHHMM(p.time, reminderSettings.prayerLeadMinutes);
           const preKey = `${today}_${p.key}_${leadHHMM}`;
-          if (leadHHMM === hhmm && lastPreAdhanKeyRef.current !== preKey) {
+          if (
+            isWithinMinuteWindow(leadHHMM, now, 1) &&
+            lastPreAdhanKeyRef.current !== preKey
+          ) {
             lastPreAdhanKeyRef.current = preKey;
             triggerReminderNotification(
               `پێش بانگێ ${p.label} (${reminderSettings.prayerLeadMinutes} خولەک)`,
@@ -494,7 +501,7 @@ export default function App() {
       if (
         reminderSettings.morningAzkarEnabled &&
         effectiveMorningAzkarTime &&
-        hhmm === effectiveMorningAzkarTime &&
+        isWithinMinuteWindow(effectiveMorningAzkarTime, now, 2) &&
         lastMorningAzkarKeyRef.current !== today
       ) {
         lastMorningAzkarKeyRef.current = today;
@@ -510,7 +517,7 @@ export default function App() {
       if (
         reminderSettings.eveningAzkarEnabled &&
         effectiveEveningAzkarTime &&
-        hhmm === effectiveEveningAzkarTime &&
+        isWithinMinuteWindow(effectiveEveningAzkarTime, now, 2) &&
         (!adjustedTimings || hhmm !== adjustedTimings.Maghrib) &&
         lastEveningAzkarKeyRef.current !== today
       ) {
@@ -527,7 +534,7 @@ export default function App() {
       if (
         reminderSettings.fridayKahfEnabled &&
         now.getDay() === 5 &&
-        hhmm === reminderSettings.fridayKahfTime &&
+        isWithinMinuteWindow(reminderSettings.fridayKahfTime, now, 2) &&
         lastFridayKahfKeyRef.current !== today
       ) {
         lastFridayKahfKeyRef.current = today;
@@ -539,9 +546,23 @@ export default function App() {
           18
         );
       }
-    }, 1000);
+    };
 
-    return () => clearInterval(interval);
+    runScheduleCheck();
+    const interval = setInterval(runScheduleCheck, 1000);
+    const onWake = () => {
+      if (document.visibilityState === 'visible') {
+        runScheduleCheck();
+      }
+    };
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('focus', runScheduleCheck);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('focus', runScheduleCheck);
+    };
   }, [
     autoAdhanEnabled,
     globalPrayerData,
@@ -837,6 +858,44 @@ export default function App() {
     });
   };
 
+  const handleBackupRestored = () => {
+    setSelectedCity(readStorage('quran_city', CITY_PRESETS[0]));
+    const restoredLast = readStorage<LastReadState>('quran_last_read', {
+      surahNumber: 1,
+      ayahNumberInSurah: 1,
+      page: 1,
+      mode: 'mushaf',
+      updatedAt: Date.now(),
+    });
+    setLastRead(restoredLast);
+    const restoredHifz = readStorage<HifzBookmark | null>('quran_hifz_bookmark', null);
+    setHifzBookmark(restoredHifz);
+    setBookmarks(readStorage('quran_bookmarks', []));
+    const restoredKhatma = readStorage<KhatmaState>('quran_khatma', {
+      completedJuz: [],
+      readPages: [],
+      targetDays: 30,
+      startDate: new Date().toISOString().slice(0, 10),
+      dailyPagesRead: 0,
+    });
+    setKhatma({
+      ...restoredKhatma,
+      readPages: Array.isArray(restoredKhatma.readPages) ? restoredKhatma.readPages : [],
+    });
+    setLifetimeTasbih(readStorage('quran_tasbih_total', 0));
+    setReciterId(readStorage('quran_reciter', 'Alafasy_128kbps'));
+    try {
+      const autoSaved = localStorage.getItem('quran_auto_adhan');
+      setAutoAdhanEnabled(autoSaved === null ? true : autoSaved === 'true');
+      const muezzinSaved = localStorage.getItem('quran_muezzin');
+      if (muezzinSaved) setAdhanMuezzinId(muezzinSaved);
+    } catch {
+      // ignore
+    }
+    setGlobalPrayerOffsets(getPrayerOffsets());
+    setReminderSettings(loadReminderSettings());
+  };
+
   const navigateTab = (tab: AppTab) => {
     if (tab === 'quran' && hifzBookmark && (activeTab !== 'quran' || indexOpen)) {
       setSelectedSurah(hifzBookmark.surahNumber);
@@ -1126,6 +1185,8 @@ export default function App() {
           <PrayerQiblaView
             lang={lang}
             t={t}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
             onTriggerTestAdhan={(prayerLabel, muezzinId) =>
               triggerAdhanAlert(prayerLabel, muezzinId)
             }
@@ -1163,6 +1224,7 @@ export default function App() {
               )
             }
             onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+            onBackupRestored={handleBackupRestored}
           />
         )}
 

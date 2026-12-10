@@ -46,6 +46,7 @@ import {
   getPrayerOffsets,
   shiftTimeHHMM,
 } from '../services/prayerApi';
+import { showAppNotification } from '../services/notifications';
 
 // ==================================================
 // #3: WUDU & PRAYER GUIDE VIEW (Badini + Human Voice)
@@ -670,10 +671,11 @@ export const NotificationsSettingsView: React.FC<{
       const result = await Notification.requestPermission();
       setPerm(result);
       if (result === 'granted') {
-        onTestReminder(
-          'ئاگادارکەر چالاک بوو',
-          'بۆ دەمێن بانگ، زیکرێن سپێدە و ئێڤاری و سورەتا الکهف ل ڕۆژا ئەینی دێ هێیە ئاگادارکرن.'
-        );
+        const title = 'ئاگادارکەر چالاک بوو';
+        const body =
+          'بۆ دەمێن بانگ، زیکرێن سپێدە و ئێڤاری و سورەتا الکهف ل ڕۆژا ئەینی دێ هێیە ئاگادارکرن.';
+        showAppNotification(title, body, 'quran-perm-granted').catch(() => null);
+        onTestReminder(title, body);
       }
     } catch {
       // ignore iframe restrictions

@@ -88,11 +88,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         </button>
 
         {/* Transport Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onPrevAyah}
-            className="p-2 rounded-lg text-[#cbd6cf] hover:bg-white/10 cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-lg text-[#cbd6cf] hover:bg-white/10 cursor-pointer"
             aria-label="Previous Ayah"
           >
             <SkipBack className="w-4 h-4" />
@@ -110,7 +110,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <button
             type="button"
             onClick={onNextAyah}
-            className="p-2 rounded-lg text-[#cbd6cf] hover:bg-white/10 cursor-pointer"
+            className="p-1.5 sm:p-2 rounded-lg text-[#cbd6cf] hover:bg-white/10 cursor-pointer"
             aria-label="Next Ayah"
           >
             <SkipForward className="w-4 h-4" />
@@ -118,12 +118,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         </div>
 
         {/* Speed, Hifz Repeat & Close */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onCycleRepeat}
             title={t.hifzLoopTitle}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
               repeatCount > 1
                 ? 'border-[#efd077] bg-[#2a331d] text-[#efd077]'
                 : 'border-[#c8a951]/25 text-[#cbd6cf] hover:bg-white/10'
@@ -137,7 +137,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             type="button"
             onClick={onChangeSpeed}
             title={t.speed}
-            className="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[#c8a951]/25 text-[#cbd6cf] hover:bg-white/10 tabular-nums whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium border border-[#c8a951]/25 text-[#cbd6cf] hover:bg-white/10 tabular-nums whitespace-nowrap cursor-pointer"
           >
             {playbackRate}×
           </button>

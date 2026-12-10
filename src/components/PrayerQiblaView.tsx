@@ -44,6 +44,8 @@ import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_179681893
 interface PrayerQiblaViewProps {
   lang: UILanguage;
   t: Translations;
+  selectedCity: CityPreset;
+  onSelectCity: (city: CityPreset) => void;
   onTriggerTestAdhan?: (prayerLabel: string, muezzinId: string) => void;
 }
 
@@ -81,9 +83,10 @@ function computeNightMilestones(maghrib: string, fajr: string) {
 export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   lang,
   t,
+  selectedCity,
+  onSelectCity,
   onTriggerTestAdhan,
 }) => {
-  const [selectedCity, setSelectedCity] = useState<CityPreset>(CITY_PRESETS[0]);
   const [prayerData, setPrayerData] = useState<PrayerTimesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -707,7 +710,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     if (b < 67.5) return 'باکور-ڕۆژھەڵات';
     if (b < 112.5) return 'ڕۆژھەڵات';
     if (b < 157.5) return 'باشوور-ڕۆژھەڵات';
-    if (b < 202.5) return 'باشوور-ڕۆژئاوا';
+    if (b < 202.5) return 'باشوور';
     if (b < 247.5) return 'باشوور-ڕۆژئاوا';
     if (b < 292.5) return 'ڕۆژئاوا';
     return 'باکور-ڕۆژئاوا';
@@ -769,7 +772,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             value={selectedCity.id}
             onChange={(e) => {
               const found = CITY_PRESETS.find((c) => c.id === e.target.value);
-              if (found) setSelectedCity(found);
+              if (found) onSelectCity(found);
             }}
             aria-label={t.selectCity}
             className="min-h-[42px] px-4 py-2 rounded-xl border border-[#c8a951]/35 bg-[#071812] text-xs sm:text-sm font-semibold text-white"
