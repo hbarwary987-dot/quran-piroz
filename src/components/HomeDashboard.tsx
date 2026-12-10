@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -13,6 +14,7 @@ import {
   Sparkles,
   Square,
   Volume2,
+  X,
 } from 'lucide-react';
 import royalHeroImg from '../assets/images/royal_mihrab_mushaf_hero_1796818937040.jpg';
 import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
@@ -635,7 +637,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     },
     {
       id: 'family_service',
-      heading: 'خێزان، زارۆک و خزمەت',
+      heading: 'پەروەردە، سیرەت و ئامراز',
       gridClass: 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3',
       cards: [
         { id: 'kids', title: 'قورئان بۆ زارۆکان', subtitle: 'ئەکادیمیا · جزء عمّ', featuredGlow: true },
@@ -785,14 +787,60 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             ))}
           </div>
 
-          {/* Click-Outside Overlay for City Picker */}
-          {cityPickerOpen && (
-            <div
-              aria-hidden="true"
-              onClick={() => setCityPickerOpen(false)}
-              className="fixed inset-0 z-40"
-            />
-          )}
+          {/* Portaled City Picker Modal Sheet (Always Unclipped & Accessible) */}
+          {cityPickerOpen &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-[85] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+                onClick={() => setCityPickerOpen(false)}
+              >
+                <div
+                  dir="rtl"
+                  onClick={(e) => e.stopPropagation()}
+                  className="mushaf-sheet-enter w-full sm:max-w-md max-h-[80vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#071915] border border-[#f2d289]/55 p-4 sm:p-5 space-y-3 shadow-[0_22px_50px_rgba(0,0,0,0.92)]"
+                >
+                  <div className="flex items-center justify-between border-b border-[#d7b264]/25 pb-3">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-[#f5d27b]" />
+                      <h3 className="text-sm font-bold text-[#fae7a5]">هەلبژارتنا باژێڕی</h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCityPickerOpen(false)}
+                      aria-label="گرتن"
+                      className="w-9 h-9 rounded-full bg-white/8 border border-white/15 text-[#f4f1e8] flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {CITY_PRESETS.map((city) => {
+                      const active = city.id === selectedCity.id;
+                      return (
+                        <button
+                          key={city.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectCity(city);
+                            setCityPickerOpen(false);
+                          }}
+                          className={`flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm transition-colors cursor-pointer border ${
+                            active
+                              ? 'gold-cta border-transparent font-bold'
+                              : 'bg-[#0b231c] border-[#d7b264]/25 text-[#e8e4d8] hover:border-[#f2d289]/60'
+                          }`}
+                        >
+                          <span className="truncate">{city.nameKu}</span>
+                          {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>,
+              document.body
+            )}
 
           {/* Hero Stage Content */}
           <div className="relative z-50 px-3 sm:px-6 pt-24 sm:pt-32 pb-4 flex flex-col items-center text-center">
@@ -805,7 +853,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
             {/* Single-Row Floating Sanctuary Ribbon: City Selector + Next Prayer & Glowing Dial Icon Side-by-Side */}
             <div className="mt-3 w-full max-w-2xl rounded-2xl bg-[#071915]/88 backdrop-blur-md border border-[#e3b659]/45 shadow-[0_12px_32px_rgba(0,0,0,0.72)] px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2">
-              <div className="relative shrink-0 z-50">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => pulseActionGlow('city', () => setCityPickerOpen((o) => !o))}
@@ -825,28 +873,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     }`}
                   />
                 </button>
-
-                {cityPickerOpen && (
-                  <div className="absolute start-0 mt-2 w-52 max-h-64 overflow-y-auto rounded-2xl emerald-card border border-[#f2d289]/55 shadow-[0_18px_42px_rgba(0,0,0,0.9)] p-1.5 z-50 text-start">
-                    {CITY_PRESETS.map((city) => (
-                      <button
-                        key={city.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectCity(city);
-                          setCityPickerOpen(false);
-                        }}
-                        className={`w-full text-start px-3 py-2.5 min-h-[40px] rounded-xl text-xs transition-colors cursor-pointer ${
-                          city.id === selectedCity.id
-                            ? 'gold-cta font-bold'
-                            : 'text-[#e8e4d8] hover:bg-white/10'
-                        }`}
-                      >
-                        {city.nameKu}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
 
               <button

@@ -29,12 +29,27 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 }) => {
   const [burstTab, setBurstTab] = useState<AppTab | null>(null);
 
-  const navItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
-    { id: 'home', label: 'سەرەکی', icon: <Home className="w-3.5 h-3.5" /> },
-    { id: 'quran', label: 'قورئانا پیرۆز', icon: <MiniQuranIcon className="w-4 h-4" /> },
-    { id: 'kids', label: 'بۆ زارۆکان', icon: <Baby className="w-3.5 h-3.5" /> },
-    { id: 'prayer', label: 'دەمێن بانگان', icon: <Compass className="w-3.5 h-3.5" /> },
-    { id: 'search', label: 'لێگەڕیان', icon: <Search className="w-3.5 h-3.5" /> },
+  const navItems: Array<{
+    id: AppTab;
+    label: string;
+    shortLabel: string;
+    icon: React.ReactNode;
+  }> = [
+    { id: 'home', label: 'سەرەکی', shortLabel: 'سەرەکی', icon: <Home className="w-3.5 h-3.5" /> },
+    {
+      id: 'quran',
+      label: 'قورئانا پیرۆز',
+      shortLabel: 'قورئان',
+      icon: <MiniQuranIcon className="w-4 h-4" />,
+    },
+    { id: 'kids', label: 'بۆ زارۆکان', shortLabel: 'زارۆک', icon: <Baby className="w-3.5 h-3.5" /> },
+    {
+      id: 'prayer',
+      label: 'دەمێن بانگان',
+      shortLabel: 'بانگ',
+      icon: <Compass className="w-3.5 h-3.5" />,
+    },
+    { id: 'search', label: 'لێگەڕیان', shortLabel: 'گەڕیان', icon: <Search className="w-3.5 h-3.5" /> },
   ];
 
   const handleNavClick = (id: AppTab) => {
@@ -47,7 +62,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   const navBar = (
     <nav
-      className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#071814]/92 backdrop-blur-md border border-[#d7b264]/40 overflow-x-auto no-scrollbar max-w-full shadow-[0_8px_28px_rgba(0,0,0,0.65)]"
+      className="grid grid-cols-5 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-2xl bg-[#071814]/92 backdrop-blur-md border border-[#d7b264]/40 w-full sm:w-auto max-w-full shadow-[0_8px_28px_rgba(0,0,0,0.65)]"
       aria-label="Main Navigation"
     >
       {navItems.map((item) => {
@@ -62,7 +77,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             key={item.id}
             type="button"
             onClick={() => handleNavClick(item.id)}
-            className={`group relative inline-flex items-center gap-1.5 min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer active:scale-95 ${
+            className={`group relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-[42px] sm:min-h-[38px] px-1 sm:px-4 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer active:scale-95 ${
               isActive
                 ? 'bg-gradient-to-b from-[#334627]/95 to-[#15281e]/95 border border-[#fae39c]/85 text-[#fae7a5] shadow-[0_0_20px_rgba(242,210,137,0.34)] font-bold'
                 : 'border border-transparent text-[#d9dfd9] hover:text-[#fae7a5] hover:bg-[#d7b264]/10'
@@ -87,7 +102,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 {item.icon}
               </span>
             </span>
-            <span>{item.label}</span>
+            <span className="sm:hidden truncate max-w-full">{item.shortLabel}</span>
+            <span className="hidden sm:inline">{item.label}</span>
           </button>
         );
       })}
@@ -96,7 +112,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   if (variant === 'hero-floating') {
     return (
-      <div className="sticky top-2 z-30 flex justify-center">
+      <div className="sticky top-2 z-30 flex justify-center px-2 sm:px-0">
         {navBar}
       </div>
     );
