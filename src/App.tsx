@@ -932,7 +932,7 @@ export default function App() {
         }}
       />
 
-      {activeTab !== 'home' && <TopHeader activeTab={activeTab} onSelectTab={navigateTab} />}
+      <TopHeader activeTab={activeTab} onSelectTab={navigateTab} />
 
       {adhanBanner && (
         <div className="sticky top-16 z-40 px-3 pt-2 max-w-3xl mx-auto w-full">
