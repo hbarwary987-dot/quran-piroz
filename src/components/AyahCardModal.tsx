@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, X } from 'lucide-react';
 import { AyahData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
@@ -150,9 +151,9 @@ export const AyahCardModal: React.FC<AyahCardModalProps> = ({ ayah, lang, t, onC
     link.click();
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div
@@ -209,6 +210,7 @@ export const AyahCardModal: React.FC<AyahCardModalProps> = ({ ayah, lang, t, onC
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
