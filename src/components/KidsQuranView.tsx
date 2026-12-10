@@ -952,13 +952,13 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         />
         <audio ref={wordAudioRef} preload="none" className="hidden" />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => setSelectedSurah(null)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full emerald-card text-xs font-semibold text-[#f4f1e8] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl emerald-card text-xs font-bold text-[#f4f1e8] hover:border-[#efd077]/60 cursor-pointer whitespace-nowrap"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 text-[#efd077]" />
             <span>زڤڕین بۆ ئەکادیمیا</span>
           </button>
 
@@ -966,12 +966,12 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             <button
               type="button"
               onClick={() => toggleMemorized(selectedSurah)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${
-                isMem ? 'gold-cta' : 'emerald-card text-[#f4f1e8]'
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                isMem ? 'gold-cta' : 'emerald-card text-[#f4f1e8] hover:border-[#efd077]/60'
               }`}
             >
               <Star className="w-3.5 h-3.5" fill={isMem ? 'currentColor' : 'none'} />
-              <span>{isMem ? 'من ژبەرکر! (+٥ ★)' : 'نیشانا ژبەرکرنێ (+٥ ★)'}</span>
+              <span>{isMem ? 'من ژبەرکر (+٥ ★)' : 'نیشانا ژبەرکرنێ (+٥ ★)'}</span>
             </button>
 
             {ayahs.length > 0 && (
@@ -984,7 +984,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   if (isPlayingThis) onTogglePlayPause();
                   else onPlayQueue(ayahs, 0);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full gold-cta text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 {isAudioPlaying && ayahs.some((a) => a.number === playingGlobalAyah) ? (
                   <Pause className="w-3.5 h-3.5" />
@@ -997,75 +997,78 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </div>
         </div>
 
-        {/* Surah Header & Hifz Repeat Controller */}
-        <div className="emerald-card-featured rounded-3xl p-6 text-center space-y-4">
-          <h2 className="font-amiri text-3xl sm:text-4xl font-bold text-[#efd077]">
-            سورة {meta.nameAr}
-          </h2>
-          <p className="text-xs text-[#c8d4cc]">
-            {meta.meaningKu} · {meta.ayahCount} ئایەت ·{' '}
-            <span className="inline-flex items-center gap-1 text-[#efd077]">
-              <PenTool className="w-3 h-3" /> ل سەر هەر پەیڤەکێ بدە بۆ قەلەمێ خواندنێ
-            </span>
-          </p>
+        {/* Illuminated Kids Surah Stage & Hifz Repeat Controller */}
+        <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#efd077]">
+                سوورەتا {meta.number} · {toArabicIndicNumber(meta.ayahCount)} ئایەت · {meta.meaningKu}
+              </p>
+              <h2 className="font-amiri text-3xl sm:text-4xl font-bold text-white">
+                سورة {meta.nameAr}
+              </h2>
+              <p className="text-xs text-[#c8d4cc] flex items-center gap-1.5 pt-0.5">
+                <PenTool className="w-3.5 h-3.5 text-[#efd077] shrink-0" />
+                <span>ل سەر هەر پەیڤەکێ بدە دا قەلەمێ خواندنێ بۆ تە بخوینیت</span>
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <span className="inline-flex items-center gap-1.5 text-xs text-[#c8d4cc]">
-              <Repeat className="w-3.5 h-3.5 text-[#efd077]" />
-              دوبارەکرنا ژبەرکرنێ بۆ هەر ئایەتەکێ:
-            </span>
-            {([1, 3, 5] as const).map((cnt) => (
-              <button
-                key={cnt}
-                type="button"
-                onClick={() => setRepeatTarget(cnt)}
-                className={`px-3 py-1 rounded-full text-xs font-bold tabular-nums cursor-pointer ${
-                  repeatTarget === cnt
-                    ? 'gold-cta'
-                    : 'bg-[#102619] text-[#c8d4cc] border border-[#234f36]'
-                }`}
-              >
-                ×{toArabicIndicNumber(cnt)}
-              </button>
-            ))}
+            <div className="flex flex-col sm:items-end gap-2 bg-[#071812]/85 border border-[#c8a951]/25 rounded-2xl p-3">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#efd077]">
+                <Repeat className="w-3.5 h-3.5" />
+                دوبارەکرنا ژبەرکرنێ
+              </span>
+              <div className="flex items-center gap-1.5">
+                {([1, 3, 5] as const).map((cnt) => (
+                  <button
+                    key={cnt}
+                    type="button"
+                    onClick={() => setRepeatTarget(cnt)}
+                    className={`min-w-[44px] py-1.5 px-3 rounded-xl text-xs font-bold tabular-nums cursor-pointer transition-colors ${
+                      repeatTarget === cnt
+                        ? 'gold-cta'
+                        : 'bg-[#0c231a] text-[#c8d4cc] border border-[#234f36] hover:border-[#efd077]/50'
+                    }`}
+                  >
+                    ×{toArabicIndicNumber(cnt)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Word Reading Pen Spotlight */}
         {activeWord && (
-          <div className="emerald-card rounded-2xl p-4 border border-[#efd077]/60 flex flex-wrap items-center justify-between gap-3">
+          <div className="emerald-card rounded-2xl p-4 border-[#efd077]/70 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl gold-cta flex items-center justify-center shrink-0">
-                <PenTool className="w-4 h-4 text-[#1c1405]" />
+              <div className="w-11 h-11 rounded-2xl gold-cta flex items-center justify-center shrink-0">
+                <PenTool className="w-5 h-5 text-[#1c1405]" />
               </div>
               <div>
-                <p className="text-[11px] text-[#9eb2a5]">قەلەمێ خواندنێ — پەیڤا دەستنیشانکری</p>
+                <p className="text-[11px] text-[#9eb2a5]">
+                  قەلەمێ خواندنێ
+                  {activeWord.transliteration ? ` · ${activeWord.transliteration}` : ''}
+                </p>
                 <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#efd077]">
                   {activeWord.textUthmani}
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              {activeWord.transliteration && (
-                <span className="px-3 py-1 rounded-full bg-[#102619] text-xs font-semibold text-[#e6e1d3]">
-                  {activeWord.transliteration}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => playWord(activeWord)}
-                className="px-3.5 py-2 rounded-full gold-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>دوبارە بێژە</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => playWord(activeWord)}
+              className="px-4 py-2.5 rounded-xl gold-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Volume2 className="w-4 h-4" />
+              <span>دوبارە بێژە</span>
+            </button>
           </div>
         )}
 
         {loading ? (
           <div className="py-20 text-center">
-            <div className="w-7 h-7 border-2 border-[#efd077] border-t-transparent rounded-full animate-spin mx-auto" />
+            <div className="w-8 h-8 border-2 border-[#efd077] border-t-transparent rounded-full animate-spin mx-auto" />
           </div>
         ) : (
           <div className="space-y-4">
@@ -1078,12 +1081,12 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               return (
                 <div
                   key={ayah.number}
-                  className={`emerald-card rounded-2xl p-5 sm:p-6 space-y-3 ${
-                    isPlaying || isRepeating ? 'border-[#efd077]' : ''
+                  className={`emerald-card rounded-3xl p-5 sm:p-6 space-y-4 transition-colors ${
+                    isPlaying || isRepeating ? 'border-[#efd077] bg-[#0d281e]' : ''
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-[#153122] text-xs font-bold text-[#efd077] tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#c8a951]/15">
+                    <span className="text-xs font-bold text-[#efd077] tabular-nums">
                       ئایەتا {toArabicIndicNumber(ayah.numberInSurah)}
                     </span>
 
@@ -1091,10 +1094,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       <button
                         type="button"
                         onClick={() => startHifzRepeat(ayah)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
                           isRepeating
                             ? 'gold-cta'
-                            : 'bg-[#102619] text-[#efd077] border border-[#234f36]'
+                            : 'bg-[#091c15] text-[#efd077] border border-[#234f36] hover:border-[#efd077]/60'
                         }`}
                       >
                         {isRepeating ? (
@@ -1119,15 +1122,15 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                           stopHifzRepeat();
                           onPlayQueue(ayahs, idx);
                         }}
-                        className="p-2 rounded-full gold-cta cursor-pointer"
+                        className="w-9 h-9 rounded-xl gold-cta flex items-center justify-center cursor-pointer"
                         title="گوهداریکرن"
                       >
-                        <Play className="w-3.5 h-3.5" />
+                        <Play className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
 
-                  <p dir="rtl" className="font-quran text-3xl sm:text-4xl text-white leading-[2.4]">
+                  <p dir="rtl" className="font-quran text-3xl sm:text-4xl text-white leading-[2.45]">
                     {words && words.some((w) => w.charType === 'word')
                       ? words
                           .filter((w) => w.charType === 'word')
@@ -1166,6 +1169,25 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
   const currentQuestion = filteredQuiz[quizIndex % filteredQuiz.length] ?? KIDS_QUIZ[0];
 
+  const harakatColors: Record<HarakatMode, { chip: string; glow: string }> = {
+    plain: {
+      chip: 'bg-[#112c22] text-[#e7efe9] border-[#c8a951]/45',
+      glow: 'text-[#f2d289]',
+    },
+    fatha: {
+      chip: 'bg-amber-500/20 text-amber-200 border-amber-400/60',
+      glow: 'text-amber-300',
+    },
+    kasra: {
+      chip: 'bg-sky-500/20 text-sky-200 border-sky-400/60',
+      glow: 'text-sky-300',
+    },
+    damma: {
+      chip: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/60',
+      glow: 'text-emerald-300',
+    },
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-6">
       <audio
@@ -1176,79 +1198,90 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         className="hidden"
       />
       <audio ref={letterAudioRef} preload="none" className="hidden" />
-      {/* Academy Header with Level, Progress & Total Stars */}
-      <div className="emerald-card-featured rounded-3xl p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-13 h-13 rounded-2xl gold-cta flex items-center justify-center shrink-0">
-              <Baby className="w-7 h-7 text-[#1c1405]" />
+
+      {/* Starlight Kids Academy Sanctuary Banner */}
+      <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 space-y-5 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#215946] to-[#0a231b] border border-[#f2d289]/55 flex items-center justify-center shrink-0 shadow-lg">
+              <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
+                <path
+                  d="M23 7a11 11 0 1 0 10 15.6A9.5 9.5 0 0 1 23 7Z"
+                  fill="#f3d67d"
+                />
+                <polygon
+                  points="29,9 30.8,13 35,13.5 31.8,16.2 32.7,20.5 29,18.2 25.3,20.5 26.2,16.2 23,13.5 27.2,13"
+                  fill="#fae8ab"
+                />
+              </svg>
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">
+              <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
                 ئەکادیمیا قورئانێ بۆ زارۆکان
               </h1>
-              <p className="text-xs sm:text-sm text-[#c8d4cc]">
+              <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
                 جوزئێ عمّ ب قەلەمێ خواندنێ · پیت و حەرەکات · دوعایێن زارۆکان · پێشبڕکێ
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <div className="px-4 py-2 rounded-2xl bg-[#102619] border border-[#234f36] text-center">
-              <p className="text-[10px] text-[#9eb2a5]">سوورەتێن ژبەرکری</p>
-              <p className="text-sm font-bold text-white tabular-nums">
+          <div className="flex items-center gap-4 self-start sm:self-center">
+            <div className="text-center px-3">
+              <p className="text-[11px] text-[#9eb2a5]">سوورەتێن ژبەرکری</p>
+              <p className="text-lg font-bold text-white tabular-nums">
                 {memorized.length} / {juzAmmaSurahs.length}
               </p>
             </div>
-            <div className="px-4 py-2 rounded-2xl gold-cta text-center">
-              <p className="text-[10px] text-[#1c1405]/80 font-bold">ئەستێرێن من</p>
-              <p className="text-base font-extrabold text-[#1c1405] tabular-nums">
+            <div className="h-8 w-px bg-[#c8a951]/25" aria-hidden="true" />
+            <div className="px-4 py-2 rounded-2xl gold-cta text-center min-w-[96px]">
+              <p className="text-[10px] text-[#1c1405]/85 font-bold">ئەستێرێن من</p>
+              <p className="text-lg font-extrabold text-[#1c1405] tabular-nums">
                 ★ {totalStars}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Level Progress Bar */}
-        <div className="rounded-2xl bg-[#102619]/90 border border-[#234f36] p-4 space-y-2.5">
+        {/* Kids Level Progress & Achievement Medal Row */}
+        <div className="rounded-2xl bg-[#071812]/80 border border-[#c8a951]/25 p-4 space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#efd077]">
               <Trophy className="w-4 h-4" />
               ئاستێ {toArabicIndicNumber(levelInfo.level)}: {levelInfo.title}
             </span>
-            <span className="text-[#c8d4cc] tabular-nums">
+            <span className="text-[#c8d4cc] tabular-nums font-medium">
               {totalStars} / {levelInfo.nextTarget} ئەستێرە
             </span>
           </div>
-          <div className="w-full h-2.5 rounded-full bg-[#0a1a10] overflow-hidden">
-            <div
-              className="h-full rounded-full gold-cta transition-all duration-300"
-              style={{ width: `${Math.min(100, Math.max(6, levelInfo.progress))}%` }}
-            />
-          </div>
 
-          {/* Unlockable Badges Strip */}
-          <div className="flex flex-wrap gap-2 pt-1">
+          <progress
+            value={Math.min(100, Math.max(6, levelInfo.progress))}
+            max={100}
+            aria-label="پێشکەفتنا زارۆکان"
+            className="w-full h-2.5 rounded-full overflow-hidden appearance-none bg-[#04110d] [&::-webkit-progress-bar]:bg-[#04110d] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fae6a2] [&::-webkit-progress-value]:to-[#c99230] [&::-moz-progress-bar]:bg-[#e4ba5a]"
+          />
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
             {badges.map((b) => (
-              <span
+              <div
                 key={b.id}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
+                className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold transition-colors ${
                   b.unlocked
-                    ? 'bg-[#efd077]/15 text-[#efd077] border-[#efd077]/50'
-                    : 'bg-[#0c1d13] text-[#6d8576] border-[#1d3f2b]'
+                    ? 'bg-[#efd077]/15 text-[#f4d787] border-[#efd077]/50'
+                    : 'bg-[#081b14]/70 text-[#728c7e] border-[#1c4232]'
                 }`}
               >
-                <Award className="w-3.5 h-3.5" />
-                <span>{b.title}</span>
-                {b.unlocked && <Check className="w-3 h-3" />}
-              </span>
+                <Award className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate flex-1">{b.title}</span>
+                {b.unlocked && <Check className="w-3 h-3 shrink-0" />}
+              </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* 4 Interactive Sub-Tabs */}
-      <div className="flex flex-wrap gap-2">
+      {/* 4 Kids Sanctuary Subject Tabs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {(
           [
             { id: 'surahs', label: 'سوورەتێن جوزئێ عمّ', icon: BookOpen },
@@ -1264,12 +1297,12 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setAcademyTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+              className={`min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 active ? 'gold-cta' : 'emerald-card text-[#f4f1e8] hover:border-[#efd077]/60'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{tab.label}</span>
             </button>
           );
         })}
@@ -1279,11 +1312,11 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       {academyTab === 'surahs' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-[#071812] border border-[#c8a951]/25">
               {(
                 [
                   { id: 'all', label: `هەمی (${juzAmmaSurahs.length})` },
-                  { id: 'easy', label: 'کورت و ب ساناهی (≤ ١٠ ئایەت)' },
+                  { id: 'easy', label: 'کورت (≤ ١٠ ئایەت)' },
                   { id: 'medium', label: 'ناڤنجی' },
                   { id: 'memorized', label: `ژبەرکری (${memorized.length})` },
                 ] as const
@@ -1292,10 +1325,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   key={f.id}
                   type="button"
                   onClick={() => setSurahFilter(f.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
                     surahFilter === f.id
                       ? 'gold-cta'
-                      : 'emerald-card text-[#c8d4cc] hover:text-white'
+                      : 'text-[#c8d4cc] hover:text-white'
                   }`}
                 >
                   {f.label}
@@ -1304,13 +1337,13 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             </div>
 
             <div className="relative flex-1 min-w-[200px] max-w-xs">
-              <Search className="w-4 h-4 text-[#9eb2a5] absolute top-1/2 -translate-y-1/2 right-3" />
+              <Search className="w-4 h-4 text-[#efd077] absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" />
               <input
                 type="text"
                 value={surahQuery}
                 onChange={(e) => setSurahQuery(e.target.value)}
                 placeholder="لێگەڕیان ب ناڤێ سوورەتێ..."
-                className="w-full pr-9 pl-3 py-2 rounded-full bg-[#102619] border border-[#234f36] text-xs text-white placeholder-[#7f9688] focus:outline-none focus:border-[#efd077]"
+                className="w-full pr-10 pl-3.5 py-2.5 rounded-2xl bg-[#071812] border border-[#c8a951]/30 text-xs text-white placeholder-[#7f9688] focus:outline-none focus:border-[#efd077]"
               />
             </div>
           </div>
@@ -1319,29 +1352,31 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             {filteredSurahs.map((s) => {
               const isMem = memorized.includes(s.number);
               const difficulty =
-                s.ayahCount <= 10 ? 'ب ساناهی' : s.ayahCount <= 25 ? 'ناڤنجی' : 'درێژتر';
+                s.ayahCount <= 10 ? 'ئاسان' : s.ayahCount <= 25 ? 'ناڤنجی' : 'درێژتر';
               return (
                 <button
                   key={s.number}
                   type="button"
                   onClick={() => setSelectedSurah(s.number)}
-                  className="emerald-card rounded-2xl p-4 text-start hover:border-[#efd077]/70 transition-colors space-y-2.5 cursor-pointer"
+                  className={`rounded-2xl p-4 text-start transition-colors space-y-2.5 cursor-pointer ${
+                    isMem
+                      ? 'emerald-card-featured border-[#efd077]/70'
+                      : 'emerald-card hover:border-[#efd077]/65'
+                  }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="w-8 h-8 rounded-xl bg-[#183525] text-xs font-bold text-[#efd077] flex items-center justify-center tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-[#0a2319] border border-[#c8a951]/35 text-xs font-bold text-[#efd077] flex items-center justify-center tabular-nums">
                       {s.number}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded-full bg-[#102619] text-[10px] text-[#9eb2a5]">
-                        {difficulty}
-                      </span>
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#9eb2a5]">
+                      <span>{difficulty}</span>
                       {isMem && (
                         <Star className="w-4 h-4 text-[#efd077]" fill="currentColor" />
                       )}
                     </div>
                   </div>
                   <p className="font-amiri text-2xl text-white font-bold">{s.nameAr}</p>
-                  <p className="text-xs text-[#9eb2a5]">
+                  <p className="text-xs text-[#b7c8be] truncate">
                     {s.meaningKu} · {toArabicIndicNumber(s.ayahCount)} ئایەت
                   </p>
                 </button>
@@ -1351,7 +1386,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         </div>
       )}
 
-      {/* TAB 2: ARABIC ALPHABET & HARAKAT */}
+      {/* TAB 2: JEWELED ARABIC ALPHABET & HARAKAT CONSOLE */}
       {academyTab === 'alphabet' && (
         <div className="space-y-5">
           <div className="emerald-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -1363,51 +1398,58 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   { id: 'kasra', label: 'کەسرە (بِ)' },
                   { id: 'damma', label: 'زەممە (بُ)' },
                 ] as const
-              ).map((h) => (
-                <button
-                  key={h.id}
-                  type="button"
-                  onClick={() => setHarakatMode(h.id)}
-                  className={`px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer ${
-                    harakatMode === h.id ? 'gold-cta' : 'bg-[#102619] text-[#c8d4cc]'
-                  }`}
-                >
-                  {h.label}
-                </button>
-              ))}
+              ).map((h) => {
+                const active = harakatMode === h.id;
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => setHarakatMode(h.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold border cursor-pointer whitespace-nowrap transition-colors ${
+                      active
+                        ? harakatColors[h.id].chip
+                        : 'bg-[#071812] border-[#1d4534] text-[#b4c6bc] hover:text-white'
+                    }`}
+                  >
+                    {h.label}
+                  </button>
+                );
+              })}
             </div>
             <span className="text-xs font-bold text-[#efd077] tabular-nums">
               پیتێن فێربوویی: {practicedLetters.length} / {ARABIC_LETTERS.length}
             </span>
           </div>
 
-          {/* Selected Letter Spotlight Card */}
-          <div className="emerald-card-featured rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          {/* Chalkboard Letter Stage */}
+          <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 flex flex-wrap items-center justify-between gap-5">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-2xl bg-[#102619] border-2 border-[#efd077] flex items-center justify-center">
-                <span className="font-amiri text-5xl text-[#efd077] font-bold">
+              <div className="w-22 h-22 sm:w-24 sm:h-24 rounded-3xl bg-[#071812] border-2 border-[#efd077]/80 flex items-center justify-center shadow-inner shrink-0">
+                <span
+                  className={`font-amiri text-5xl sm:text-6xl font-bold ${harakatColors[harakatMode].glow}`}
+                >
                   {formatLetterWithHarakat(selectedLetter.letter, harakatMode)}
                 </span>
               </div>
-              <div className="space-y-1">
-                <h2 className="text-xl font-bold text-white">
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-bold text-white">
                   پیتا {selectedLetter.name}
                 </h2>
-                <p className="text-xs text-[#c8d4cc]">
-                  خواندن: {selectedLetter.soundHint}
+                <p className="text-xs sm:text-sm text-[#c8d4cc]">
+                  دەنگێ خواندنێ: {selectedLetter.soundHint}
                 </p>
                 <p className="text-xs text-[#efd077]">
                   نموونە ژ قورئانێ:{' '}
-                  <span className="font-quran text-xl text-white mx-1">
+                  <span className="font-quran text-2xl text-white mx-1.5">
                     {selectedLetter.exampleWord}
-                  </span>{' '}
-                  ({selectedLetter.exampleSurah})
+                  </span>
+                  <span className="text-[#9eb2a5]">({selectedLetter.exampleSurah})</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex gap-1.5 text-center">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex gap-1.5">
                 {(['fatha', 'kasra', 'damma'] as const).map((m) => (
                   <button
                     key={m}
@@ -1416,7 +1458,11 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       setHarakatMode(m);
                       handleLetterClick(selectedLetter);
                     }}
-                    className="w-12 h-12 rounded-xl bg-[#102619] border border-[#234f36] hover:border-[#efd077] font-amiri text-2xl text-white cursor-pointer"
+                    className={`w-12 h-12 rounded-2xl border font-amiri text-2xl font-bold cursor-pointer transition-colors ${
+                      harakatMode === m
+                        ? harakatColors[m].chip
+                        : 'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]'
+                    }`}
                   >
                     {formatLetterWithHarakat(selectedLetter.letter, m)}
                   </button>
@@ -1425,7 +1471,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleLetterClick(selectedLetter)}
-                className="px-4 py-3 rounded-2xl gold-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-3.5 rounded-2xl gold-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Volume2 className="w-4 h-4" />
                 <span>بێژە</span>
@@ -1449,20 +1495,20 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px]">
-                    <span className={isSelected ? 'text-[#1c1405]' : 'text-[#9eb2a5]'}>
+                    <span className={isSelected ? 'text-[#1c1405] font-bold' : 'text-[#9eb2a5]'}>
                       {item.name}
                     </span>
                     {isPracticed && (
                       <CheckCircle2
                         className={`w-3.5 h-3.5 ${
-                          isSelected ? 'text-[#1c1405]' : 'text-[#efd077]'
+                          isSelected ? 'text-[#1c1405]' : 'text-emerald-400'
                         }`}
                       />
                     )}
                   </div>
                   <p
                     className={`font-amiri text-4xl font-bold py-1 ${
-                      isSelected ? 'text-[#1c1405]' : 'text-white'
+                      isSelected ? 'text-[#1c1405]' : harakatColors[harakatMode].glow
                     }`}
                   >
                     {formatLetterWithHarakat(item.letter, harakatMode)}
@@ -1483,61 +1529,64 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             return (
               <div
                 key={dua.id}
-                className={`emerald-card rounded-2xl p-5 space-y-3 border transition-colors ${
+                className={`emerald-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4 border transition-colors ${
                   isPlayingThisDua
-                    ? 'border-[#efd077] bg-[#133220]'
+                    ? 'border-[#efd077] bg-[#103024]'
                     : done
-                      ? 'border-[#efd077]/70'
-                      : 'border-[#1f4830]'
+                      ? 'border-emerald-400/60'
+                      : ''
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-bold text-[#efd077]">{dua.titleKu}</h3>
-                    <p className="text-[11px] text-[#9eb2a5]">{dua.occasionKu}</p>
-                    <p className="text-[10px] text-[#7fb596] mt-0.5">{dua.reciterKu}</p>
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-[#f4d787]">{dua.titleKu}</h3>
+                      <p className="text-xs text-[#9eb2a5] mt-0.5">
+                        {dua.occasionKu} · {dua.reciterKu}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => togglePlayDua(dua.id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                        isPlayingThisDua
+                          ? 'gold-cta'
+                          : 'bg-[#071812] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                      }`}
+                      title={isPlayingThisDua ? 'راوەستاندن' : 'گوهداریکرن'}
+                    >
+                      {isPlayingThisDua ? (
+                        <>
+                          <Square className="w-3.5 h-3.5 fill-current" />
+                          <span>راوەستاندن</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="w-4 h-4" />
+                          <span>گوهداری</span>
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => togglePlayDua(dua.id)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-                      isPlayingThisDua
-                        ? 'gold-cta'
-                        : 'bg-[#102619] border border-[#234f36] text-[#efd077] hover:border-[#efd077]'
-                    }`}
-                    title={isPlayingThisDua ? 'راوەستاندن' : 'گوهداریکرن'}
-                  >
-                    {isPlayingThisDua ? (
-                      <>
-                        <Square className="w-3.5 h-3.5 fill-current" />
-                        <span>راوەستاندن</span>
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="w-4 h-4" />
-                        <span>گوهداریکرن</span>
-                      </>
-                    )}
-                  </button>
+
+                  <p dir="rtl" className="font-amiri text-2xl sm:text-3xl text-white leading-[2]">
+                    {dua.arabic}
+                  </p>
+
+                  <p className="text-xs sm:text-sm text-[#c8d4cc] leading-relaxed">{dua.meaningKu}</p>
                 </div>
-
-                <p dir="rtl" className="font-amiri text-2xl sm:text-3xl text-white leading-[2]">
-                  {dua.arabic}
-                </p>
-
-                <p className="text-xs text-[#c8d4cc] leading-relaxed">{dua.meaningKu}</p>
 
                 <button
                   type="button"
                   onClick={() => toggleDuaDone(dua.id)}
-                  className={`w-full py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     done
                       ? 'gold-cta'
-                      : 'bg-[#102619] text-[#efd077] border border-[#234f36] hover:border-[#efd077]'
+                      : 'bg-[#071812] text-[#efd077] border border-[#234f36] hover:border-[#efd077]'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{done ? 'من ئەڤ دوعایە گۆت ✓ (+١ ★)' : 'من گۆت ✓ (+١ ★)'}</span>
+                  <span>{done ? 'من ئەڤ دوعایە گۆت (+١ ★)' : 'من گۆت (+١ ★)'}</span>
                 </button>
               </div>
             );
@@ -1545,11 +1594,11 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         </div>
       )}
 
-      {/* TAB 4: INTERACTIVE KIDS QUIZ */}
+      {/* TAB 4: INTERACTIVE KIDS QUIZ ARENA */}
       {academyTab === 'quiz' && (
-        <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 space-y-5 max-w-2xl mx-auto">
+        <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 space-y-5 max-w-2xl mx-auto">
           {/* Category Filters & Shuffle Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#c8a951]/20">
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -1567,10 +1616,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     setQuizIndex(0);
                     setSelectedOption(null);
                   }}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
                     quizCategory === cat.id
                       ? 'gold-cta'
-                      : 'bg-[#102619] text-[#c8d4cc] border border-[#234f36] hover:border-[#efd077]/60'
+                      : 'bg-[#071812] text-[#c8d4cc] border border-[#234f36] hover:border-[#efd077]/60'
                   }`}
                 >
                   {cat.label}
@@ -1585,19 +1634,19 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 setQuizIndex(0);
                 setSelectedOption(null);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#153122] border border-[#efd077]/40 text-[11px] font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0a2319] border border-[#efd077]/40 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
             >
               <Shuffle className="w-3.5 h-3.5" />
               <span>تێکەلکرن</span>
             </button>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="px-3.5 py-1 rounded-full bg-[#102619] border border-[#234f36] text-xs font-bold text-[#efd077] tabular-nums">
+          <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+            <span className="text-[#efd077]">
               پرسیارا {toArabicIndicNumber((quizIndex % filteredQuiz.length) + 1)} ژ{' '}
               {toArabicIndicNumber(filteredQuiz.length)}
             </span>
-            <span className="text-xs font-bold text-[#c8d4cc] tabular-nums">
+            <span className="text-[#c8d4cc]">
               بەرسڤێن ڕاست: {quizCorrectIds.length} / {KIDS_QUIZ.length}
             </span>
           </div>
@@ -1607,8 +1656,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </h2>
 
           {currentQuestion.arabicSnippet && (
-            <div className="rounded-2xl bg-[#102619] border border-[#234f36] p-4 text-center">
-              <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#efd077]">
+            <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/35 p-4 text-center">
+              <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#f4d787]">
                 ﴿ {currentQuestion.arabicSnippet} ﴾
               </p>
             </div>
@@ -1618,7 +1667,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             {currentQuestion.options.map((opt, idx) => {
               const isPicked = selectedOption === idx;
               const isCorrect = idx === currentQuestion.correctIndex;
-              let btnStyle = 'bg-[#102619] text-white border-[#234f36] hover:border-[#efd077]/60';
+              let btnStyle = 'bg-[#071812] text-white border-[#234f36] hover:border-[#efd077]/60';
               if (selectedOption !== null) {
                 if (isCorrect) btnStyle = 'bg-emerald-600/30 text-emerald-200 border-emerald-400';
                 else if (isPicked) btnStyle = 'bg-rose-600/30 text-rose-200 border-rose-400';
@@ -1640,7 +1689,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       playSoftChime(320);
                     }
                   }}
-                  className={`w-full text-start px-4 py-3.5 rounded-2xl border text-sm font-bold transition-colors cursor-pointer ${btnStyle}`}
+                  className={`w-full min-h-[48px] text-start px-4 py-3.5 rounded-2xl border text-sm font-bold transition-colors cursor-pointer ${btnStyle}`}
                 >
                   {opt}
                 </button>
@@ -1649,7 +1698,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </div>
 
           {selectedOption !== null && (
-            <div className="rounded-2xl bg-[#102619] border border-[#efd077]/40 p-4 space-y-3">
+            <div className="rounded-2xl bg-[#071812] border border-[#efd077]/45 p-4 space-y-3">
               <p className="text-xs sm:text-sm text-[#e6e1d3] leading-relaxed">
                 {selectedOption === currentQuestion.correctIndex ? '★ ' : ''}
                 {currentQuestion.explanationKu}
@@ -1662,7 +1711,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     setQuizIndex(0);
                     setSelectedOption(null);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#153122] text-xs font-bold text-[#c8d4cc] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d271d] border border-[#234f36] text-xs font-bold text-[#c8d4cc] cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>ژ نوکە دەستپێبکەڤە</span>
@@ -1673,7 +1722,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     setSelectedOption(null);
                     setQuizIndex((prev) => (prev + 1) % filteredQuiz.length);
                   }}
-                  className="px-5 py-2 rounded-full gold-cta text-xs font-bold cursor-pointer"
+                  className="px-5 py-2 rounded-xl gold-cta text-xs font-bold cursor-pointer"
                 >
                   {(quizIndex % filteredQuiz.length) + 1 < filteredQuiz.length
                     ? 'پرسیارا بهێت ←'

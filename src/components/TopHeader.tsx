@@ -10,6 +10,7 @@ import { AppTab } from '../types/quran';
 interface TopHeaderProps {
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
+  variant?: 'sticky' | 'hero-floating';
 }
 
 const MiniQuranIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -21,7 +22,11 @@ const MiniQuranIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4'
   </svg>
 );
 
-export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onSelectTab }) => {
+export const TopHeader: React.FC<TopHeaderProps> = ({
+  activeTab,
+  onSelectTab,
+  variant = 'sticky',
+}) => {
   const navItems: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
     { id: 'home', label: 'سەرەکی', icon: <Home className="w-3.5 h-3.5" /> },
     { id: 'quran', label: 'قورئانا پیرۆز', icon: <MiniQuranIcon className="w-4 h-4" /> },
@@ -30,36 +35,48 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ activeTab, onSelectTab }) 
     { id: 'search', label: 'لێگەڕیان', icon: <Search className="w-3.5 h-3.5" /> },
   ];
 
-  return (
-    <header className="sticky top-0 z-30 border-b border-[#c8a951]/20 bg-[#07140d]/95 backdrop-blur-md">
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <nav
-          className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 w-full justify-start sm:justify-center"
-          aria-label="Main Navigation"
-        >
-          {navItems.map((item) => {
-            const isActive =
-              activeTab === item.id ||
-              (item.id === 'home' &&
-                !['home', 'quran', 'kids', 'prayer', 'search'].includes(activeTab));
+  const navBar = (
+    <nav
+      className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#0b1d19]/92 backdrop-blur-md border border-[#d7b264]/35 overflow-x-auto no-scrollbar max-w-full shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
+      aria-label="Main Navigation"
+    >
+      {navItems.map((item) => {
+        const isActive =
+          activeTab === item.id ||
+          (item.id === 'home' &&
+            !['home', 'quran', 'kids', 'prayer', 'search'].includes(activeTab));
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                  isActive
-                    ? 'gold-cta shadow-[0_0_20px_rgba(228,186,90,0.28)] font-bold'
-                    : 'bg-[#0f2318]/90 text-[#e7e2d3] border border-[#c8a951]/25 hover:border-[#e4ba5a]/60'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelectTab(item.id)}
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              isActive
+                ? 'bg-gradient-to-b from-[#2c3a23]/95 to-[#15241b]/95 border border-[#f2d289]/75 text-[#f2d289] shadow-[0_0_16px_rgba(215,178,100,0.22)] font-bold'
+                : 'border border-transparent text-[#d9dfd9] hover:text-[#f2d289] hover:bg-white/5'
+            }`}
+          >
+            {item.icon}
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  if (variant === 'hero-floating') {
+    return (
+      <div className="sticky top-2 z-30 flex justify-center">
+        {navBar}
+      </div>
+    );
+  }
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-[#c8a951]/20 bg-[#061613]/92 backdrop-blur-md">
+      <div className="max-w-5xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-center">
+        {navBar}
       </div>
     </header>
   );

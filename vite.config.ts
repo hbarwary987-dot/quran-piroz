@@ -11,9 +11,8 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         includeAssets: [
-          'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
@@ -27,8 +26,8 @@ export default defineConfig(() => {
             'قورئانا پیرۆز ب شێوازێ موسحەفا ٦٠٤ پەڕی، قەلەمێ خواندنێ، تەفسیرا ئاسان (بادینی) و دەمێن بانگان.',
           lang: 'ku',
           dir: 'rtl',
-          theme_color: '#07140d',
-          background_color: '#07140d',
+          theme_color: '#020403',
+          background_color: '#020403',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -104,7 +103,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),

@@ -36,25 +36,31 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
   const daysLeftAtPace = Math.ceil(remainingPages / pagesPerDay);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-7">
+      {/* Illuminated Khatma Ledger Header */}
       <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl gold-cta flex items-center justify-center shrink-0">
-            <Target className="w-6 h-6 text-[#1c1405]" />
+        <div className="flex items-center gap-4">
+          <div className="w-13 h-13 rounded-2xl bg-[#071812] border border-[#f2d289]/55 flex items-center justify-center shrink-0">
+            <Target className="w-6 h-6 text-[#f4d787]" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white">{t.khatmaTitle}</h1>
+            <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
+              {t.khatmaTitle}
+            </h1>
             <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">{t.khatmaSubtitle}</p>
           </div>
         </div>
-        <span className="px-4 py-1.5 rounded-full gold-cta text-xs font-bold tabular-nums">
-          {completedCount} / 30 جزء ({percent}%)
-        </span>
+        <div className="px-4 py-2 rounded-2xl gold-cta text-center min-w-[110px]">
+          <p className="text-[10px] font-bold text-[#171003]/80">ڕێژەیا تەمامبوونێ</p>
+          <p className="text-base font-extrabold tabular-nums">
+            {completedCount} / 30 ({percent}%)
+          </p>
+        </div>
       </div>
 
       {/* Khatma Summary & Pace Planner */}
       <section className="emerald-card rounded-3xl p-5 sm:p-6 space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pb-2 border-b border-[#c8a951]/15">
           <div className="space-y-1">
             <p className="text-xs text-[#9eb2a5]">{t.juzCompleted}</p>
             <p className="text-3xl font-bold text-[#f3d77f] tabular-nums">
@@ -66,16 +72,16 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
             </p>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label htmlFor="khatma-days" className="block text-xs text-[#9eb2a5]">
               {t.targetDaysLabel}
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 id="khatma-days"
                 value={khatma.targetDays}
                 onChange={(e) => onChangeTargetDays(Number(e.target.value))}
-                className="px-3.5 py-2 rounded-full border border-[#c8a951]/35 bg-[#09160e] text-sm text-white tabular-nums"
+                className="min-h-[40px] px-4 py-1.5 rounded-xl border border-[#c8a951]/35 bg-[#071812] text-sm font-semibold text-white tabular-nums"
               >
                 <option value={15}>15 ڕۆژ</option>
                 <option value={30}>30 ڕۆژ</option>
@@ -86,7 +92,7 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
               <button
                 type="button"
                 onClick={onResetKhatma}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#153122] border border-[#c8a951]/30 text-xs text-[#c8d4cc] hover:text-white cursor-pointer"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#071812] border border-[#c8a951]/30 text-xs font-semibold text-[#c8d4cc] hover:text-white hover:border-[#efd077]/60 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t.resetKhatma}</span>
@@ -96,7 +102,7 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
 
           <div className="space-y-1">
             <p className="text-xs text-[#9eb2a5]">{t.dailyGoalLabel}</p>
-            <p className="text-xl font-bold text-white tabular-nums">
+            <p className="text-2xl font-bold text-white tabular-nums">
               {pagesPerDay} {t.pagesPerDay}
             </p>
             <p className="text-xs text-[#efd077] tabular-nums">
@@ -105,24 +111,24 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
           </div>
         </div>
 
-        <div className="h-3 w-full rounded-full bg-[#09160e] border border-[#c8a951]/20 overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-[#dca842] to-[#f3d77f] transition-[width] duration-300"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+        <progress
+          value={percent}
+          max={100}
+          aria-label={t.juzCompleted}
+          className="w-full h-3 rounded-full overflow-hidden appearance-none bg-[#061511] border border-[#c8a951]/25 [&::-webkit-progress-bar]:bg-[#061511] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fae6a2] [&::-webkit-progress-value]:to-[#c99230] [&::-moz-progress-bar]:bg-[#e4ba5a]"
+        />
 
-        {/* 30 Juz Toggle Grid with Direct Mushaf Jump */}
+        {/* 30 Juz Manuscript Plaques with Direct Mushaf Jump */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
           {JUZ_LIST.map((juz) => {
             const done = khatma.completedJuz.includes(juz.number);
             return (
               <div
                 key={juz.number}
-                className={`p-3 rounded-2xl border transition-colors flex flex-col justify-between gap-2 ${
+                className={`p-3 rounded-2xl border transition-colors flex flex-col justify-between gap-2.5 ${
                   done
-                    ? 'bg-[#1a3e29] border-[#efd077]/70 text-white'
-                    : 'bg-[#09160e]/85 border-[#c8a951]/20 text-[#d8dfd9]'
+                    ? 'bg-gradient-to-b from-[#173e2f] to-[#0b231a] border-[#efd077]/75 text-white'
+                    : 'bg-[#071812]/85 border-[#c8a951]/20 text-[#d8dfd9] hover:border-[#c8a951]/45'
                 }`}
               >
                 <button
@@ -134,11 +140,11 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
                     <p className="text-xs font-bold tabular-nums text-[#efd077]">
                       {t.juzLabel} {juz.number}
                     </p>
-                    <p className="text-[11px] opacity-85 truncate font-amiri">{juz.nameAr}</p>
+                    <p className="text-xs opacity-90 truncate font-amiri">{juz.nameAr}</p>
                   </div>
                   <span
                     className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
-                      done ? 'gold-cta' : 'border border-[#c8a951]/40'
+                      done ? 'gold-cta' : 'border border-[#c8a951]/40 bg-[#04110e]'
                     }`}
                   >
                     {done && <Check className="w-3.5 h-3.5 text-[#1c1405]" />}
@@ -148,10 +154,10 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onJumpToAyah(juz.startSurah, juz.startAyah)}
-                  className="w-full inline-flex items-center justify-between text-[10px] text-[#9eb2a5] hover:text-[#efd077] pt-1 border-t border-white/5 cursor-pointer"
+                  className="w-full inline-flex items-center justify-between text-[11px] font-semibold text-[#9eb2a5] hover:text-[#efd077] pt-1.5 border-t border-white/10 cursor-pointer"
                 >
                   <span>خواندن</span>
-                  <ArrowUpRight className="w-3 h-3" />
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             );
@@ -159,29 +165,29 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
         </div>
       </section>
 
-      {/* Bookmarks & Personal Notes */}
+      {/* Bookmarks & Personal Study Notes */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="font-amiri text-2xl font-bold text-white flex items-center gap-2">
             <Bookmark className="w-5 h-5 text-[#efd077]" />
             <span>{t.bookmarksTitle}</span>
           </h2>
-          <span className="px-3 py-1 rounded-full emerald-card text-xs text-[#efd077] tabular-nums">
-            {bookmarks.length}
+          <span className="text-xs font-bold text-[#efd077] tabular-nums">
+            {bookmarks.length} نیشان
           </span>
         </div>
 
         {bookmarks.length === 0 ? (
-          <div className="emerald-card p-8 rounded-2xl text-center text-sm text-[#9eb2a5]">
+          <div className="emerald-card p-8 rounded-3xl text-center text-sm text-[#9eb2a5]">
             {t.noBookmarks}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {bookmarks.map((bm) => {
               const surah = SURAHS.find((s) => s.number === bm.surahNumber);
               return (
-                <div key={bm.id} className="emerald-card rounded-2xl p-5 sm:p-6 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
+                <div key={bm.id} className="emerald-card rounded-3xl p-5 sm:p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-[#c8a951]/15">
                     <div className="text-xs text-[#9eb2a5] tabular-nums">
                       <span className="font-bold text-[#efd077]">
                         {surah?.nameAr} ({bm.surahNumber}:{bm.ayahNumberInSurah})
@@ -198,7 +204,7 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onJumpToAyah(bm.surahNumber, bm.ayahNumberInSurah)}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full gold-cta text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap"
                       >
                         <span>{t.openSurah}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -207,14 +213,14 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
                         type="button"
                         onClick={() => onRemoveBookmark(bm.globalAyahNumber)}
                         title={t.deleteBookmark}
-                        className="p-2 rounded-full bg-[#153122] text-rose-300 hover:bg-rose-950/60 cursor-pointer"
+                        className="w-9 h-9 rounded-xl bg-[#071812] border border-rose-500/30 text-rose-300 hover:bg-rose-950/60 flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
 
-                  <p dir="rtl" className="font-quran text-2xl text-white leading-loose">
+                  <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-white leading-loose">
                     {bm.textAr}{' '}
                     <span className="font-amiri text-[#efd077] text-xl">
                       ﴿{toArabicIndicNumber(bm.ayahNumberInSurah)}﴾
@@ -228,7 +234,7 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
                   )}
 
                   {bm.note && (
-                    <div className="p-3 rounded-xl border border-[#c8a951]/35 bg-[#09160e] text-xs sm:text-sm text-[#efd077]">
+                    <div className="p-3.5 rounded-2xl border border-[#c8a951]/35 bg-[#071812] text-xs sm:text-sm text-[#f4d787]">
                       {bm.note}
                     </div>
                   )}

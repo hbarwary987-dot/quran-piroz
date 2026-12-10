@@ -39,6 +39,7 @@ import {
   MuezzinOption,
   formatTime12h,
 } from '../data/muezzins';
+import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
 
 interface PrayerQiblaViewProps {
   lang: UILanguage;
@@ -754,14 +755,16 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         onError={() => setDuaPlaying(false)}
       />
 
-      {/* Header + Location Controls */}
-      <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Header Observatory Bar + Location Controls */}
+      <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold text-white">{t.prayerTitle}</h1>
+          <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
+            {t.prayerTitle}
+          </h1>
           <p className="text-xs sm:text-sm text-[#c8d4cc]">{t.prayerSubtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedCity.id}
             onChange={(e) => {
@@ -769,7 +772,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               if (found) setSelectedCity(found);
             }}
             aria-label={t.selectCity}
-            className="px-3.5 py-2 rounded-full border border-[#c8a951]/35 bg-[#09160e] text-xs sm:text-sm text-white"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-[#c8a951]/35 bg-[#071812] text-xs sm:text-sm font-semibold text-white"
           >
             {CITY_PRESETS.map((c) => (
               <option key={c.id} value={c.id}>
@@ -781,7 +784,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={handleUseGps}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full gold-cta text-xs sm:text-sm font-bold cursor-pointer"
+            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
           >
             <MapPin className="w-4 h-4" />
             <span>{t.detectLocation}</span>
@@ -790,10 +793,10 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={handleToggleAutoAdhan}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border cursor-pointer ${
+            className={`min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer whitespace-nowrap ${
               autoAdhanEnabled
-                ? 'gold-cta border-transparent'
-                : 'emerald-card border-[#c8a951]/35 text-[#c8d4cc]'
+                ? 'bg-[#123527] border-[#efd077]/65 text-[#f4d787]'
+                : 'bg-[#071812] border-[#c8a951]/25 text-[#c8d4cc]'
             }`}
           >
             {autoAdhanEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
@@ -807,7 +810,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={handleTestAdhanAndNotif}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#153122] border border-[#c8a951]/40 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+            className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
           >
             <Volume2 className="w-3.5 h-3.5" />
             <span>تاقیکرنا ئیشعار و بانگی</span>
@@ -815,15 +818,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         </div>
       </div>
 
-      {/* Main 2-Column Layout: Prayer Times + Qibla Compass */}
+      {/* Main 2-Column Observatory: Twilight Prayer Schedule + Brass Astrolabe Qibla */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left: Mosque Visual & Daily Prayer Schedule */}
+        {/* Left: Twilight Mosque Visual & Daily Prayer Schedule */}
         <div className="lg:col-span-7 emerald-card rounded-3xl overflow-hidden flex flex-col">
-          <div className="relative h-48 sm:h-56 bg-[#09160e]">
+          <div className="relative h-48 sm:h-56 bg-[#071812]">
             {!bannerError ? (
               <img
-                src="/src/assets/images/masjid_arch_banner_1796425006399.jpg"
-                alt="Historic mosque marble courtyard arches at twilight"
+                src={prayerHorizonImg}
+                alt="دیمەنێ مزگەفتێ د دەمێ بانگ و شەفەقێ دا"
                 referrerPolicy="no-referrer"
                 onError={() => setBannerError(true)}
                 className="w-full h-full object-cover"
@@ -831,15 +834,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-emerald-950 to-[#07140d]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07140d] via-black/45 to-transparent p-5 sm:p-6 flex flex-col justify-end text-white space-y-2.5">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#061511] via-[#061511]/55 to-transparent p-5 sm:p-6 flex flex-col justify-end text-white space-y-2.5">
               {prayerData && (
                 <>
                   <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                      <p className="text-xs text-[#efd077]">
+                      <p className="text-xs text-[#f4d787]">
                         {prayerData.hijriDate} · {prayerData.dateReadable}
                       </p>
-                      <p className="text-xl font-bold mt-1">
+                      <p className="font-amiri text-2xl sm:text-3xl font-bold mt-0.5 text-white">
                         {nextPrayerInfo ? `${t.nextPrayer}: ${nextPrayerInfo.label}` : prayerData.city}
                       </p>
                     </div>
@@ -854,12 +857,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   </div>
 
                   {nextPrayerInfo && (
-                    <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
-                      <div
-                        className="h-full bg-[#efd077] transition-all duration-500"
-                        style={{ width: `${nextPrayerInfo.progressPct}%` }}
-                      />
-                    </div>
+                    <progress
+                      value={nextPrayerInfo.progressPct}
+                      max={100}
+                      aria-label={t.timeRemaining}
+                      className="w-full h-1.5 rounded-full overflow-hidden appearance-none bg-white/15 [&::-webkit-progress-bar]:bg-white/15 [&::-webkit-progress-value]:bg-[#efd077] [&::-moz-progress-bar]:bg-[#efd077]"
+                    />
                   )}
                 </>
               )}
@@ -869,7 +872,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <div className="p-5 sm:p-6 flex-1 space-y-5">
             {loading ? (
               <div className="py-12 text-center">
-                <div className="w-6 h-6 border-2 border-[#efd077] border-t-transparent rounded-full animate-spin mx-auto" />
+                <div className="w-7 h-7 border-2 border-[#efd077] border-t-transparent rounded-full animate-spin mx-auto" />
               </div>
             ) : error ? (
               <div className="py-8 text-center space-y-3">
@@ -877,7 +880,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 <button
                   type="button"
                   onClick={() => loadByCity(selectedCity)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full gold-cta text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs font-bold cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>{t.retry}</span>
@@ -885,43 +888,56 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               </div>
             ) : (
               <>
-                <div className="divide-y divide-[#c8a951]/15">
+                <div className="space-y-2">
                   {prayerRows.map((row) => {
                     const isNext = nextPrayerInfo?.label === row.label;
                     const offsetVal = row.adjustable
                       ? offsets[row.key as PrayerOffsetKey] ?? 0
                       : 0;
+                    const skyCue =
+                      row.key === 'Fajr' || row.key === 'Isha'
+                        ? 'text-sky-300'
+                        : row.key === 'Sunrise' || row.key === 'Maghrib'
+                          ? 'text-amber-300'
+                          : 'text-[#efd077]';
                     return (
                       <div
                         key={row.key}
-                        className={`py-3 px-3 rounded-xl flex items-center justify-between gap-2 ${
-                          isNext ? 'bg-[#e4ba5a]/15 border border-[#e4ba5a]/50' : ''
+                        className={`py-3 px-3.5 rounded-2xl border flex items-center justify-between gap-2 transition-colors ${
+                          isNext
+                            ? 'bg-gradient-to-l from-[#e4ba5a]/22 to-[#102a21] border-[#e4ba5a]/65'
+                            : 'bg-[#071812]/65 border-[#c8a951]/15'
                         }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {row.key === 'Fajr' || row.key === 'Isha' ? (
+                            <Moon className={`w-4 h-4 shrink-0 ${skyCue}`} />
+                          ) : (
+                            <Sun className={`w-4 h-4 shrink-0 ${skyCue}`} />
+                          )}
                           <span
-                            className={`text-sm font-medium ${
+                            className={`text-sm font-semibold ${
                               isNext ? 'text-[#f3d77f] font-bold' : 'text-[#e8e4d8]'
                             }`}
                           >
                             {row.label}
                           </span>
                           {offsetVal !== 0 && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-[#e4ba5a]/20 border border-[#e4ba5a]/40 text-[10px] font-bold text-[#efd077] tabular-nums">
-                              {offsetVal > 0 ? `+${offsetVal}` : offsetVal} خ
+                            <span className="text-[11px] font-bold text-[#efd077] tabular-nums">
+                              ({offsetVal > 0 ? `+${offsetVal}` : offsetVal} خ)
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2.5 shrink-0">
                           {row.adjustable && (
-                            <div className="inline-flex items-center rounded-lg border border-[#c8a951]/30 bg-[#09160e] overflow-hidden">
+                            <div className="inline-flex items-center rounded-xl border border-[#c8a951]/30 bg-[#05120d] overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => updateOffset(row.key as PrayerOffsetKey, -1)}
                                 aria-label={`کێمکرنا ١ خۆلەک بۆ ${row.label}`}
                                 title="١ خۆلەک کێم بکە"
-                                className="w-7 h-7 flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
+                                className="w-8 h-8 flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
@@ -930,7 +946,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                 onClick={() => updateOffset(row.key as PrayerOffsetKey, 1)}
                                 aria-label={`زێدەکرنا ١ خۆلەک بۆ ${row.label}`}
                                 title="١ خۆلەک زێدە بکە"
-                                className="w-7 h-7 flex items-center justify-center text-[#efd077] hover:bg-white/10 border-s border-[#c8a951]/25 cursor-pointer transition-colors"
+                                className="w-8 h-8 flex items-center justify-center text-[#efd077] hover:bg-white/10 border-s border-[#c8a951]/25 cursor-pointer transition-colors"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -939,7 +955,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
                           <span
                             dir="ltr"
-                            className="font-mono-num text-base font-semibold text-white tabular-nums min-w-[76px] text-end"
+                            className={`font-mono-num text-base font-bold tabular-nums min-w-[78px] text-end ${
+                              isNext ? 'text-[#f4d787]' : 'text-white'
+                            }`}
                           >
                             {formatTime12h(row.time)}
                           </span>
@@ -954,7 +972,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                     <button
                       type="button"
                       onClick={resetAllOffsets}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#09160e] border border-[#c8a951]/35 text-[11px] font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>زڤڕاندنا دەمێن بنەڕەتی (٠ خۆلەک)</span>
@@ -963,12 +981,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 )}
 
                 {/* Duha, Midnight & Last Third of Night (12-Hour Format) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                   {duhaStartTime && (
-                    <div className="p-3 rounded-2xl bg-[#09160e] border border-[#c8a951]/25 flex items-center justify-between gap-2">
+                    <div className="p-3.5 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
                         <Sun className="w-4 h-4 text-amber-300 shrink-0" />
-                        <span>نڤێژا تێشتەگەھێ (الضحى)</span>
+                        <span>نڤێژا الضحى</span>
                       </div>
                       <span
                         dir="ltr"
@@ -981,9 +999,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
                   {nightMilestones && (
                     <>
-                      <div className="p-3 rounded-2xl bg-[#09160e] border border-[#c8a951]/25 flex items-center justify-between">
+                      <div className="p-3.5 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
-                          <Moon className="w-4 h-4 text-sky-300" />
+                          <Moon className="w-4 h-4 text-sky-300 shrink-0" />
                           <span>نیڤا شەڤێ</span>
                         </div>
                         <span
@@ -993,9 +1011,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           {formatTime12h(nightMilestones.midnight)}
                         </span>
                       </div>
-                      <div className="p-3 rounded-2xl bg-[#09160e] border border-[#c8a951]/25 flex items-center justify-between">
+                      <div className="p-3.5 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
-                          <Moon className="w-4 h-4 text-[#efd077]" />
+                          <Moon className="w-4 h-4 text-[#efd077] shrink-0" />
                           <span>ثلثێ دویماهیێ</span>
                         </div>
                         <span
@@ -1013,16 +1031,16 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           </div>
         </div>
 
-        {/* Right: Advanced Magnetic-Lock Qibla Compass */}
+        {/* Right: Brass Astrolabe Magnetic-Lock Qibla Compass */}
         <div
-          className={`lg:col-span-5 rounded-3xl p-6 flex flex-col justify-between items-center text-center space-y-4 transition-all duration-200 ${
+          className={`lg:col-span-5 rounded-3xl p-6 flex flex-col justify-between items-center text-center space-y-4 transition-colors duration-200 ${
             isAlignedToQibla
-              ? 'bg-gradient-to-b from-emerald-950/80 via-[#0d2a19] to-[#08170e] border-2 border-emerald-400 shadow-[0_0_36px_rgba(34,197,94,0.34)]'
+              ? 'bg-gradient-to-b from-[#0b3324] via-[#09241a] to-[#05140f] border-2 border-emerald-400 shadow-[0_0_36px_rgba(34,197,94,0.28)]'
               : 'emerald-card'
           }`}
         >
           <div className="space-y-1.5">
-            <h2 className="text-xl font-bold text-white flex items-center justify-center gap-2">
+            <h2 className="font-amiri text-2xl font-bold text-white flex items-center justify-center gap-2">
               <Compass
                 className={`w-5 h-5 transition-colors ${
                   isAlignedToQibla ? 'text-emerald-400' : 'text-[#efd077]'
@@ -1033,27 +1051,25 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             <p className="text-xs text-[#9eb2a5]">{prayerData?.city ?? selectedCity.nameEn}</p>
 
             {isLockedOnQibla ? (
-              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500 text-[#04210f] text-xs font-extrabold shadow-[0_0_22px_rgba(34,197,94,0.65)] mt-1">
+              <p className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-500 text-[#04210f] text-xs font-extrabold mt-1">
                 <Check className="w-4 h-4 stroke-[3]" />
                 <span>قوفل بوو ل سەر قیبلێ!</span>
-              </span>
+              </p>
             ) : isAlignedToQibla ? (
-              <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/90 text-[#04210f] text-xs font-extrabold shadow-[0_0_16px_rgba(34,197,94,0.45)] mt-1">
+              <p className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-500/90 text-[#04210f] text-xs font-extrabold mt-1">
                 <Check className="w-4 h-4 stroke-[3]" />
                 <span>ڕوو ب قیبلێ یە!</span>
-              </span>
+              </p>
             ) : turnDeltaDeg !== null ? (
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#09160e] border border-[#c8a951]/40 text-xs font-bold text-[#efd077] mt-1 tabular-nums">
-                <span>
-                  {turnDeltaDeg > 0
-                    ? `↻ ${Math.round(turnDeltaDeg)}° بەر ب ڕاستێ بزڤڕە`
-                    : `↺ ${Math.round(Math.abs(turnDeltaDeg))}° بەر ب چەپێ بزڤڕە`}
-                </span>
-              </span>
+              <p className="text-xs font-bold text-[#efd077] mt-1 tabular-nums">
+                {turnDeltaDeg > 0
+                  ? `↻ ${Math.round(turnDeltaDeg)}° بەر ب ڕاستێ بزڤڕە`
+                  : `↺ ${Math.round(Math.abs(turnDeltaDeg))}° بەر ب چەپێ بزڤڕە`}
+              </p>
             ) : null}
           </div>
 
-          <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+          <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center rounded-full bg-radial from-[#0c261c] via-[#061610] to-[#040f0b] border border-[#c8a951]/25 shadow-inner">
             {isLockedOnQibla && (
               <div className="absolute inset-2 rounded-full border-2 border-emerald-400/50 animate-ping pointer-events-none" />
             )}
@@ -1270,12 +1286,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={handleEnableCompass}
-            className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+            className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-bold transition-colors cursor-pointer ${
               isAlignedToQibla
                 ? 'bg-emerald-500 text-[#052010]'
                 : compassActive
                 ? 'gold-cta'
-                : 'bg-[#153122] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                : 'bg-[#071812] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
             }`}
           >
             <Navigation className="w-4 h-4" />
@@ -1288,7 +1304,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       <section className="emerald-card rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <h2 className="font-amiri text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
               <Volume2 className="w-5 h-5 text-[#efd077]" />
               <span>دەنگێ بانگی و لیستا بانگ هەڵدێران ({MUEZZIN_LIST.length})</span>
             </h2>
@@ -1300,8 +1316,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={toggleAdhanPreview}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer ${
-              adhanPlaying ? 'gold-cta' : 'bg-[#153122] border border-[#e4ba5a]/50 text-[#efd077]'
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
+              adhanPlaying ? 'gold-cta' : 'bg-[#071812] border border-[#e4ba5a]/50 text-[#efd077]'
             }`}
           >
             {adhanBuffering ? (
@@ -1337,15 +1353,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 key={m.id}
                 className={`rounded-2xl p-4 border transition-colors flex flex-col justify-between gap-3 ${
                   isSelected
-                    ? 'bg-[#1b412b] border-[#efd077]'
-                    : 'bg-[#09160e]/80 border-[#c8a951]/20 hover:border-[#c8a951]/55'
+                    ? 'bg-[#123527] border-[#efd077]'
+                    : 'bg-[#071812]/80 border-[#c8a951]/20 hover:border-[#c8a951]/55'
                 }`}
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-white leading-snug">{m.nameKu}</span>
                     {isSelected && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#efd077] shrink-0" />
+                      <Check className="w-4 h-4 text-[#efd077] shrink-0" />
                     )}
                   </div>
                   <p className="text-[11px] text-[#9eb2a5]">{m.locationKu}</p>
@@ -1362,10 +1378,10 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                         playMuezzin(m);
                       }
                     }}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
                       isThisPlaying
                         ? 'gold-cta'
-                        : 'bg-[#153122] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                        : 'bg-[#0c231a] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
                     }`}
                   >
                     {isThisPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -1376,7 +1392,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedMuezzinId(m.id)}
-                      className="px-3 py-1.5 rounded-full bg-[#07140d] border border-white/10 text-[11px] text-[#c8d4cc] hover:text-white cursor-pointer"
+                      className="px-3 py-2 rounded-xl bg-[#04110e] border border-[#c8a951]/20 text-[11px] font-semibold text-[#c8d4cc] hover:text-white cursor-pointer whitespace-nowrap"
                     >
                       هەلبژێرە
                     </button>
@@ -1388,7 +1404,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         </div>
 
         {/* Dua After Adhan */}
-        <div className="rounded-2xl bg-[#09160e] border border-[#c8a951]/25 p-4 sm:p-5 space-y-2.5">
+        <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-4 sm:p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs sm:text-sm font-bold text-[#efd077]">
               دوعایا پشتی بانگی (اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ)
@@ -1396,8 +1412,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             <button
               type="button"
               onClick={toggleDuaAfterAdhan}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-                duaPlaying ? 'gold-cta' : 'bg-[#153122] border border-[#c8a951]/35 text-[#efd077]'
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+                duaPlaying ? 'gold-cta' : 'bg-[#0c231a] border border-[#c8a951]/35 text-[#efd077]'
               }`}
             >
               {duaPlaying ? <Pause className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}

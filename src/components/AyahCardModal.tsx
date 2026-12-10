@@ -152,48 +152,48 @@ export const AyahCardModal: React.FC<AyahCardModalProps> = ({ ayah, lang, t, onC
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl bg-[#fbf9f5] dark:bg-[#171b18] border border-stone-200 dark:border-stone-800 p-5 sm:p-6 shadow-2xl space-y-4"
+        className="w-full max-w-2xl rounded-3xl emerald-card-featured border border-[#e4ba5a]/55 p-5 sm:p-6 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-amiri text-lg sm:text-xl font-bold text-[#f8f3e3]">
             {t.shareCard} · {surah.nameAr} ({ayah.surahNumber}:{ayah.numberInSurah})
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-[#071510] border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer shrink-0"
             aria-label={t.close}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-stone-200 dark:border-stone-800">
+        <div className="overflow-hidden rounded-2xl border border-[#c8a951]/35 bg-[#061511]">
           <canvas ref={canvasRef} className="w-full h-auto block" />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-stone-200/70 dark:bg-stone-800">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/30">
             {(['parchment', 'emerald', 'obsidian'] as const).map((styleId) => (
               <button
                 key={styleId}
                 type="button"
                 onClick={() => setCardStyle(styleId)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                className={`px-3 min-h-[36px] text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                   cardStyle === styleId
-                    ? 'bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-100 shadow-sm'
-                    : 'text-stone-600 dark:text-stone-400'
+                    ? 'gold-cta'
+                    : 'text-[#c8d4cc] hover:text-white'
                 }`}
               >
                 {styleId === 'parchment'
                   ? t.themeSepia
                   : styleId === 'emerald'
-                  ? 'Emerald'
+                  ? 'زمڕود'
                   : t.themeDark}
               </button>
             ))}
@@ -202,7 +202,7 @@ export const AyahCardModal: React.FC<AyahCardModalProps> = ({ ayah, lang, t, onC
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl gold-cta text-xs sm:text-sm font-bold transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{t.downloadCard}</span>

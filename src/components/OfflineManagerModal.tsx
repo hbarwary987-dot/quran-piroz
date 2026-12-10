@@ -232,7 +232,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="گرتن"
-            className="w-9 h-9 rounded-full bg-[#102619] border border-white/15 text-[#d7e0da] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl bg-[#0e2219] border border-[#c8a951]/25 text-[#d7e0da] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -241,7 +241,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {/* Section 1: Full 604-Page Mushaf + Badini Tafsir */}
-          <section className="rounded-2xl bg-[#09160e] border border-[#c8a951]/35 p-4 space-y-3">
+          <section className="rounded-2xl bg-[#071510] border border-[#c8a951]/35 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <BookOpen className="w-5 h-5 text-[#efd077] shrink-0" />
@@ -258,7 +258,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
               </div>
 
               {isFullMushafReady ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>ئامادەیە بێ ئینتەرنێت</span>
                 </span>
@@ -284,18 +284,16 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
 
             {/* Progress Bar */}
             <div className="space-y-1.5">
-              <div className="w-full h-2 rounded-full bg-[#132b1c] overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-[#c8a951] to-[#efd077] transition-all duration-300"
-                  style={{
-                    width: `${
-                      mushafDownloading
-                        ? mushafProgress
-                        : Math.min(100, Math.round((Math.min(pagesCount, wordsCount) / 604) * 100))
-                    }%`,
-                  }}
-                />
-              </div>
+              <progress
+                value={
+                  mushafDownloading
+                    ? mushafProgress
+                    : Math.min(100, Math.round((Math.min(pagesCount, wordsCount) / 604) * 100))
+                }
+                max={100}
+                aria-label="پێشڤەچوونا دابەزاندنا موسحەفێ"
+                className="w-full h-2 rounded-full overflow-hidden bg-[#132b1c] accent-[#efd077] [&::-webkit-progress-bar]:bg-[#132b1c] [&::-webkit-progress-value]:bg-[#efd077] [&::-moz-progress-bar]:bg-[#efd077]"
+              />
               {mushafDownloading && (
                 <div className="flex items-center justify-between text-[11px] text-[#efd077]">
                   <span>{mushafStatusText}</span>

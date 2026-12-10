@@ -57,15 +57,15 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   return (
     <div
       dir={lang === 'en' ? 'ltr' : 'rtl'}
-      className="fixed bottom-0 inset-x-0 z-[55] border-t border-[#c8a951]/30 bg-[#091810]/95 backdrop-blur-md shadow-2xl"
+      className="fixed bottom-0 inset-x-0 z-[55] border-t border-[#d7b264]/35 bg-[#061511]/95 backdrop-blur-md shadow-2xl"
     >
-      {/* Thin hairline progress bar */}
-      <div className="h-0.5 w-full bg-[#153122]">
-        <div
-          className="h-full bg-[#efd077] transition-[width] duration-150"
-          style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
-        />
-      </div>
+      {/* Semantic hairline progress bar */}
+      <progress
+        value={Math.min(100, Math.max(0, progressPercent))}
+        max={100}
+        aria-label="Audio playback progress"
+        className="block h-1 w-full overflow-hidden bg-[#0e261f] [&::-webkit-progress-bar]:bg-[#0e261f] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fae7a5] [&::-webkit-progress-value]:to-[#c89434] [&::-moz-progress-bar]:bg-[#e3b659]"
+      />
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
         {/* Track Info */}
