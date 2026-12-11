@@ -135,6 +135,7 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
           ) : (
             filteredReciters.map((r, idx) => {
               const active = r.id === reciterId;
+              const recitationType = r.styleAr.startsWith('تجويد') ? 'تجويد' : 'ترتيل';
               return (
                 <button
                   key={r.id}
@@ -167,13 +168,6 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
                       >
                         {r.nameAr}
                       </p>
-                      <p
-                        className={`text-[11px] truncate ${
-                          active ? 'text-[#1c1405]/85 font-semibold' : 'text-[#a9beb3]'
-                        }`}
-                      >
-                        {r.styleKu}
-                      </p>
                     </div>
                   </div>
 
@@ -187,10 +181,10 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
                     {active ? (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        <span>هەلبژارتی</span>
+                        <span>{recitationType}</span>
                       </>
                     ) : (
-                      <span>{r.styleAr}</span>
+                      <span>{recitationType}</span>
                     )}
                   </span>
                 </button>

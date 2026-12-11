@@ -20,7 +20,6 @@ import {
   Repeat,
   RotateCcw,
   Sparkles,
-  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -466,9 +465,19 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const [paper] = useState<MushafPaper>('parchment');
+  const [paper, setPaper] = useState<MushafPaper>(() => {
+    try {
+      const saved = localStorage.getItem('quran_mushaf_paper');
+      if (saved === 'parchment' || saved === 'white' || saved === 'night') {
+        return saved;
+      }
+      return 'parchment';
+    } catch {
+      return 'parchment';
+    }
+  });
   const [penMode, setPenMode] = useState<PenMode>('word');
-  const [continuousWordPen] = useState<boolean>(() => {
+  const [continuousWordPen, setContinuousWordPen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('quran_pen_continuous') === 'true';
     } catch {
@@ -476,6 +485,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     }
   });
   const [isWordPenPlaying, setIsWordPenPlaying] = useState<boolean>(false);
+  const [wordPenError, setWordPenError] = useState<string | null>(null);
   const [activeWord, setActiveWord] = useState<{
     word: WordToken;
     verseKey: string;
@@ -483,6 +493,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const [hoveredVerseKey, setHoveredVerseKey] = useState<string | null>(null);
 
   const wordAudioRef = useRef<HTMLAudioElement | null>(null);
+  const wordAudioUnlockedRef = useRef<boolean>(false);
   const wordPlaySeqRef = useRef<number>(0);
   const continuousWordPenRef = useRef<boolean>(continuousWordPen);
   const pendingAutoWordPageRef = useRef<number | null>(null);
@@ -512,7 +523,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const [pageJump, setPageJump] = useState(String(mushafPage));
 
   // Hifz (Memorization) Mode State
-  const hifzMode = false;
+  const [hifzMode, setHifzMode] = useState<boolean>(false);
   const [hifzHideStyle, setHifzHideStyle] = useState<'all' | 'first-word' | 'alternating'>('all');
   const [revealedTokenIds, setRevealedTokenIds] = useState<Set<number>>(() => new Set());
   const [revealedVerseKeys, setRevealedVerseKeys] = useState<Set<string>>(() => new Set());
@@ -647,6 +658,22 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       // ignore
     }
   }, [fontScale]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('quran_mushaf_paper', paper);
+    } catch {
+      // ignore
+    }
+  }, [paper]);
+
+  useEffect(() => {
+    if (!hifzMode) {
+      setRevealedTokenIds(new Set());
+      setRevealedVerseKeys(new Set());
+      setRevealedVerseWordKeys(new Set());
+    }
+  }, [hifzMode]);
 
   const stopWordPenAudio = () => {
     wordPlaySeqRef.current += 1;
@@ -820,17 +847,36 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     }
   }, [playingGlobalAyah, mode, pageData]);
 
-  // Stop word audio if user switches pen mode away from word-by-word
+  // Stop word audio and clear word highlight when switching away from word mode
   useEffect(() => {
     if (penMode !== 'word') {
+      pendingAutoWordPageRef.current = null;
       stopWordPenAudio();
+      setActiveWord(null);
+      setWordPenError(null);
     }
   }, [penMode]);
+
+  // Clear word highlight when Ayah audio player starts playing
+  useEffect(() => {
+    if (isAudioPlaying) {
+      setActiveWord(null);
+      setWordPenError(null);
+    }
+  }, [isAudioPlaying]);
+
+  // Close mobile Mushaf tafsir sheet when switching away from Mushaf mode
+  useEffect(() => {
+    if (mode !== 'mushaf') {
+      setMobileTafsirOpen(false);
+    }
+  }, [mode]);
 
   // Clear stale word pen highlight whenever page or selected Surah changes
   useEffect(() => {
     stopWordPenAudio();
     setActiveWord(null);
+    setWordPenError(null);
   }, [mushafPage, surahNumber]);
 
   useEffect(() => {
@@ -918,6 +964,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
   const playWordAt = (word: WordToken) => {
     onPauseAyahAudio();
+    setWordPenError(null);
     const matched = ayahByKey.get(word.verseKey);
     if (matched) {
       setSelectedMushafAyah(matched.ayah);
@@ -936,6 +983,15 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       wordAudioRef.current.preload = 'auto';
     }
     const audio = wordAudioRef.current;
+    // Synchronously prime audio element during user tap for iOS Safari / mobile WebKit
+    if (!wordAudioUnlockedRef.current) {
+      wordAudioUnlockedRef.current = true;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.src =
+        'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      audio.play().catch(() => null);
+    }
     const playSeq = ++wordPlaySeqRef.current;
     let triedFallback = false;
 
@@ -967,44 +1023,52 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       }
     };
 
+    const startAudioFromUrl = (url: string, onFail: () => void) => {
+      audio.onended = advanceToNextWord;
+      audio.onerror = onFail;
+      if (audio.src === url && audio.readyState >= 2) {
+        try {
+          audio.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      } else {
+        audio.src = url;
+      }
+      audio.play().catch((err) => {
+        if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
+          return;
+        }
+        onFail();
+      });
+    };
+
     const tryFallbackOrAdvance = () => {
       if (wordPlaySeqRef.current !== playSeq) return;
       if (!triedFallback && word.fallbackAudioUrl) {
         triedFallback = true;
         resolvePlayableAudioUrl(word.fallbackAudioUrl).then((fbUrl) => {
           if (wordPlaySeqRef.current !== playSeq) return;
-          audio.src = fbUrl;
-          audio.currentTime = 0;
-          audio.load();
-          audio.play().catch((err) => {
-            if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
-              return;
-            }
+          startAudioFromUrl(fbUrl, () => {
+            if (wordPlaySeqRef.current !== playSeq) return;
+            setWordPenError('دەنگێ پەیڤێ بەردەست نینە');
             advanceToNextWord();
           });
         });
       } else {
+        setWordPenError('دەنگێ پەیڤێ بەردەست نینە');
         advanceToNextWord();
       }
     };
 
     if (word.audioUrl) {
-      audio.onended = advanceToNextWord;
-      audio.onerror = tryFallbackOrAdvance;
       const rawUrl = word.audioUrl;
       resolvePlayableAudioUrl(rawUrl).then((playableUrl) => {
         if (wordPlaySeqRef.current !== playSeq) return;
-        audio.src = playableUrl;
-        audio.currentTime = 0;
-        audio.load();
-        audio.play().catch((err) => {
-          if (err && typeof err === 'object' && 'name' in err && err.name === 'AbortError') {
-            return;
-          }
-          tryFallbackOrAdvance();
-        });
+        startAudioFromUrl(playableUrl, tryFallbackOrAdvance);
       });
     } else {
+      setWordPenError('دەنگێ پەیڤێ بەردەست نینە');
       advanceToNextWord();
     }
   };
@@ -1056,15 +1120,20 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     openMobileDrawer = false
   ) => {
     stopWordPenAudio();
+    setActiveWord(null);
+    setWordPenError(null);
     setSelectedMushafAyah(ayah);
     if (penMode === 'ayah' && pageData) {
-      if (continuousWordPenRef.current) {
+      if (playingGlobalAyah === ayah.number) {
+        onTogglePlayPause();
+      } else if (continuousWordPenRef.current) {
         onPlayQueue(pageData.ayahs, idx, true);
       } else {
         onPlayQueue([ayah], 0, false);
       }
     }
     if (
+      mode === 'mushaf' &&
       (openMobileDrawer || penMode === 'off') &&
       typeof window !== 'undefined' &&
       window.innerWidth < 1024
@@ -1181,15 +1250,22 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       } else {
         // Clicking Ayah end rosette selects Ayah, plays with Ayah Pen, and opens mobile Tafsir sheet
         stopWordPenAudio();
+        setActiveWord(null);
         setSelectedMushafAyah(matched.ayah);
         if (pageData) {
-          if (continuousWordPenRef.current) {
+          if (playingGlobalAyah === matched.ayah.number) {
+            onTogglePlayPause();
+          } else if (continuousWordPenRef.current) {
             onPlayQueue(pageData.ayahs, matched.index, true);
           } else {
             onPlayQueue([matched.ayah], 0, false);
           }
         }
-        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        if (
+          mode === 'mushaf' &&
+          typeof window !== 'undefined' &&
+          window.innerWidth < 1024
+        ) {
           setMobileTafsirOpen(true);
         }
       }
@@ -1198,7 +1274,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     } else {
       // Normal mode: select Ayah for Badini Tafsir and slide up mobile sheet without auto-playing audio
       setSelectedMushafAyah(matched.ayah);
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      if (
+        mode === 'mushaf' &&
+        typeof window !== 'undefined' &&
+        window.innerWidth < 1024
+      ) {
         setMobileTafsirOpen(true);
       }
     }
@@ -1338,38 +1418,59 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       {/* Clean Two-Row Quran Toolbar */}
       <div className="emerald-card rounded-[18px] p-2.5 sm:p-3.5 space-y-2.5">
         {/* Row 1: Surah Selector + Reciter Selector + Reader Mode Switcher */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
-            <select
-              value={selectedMushafAyah?.surahNumber ?? activeMushafSurahNum}
-              onChange={(e) => {
-                const sNum = Number(e.target.value);
-                onSelectSurah(sNum, 1);
-              }}
-              aria-label={t.surahTab}
-              dir="rtl"
-              className="min-w-0 w-full sm:max-w-[240px] h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
-            >
-              {SURAHS.map((s) => (
-                <option key={s.number} value={s.number}>
-                  {toArabicIndicNumber(s.number)}. سورة {s.nameAr}
-                </option>
-              ))}
-            </select>
+        <div className="flex flex-wrap lg:flex-nowrap items-end justify-between gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:items-end gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
+            <div className="flex flex-col gap-1 min-w-0 w-full sm:max-w-[240px]">
+              <label
+                htmlFor="surah-select"
+                className="text-[11px] font-bold text-[#f2d289] px-1 truncate"
+              >
+                لیستا سورەتان
+              </label>
+              <select
+                id="surah-select"
+                value={selectedMushafAyah?.surahNumber ?? activeMushafSurahNum}
+                onChange={(e) => {
+                  const sNum = Number(e.target.value);
+                  onSelectSurah(sNum, 1);
+                }}
+                aria-label="لیستا سورەتان"
+                dir="rtl"
+                className="min-w-0 w-full h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
+              >
+                {SURAHS.map((s) => (
+                  <option key={s.number} value={s.number}>
+                    {toArabicIndicNumber(s.number)}. سورة {s.nameAr}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              value={reciterId}
-              onChange={(e) => onChangeReciter(e.target.value)}
-              aria-label="قورئان خوین"
-              dir="rtl"
-              className="min-w-0 w-full sm:max-w-[260px] h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
-            >
-              {RECITERS.map((r, idx) => (
-                <option key={r.id} value={r.id}>
-                  {toArabicIndicNumber(idx + 1)}. قورئان خوین: {r.nameAr}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-col gap-1 min-w-0 w-full sm:max-w-[270px]">
+              <label
+                htmlFor="reciter-select"
+                className="text-[11px] font-bold text-[#f2d289] px-1 truncate"
+              >
+                لیستا قورئان خوینان
+              </label>
+              <select
+                id="reciter-select"
+                value={reciterId}
+                onChange={(e) => onChangeReciter(e.target.value)}
+                aria-label="لیستا قورئان خوینان"
+                dir="rtl"
+                className="min-w-0 w-full h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
+              >
+                {RECITERS.map((r) => {
+                  const recitationType = r.styleAr.startsWith('تجويد') ? 'تجويد' : 'ترتيل';
+                  return (
+                    <option key={r.id} value={r.id}>
+                      {r.nameAr} ({recitationType})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
           </div>
 
           <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/30 h-10 w-full sm:w-auto shrink-0">
@@ -1400,36 +1501,101 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
         {/* Row 2: Reading Pen + Font Size (-A/+A) + Page Audio Play */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2.5 border-t border-[#d7b264]/18">
-          {/* Reading Pen Switcher (Word / Ayah / Off) */}
-          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 w-full sm:w-auto">
-            <span
-              className="inline-flex items-center gap-1 px-2.5 text-[11px] font-bold text-[#f2d289] shrink-0"
-              title="قەلەمێ خواندنێ"
-            >
-              <PenTool className="w-3.5 h-3.5" />
-              <span>قەلەم</span>
-            </span>
-            {(
-              [
-                { id: 'word', label: 'پەیڤ' },
-                { id: 'ayah', label: 'ئایەت' },
-                { id: 'off', label: 'ئاسایی' },
-              ] as const
-            ).map((pm) => (
+          {/* Reading Pen Switcher (Word / Ayah / Off) + Continuous Mode */}
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 flex-1 sm:flex-initial">
+              <span
+                className="inline-flex items-center gap-1 px-2.5 text-[11px] font-bold text-[#f2d289] shrink-0"
+                title="قەلەمێ خواندنێ"
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>قەلەم</span>
+              </span>
+              {(
+                [
+                  { id: 'word', label: 'پەیڤ' },
+                  { id: 'ayah', label: 'ئایەت' },
+                  { id: 'off', label: 'ئاسایی' },
+                ] as const
+              ).map((pm) => (
+                <button
+                  key={pm.id}
+                  type="button"
+                  onClick={() => setPenMode(pm.id)}
+                  className={`flex-1 sm:flex-initial h-full px-3 rounded-[8px] text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                    penMode === pm.id ? 'gold-cta font-bold' : 'text-[#cbd6cf] hover:text-white'
+                  }`}
+                >
+                  {pm.label}
+                </button>
+              ))}
+            </div>
+
+            {penMode !== 'off' && (
               <button
-                key={pm.id}
                 type="button"
-                onClick={() => setPenMode(pm.id)}
-                className={`flex-1 sm:flex-initial h-full px-3 rounded-[8px] text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                  penMode === pm.id ? 'gold-cta font-bold' : 'text-[#cbd6cf] hover:text-white'
+                aria-pressed={continuousWordPen}
+                onClick={() => setContinuousWordPen((v) => !v)}
+                title="خواندنا بەردەوام یا قەلەمی"
+                className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                  continuousWordPen
+                    ? 'gold-cta border-[#fae39c]'
+                    : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
                 }`}
               >
-                {pm.label}
+                <Repeat className="w-3.5 h-3.5 shrink-0" />
+                <span>بەردەوام</span>
               </button>
-            ))}
+            )}
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+            {/* Mushaf Paper Theme Switcher (کاغەزا مەلەکی / کەڤنا مەلەکی / کاغەزا شەڤێ) */}
+            <div
+              className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 shrink-0"
+              role="group"
+              aria-label="ڕەنگێ کاغەزا موسحەفێ"
+            >
+              {(
+                [
+                  { id: 'parchment', label: 'کاغەزا مەلەکی' },
+                  { id: 'white', label: 'کەڤنا مەلەکی' },
+                  { id: 'night', label: 'کاغەزا شەڤێ' },
+                ] as const
+              ).map((pOpt) => (
+                <button
+                  key={pOpt.id}
+                  type="button"
+                  onClick={() => setPaper(pOpt.id)}
+                  className={`h-full px-2.5 rounded-[8px] text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                    paper === pOpt.id ? 'gold-cta font-bold' : 'text-[#cbd6cf] hover:text-white'
+                  }`}
+                >
+                  {pOpt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Hifz (Memorization Hide/Reveal) Toggle */}
+            <button
+              type="button"
+              aria-pressed={hifzMode}
+              onClick={() => setHifzMode((v) => !v)}
+              title="ڤەشارتنا پەیڤان بۆ تاقیکرنا ژبەرکرنێ (حفظ)"
+              className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                hifzMode
+                  ? 'gold-cta border-[#fae39c]'
+                  : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+              }`}
+            >
+              {hifzMode ? (
+                <Eye className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>حفظ</span>
+            </button>
+
             {/* Direct Font Size Zoom (-A / +A) */}
             <div
               className="inline-flex items-center h-9 rounded-xl bg-[#071813] border border-[#d7b264]/35 overflow-hidden shrink-0"
@@ -1466,6 +1632,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 type="button"
                 onClick={() => {
                   stopWordPenAudio();
+                  setActiveWord(null);
                   const list = pageData.ayahs;
                   const isThisPlaying =
                     isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
@@ -1493,7 +1660,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
         </div>
 
           {/* Slim Contextual Strip (Only shown when Hifz bookmark or Word-Pen audio is active) */}
-          {(hifzBookmark || (penMode === 'word' && activeWord)) && (
+          {(hifzBookmark || (penMode === 'word' && (activeWord || wordPenError))) && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#d7b264]/15 text-[11px]">
               {hifzBookmark ? (
                 <div className="flex items-center gap-2 text-[#e4ece7] min-w-0">
@@ -1518,17 +1685,52 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 <span />
               )}
 
-              {penMode === 'word' && activeWord && (
-                <div className="flex items-center gap-2 px-2.5 py-0.5 rounded-lg bg-[#071813] border border-[#d7b264]/35">
-                  <Volume2 className="w-3 h-3 text-[#f2d289]" />
-                  <span className="font-quran text-base text-[#fae7a5]">
-                    {activeWord.word.textUthmani}
-                  </span>
-                  {activeWord.word.transliteration && (
-                    <span className="text-[#b7afa2]" dir="ltr">
-                      ({activeWord.word.transliteration})
+              {penMode === 'word' && (activeWord || wordPenError) && (
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#071813] border border-[#d7b264]/35">
+                  {activeWord && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleToggleWordPenPlay}
+                        title={isWordPenPlaying ? 'ڕاوەستاندن' : 'دوبارە خواندن'}
+                        aria-label={isWordPenPlaying ? 'ڕاوەستاندن' : 'دوبارە خواندن'}
+                        className="w-6 h-6 rounded-md gold-cta flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        {isWordPenPlaying ? (
+                          <Pause className="w-3 h-3" />
+                        ) : (
+                          <Play className="w-3 h-3" />
+                        )}
+                      </button>
+                      <span className="font-quran text-base text-[#fae7a5] px-1">
+                        {activeWord.word.textUthmani}
+                      </span>
+                      {activeWord.word.transliteration && (
+                        <span className="text-[#b7afa2]" dir="ltr">
+                          ({activeWord.word.transliteration})
+                        </span>
+                      )}
+                    </>
+                  )}
+                  {wordPenError && (
+                    <span className="text-rose-300 font-semibold px-1">
+                      {wordPenError}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pendingAutoWordPageRef.current = null;
+                      stopWordPenAudio();
+                      setActiveWord(null);
+                      setWordPenError(null);
+                    }}
+                    title="لابردن"
+                    aria-label="لابردن"
+                    className="w-5 h-5 rounded-md text-[#a6bbb0] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -35,6 +35,7 @@ import {
   fetchPrayerTimesByCity,
   getPrayerOffsets,
 } from '../services/prayerApi';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HomeDashboardProps {
   khatma: KhatmaState;
@@ -75,204 +76,197 @@ const MinaretIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }
   </svg>
 );
 
-const SharedEmblemDefs: React.FC = () => (
-  <svg
-    aria-hidden="true"
-    className="absolute w-0 h-0 overflow-hidden pointer-events-none"
-    width="0"
-    height="0"
-  >
+const SectionEmblem: React.FC<{ id: AppTab; ignited?: boolean }> = ({ id, ignited }) => {
+  const rawUid = useId();
+  const uid = rawUid.replace(/:/g, '');
+  const gGold = `g-${uid}-gold`;
+  const gGoldSoft = `g-${uid}-goldSoft`;
+  const gEmerald = `g-${uid}-emerald`;
+  const gEmeraldDeep = `g-${uid}-emeraldDeep`;
+  const gSapphire = `g-${uid}-sapphire`;
+  const gGlow = `g-${uid}-glow`;
+
+  const cls = `w-7 h-7 sm:w-8 sm:h-8 ${ignited ? 'royal-icon-ignited' : ''}`;
+
+  const renderDefs = () => (
     <defs>
-      <linearGradient id="mgGold" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id={gGold} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#fff7d6" />
         <stop offset="48%" stopColor="#ebc063" />
         <stop offset="100%" stopColor="#9c6c1d" />
       </linearGradient>
-      <linearGradient id="mgGoldSoft" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={gGoldSoft} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#fae7a5" />
         <stop offset="100%" stopColor="#b88428" />
       </linearGradient>
-      <linearGradient id="mgEmerald" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id={gEmerald} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#268766" />
         <stop offset="100%" stopColor="#0c3428" />
       </linearGradient>
-      <linearGradient id="mgEmeraldDeep" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={gEmeraldDeep} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#195946" />
         <stop offset="100%" stopColor="#071e18" />
       </linearGradient>
-      <linearGradient id="mgSapphire" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id={gSapphire} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#e0f2fe" />
         <stop offset="50%" stopColor="#7dd3fc" />
         <stop offset="100%" stopColor="#0284c7" />
       </linearGradient>
-      <radialGradient id="mgGlow" cx="50%" cy="50%" r="50%">
+      <radialGradient id={gGlow} cx="50%" cy="50%" r="50%">
         <stop offset="0%" stopColor="#fff4c7" stopOpacity="0.72" />
         <stop offset="100%" stopColor="#d7b264" stopOpacity="0" />
       </radialGradient>
     </defs>
-  </svg>
-);
-
-function getEmblemIdleClass(id: AppTab): string {
-  switch (id) {
-    case 'notifications':
-    case 'zakat':
-    case 'hadith':
-    case 'adhkar':
-      return 'royal-emblem-sway';
-    case 'prayer':
-    case 'duas':
-    case 'seerah':
-    case 'scholar':
-    case 'tracker':
-      return 'royal-emblem-pulse';
-    default:
-      return 'royal-emblem-float';
-  }
-}
-
-const SectionEmblem: React.FC<{ id: AppTab; ignited?: boolean }> = ({ id, ignited }) => {
-  const animCls = ignited ? 'royal-icon-ignited' : getEmblemIdleClass(id);
-  const cls = `w-7 h-7 sm:w-8 sm:h-8 drop-shadow-[0_3px_10px_rgba(0,0,0,0.65)] transition-transform duration-200 ${animCls}`;
+  );
 
   switch (id) {
     case 'prayer':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="15" cy="14" r="11" fill="url(#mgGlow)" />
-          <path d="M7 31V18.5C7 14.2 10.6 11.4 15 10.4C19.4 11.4 23 14.2 23 18.5V31H7Z" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.4" />
-          <path d="M16.2 4.8A2.2 2.2 0 1 0 18 7.9A1.8 1.8 0 1 1 16.2 4.8Z" fill="url(#mgGold)" />
-          <circle cx="24.5" cy="24.5" r="7.5" fill="url(#mgEmeraldDeep)" stroke="url(#mgGold)" strokeWidth="1.6" />
+          {renderDefs()}
+          <circle cx="15" cy="14" r="11" fill={`url(#${gGlow})`} />
+          <path d="M7 31V18.5C7 14.2 10.6 11.4 15 10.4C19.4 11.4 23 14.2 23 18.5V31H7Z" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
+          <path d="M16.2 4.8A2.2 2.2 0 1 0 18 7.9A1.8 1.8 0 1 1 16.2 4.8Z" fill={`url(#${gGold})`} />
+          <circle cx="24.5" cy="24.5" r="7.5" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.6" />
           <circle cx="24.5" cy="24.5" r="5.3" stroke="#fff3c4" strokeOpacity="0.34" strokeWidth="0.8" />
-          <path d="M24.5 20.5V24.7L27.4 26.2" stroke="url(#mgGold)" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M24.5 20.5V24.7L27.4 26.2" stroke={`url(#${gGold})`} strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       );
     case 'khatma':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
+          {renderDefs()}
           <path
             d="M18 11.2C15.2 9.1 11 8.6 6.5 9.3V24.6C11 23.9 15.2 24.6 18 26.8C20.8 24.6 25 23.9 29.5 24.6V9.3C25 8.6 20.8 9.1 18 11.2Z"
-            fill="url(#mgEmerald)"
-            stroke="url(#mgGold)"
+            fill={`url(#${gEmerald})`}
+            stroke={`url(#${gGold})`}
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
-          <path d="M18 11.2V26.8" stroke="url(#mgGold)" strokeWidth="1.3" />
+          <path d="M18 11.2V26.8" stroke={`url(#${gGold})`} strokeWidth="1.3" />
           <path d="M9.5 13.5H14.5M9.5 17H14.5M21.5 13.5H26.5M21.5 17H26.5" stroke="#faecc1" strokeOpacity="0.72" strokeWidth="1.2" strokeLinecap="round" />
-          <circle cx="26.5" cy="24.5" r="5.8" fill="url(#mgGold)" stroke="#fff7da" strokeWidth="1.1" />
+          <circle cx="26.5" cy="24.5" r="5.8" fill={`url(#${gGold})`} stroke="#fff7da" strokeWidth="1.1" />
           <path d="M24 24.6L25.7 26.3L29.1 22.7" stroke="#0c261f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case 'kids':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="18" cy="14" r="10.5" fill="url(#mgGlow)" />
+          {renderDefs()}
+          <circle cx="18" cy="14" r="10.5" fill={`url(#${gGlow})`} />
           <path d="M8.5 7.5L9.1 9L10.6 9.2L9.4 10.2L9.7 11.7L8.5 10.9L7.3 11.7L7.6 10.2L6.4 9.2L7.9 9L8.5 7.5Z" fill="#fff3c4" />
-          <path d="M28 6.8A3.2 3.2 0 1 0 30.8 11.3A2.5 2.5 0 1 1 28 6.8Z" fill="url(#mgGold)" />
+          <path d="M28 6.8A3.2 3.2 0 1 0 30.8 11.3A2.5 2.5 0 1 1 28 6.8Z" fill={`url(#${gGold})`} />
           <circle cx="18" cy="14" r="5" fill="#edd0aa" />
-          <path d="M13 13C13 9.8 15.2 8 18 8C20.8 8 23 9.8 23 13H13Z" fill="#faf7ee" stroke="url(#mgGold)" strokeWidth="1.1" />
+          <path d="M13 13C13 9.8 15.2 8 18 8C20.8 8 23 9.8 23 13H13Z" fill="#faf7ee" stroke={`url(#${gGold})`} strokeWidth="1.1" />
           <path
             d="M18 22.5C15.6 21 12.2 20.5 8.5 21.1V30.5C12.2 30 15.6 30.5 18 32C20.4 30.5 23.8 30 27.5 30.5V21.1C23.8 20.5 20.4 21 18 22.5Z"
-            fill="url(#mgEmerald)"
-            stroke="url(#mgGold)"
+            fill={`url(#${gEmerald})`}
+            stroke={`url(#${gGold})`}
             strokeWidth="1.4"
             strokeLinejoin="round"
           />
-          <path d="M18 22.5V32" stroke="url(#mgGold)" strokeWidth="1.2" />
+          <path d="M18 22.5V32" stroke={`url(#${gGold})`} strokeWidth="1.2" />
         </svg>
       );
     case 'wudu_prayer':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <path d="M8 9H17C18.8 9 20 10.2 20 12V13.8H16.8V12.2H8V9Z" fill="url(#mgGold)" />
-          <path d="M18.4 15C18.4 15 16.2 18 16.2 19.6A2.2 2.2 0 0 0 20.6 19.6C20.6 18 18.4 15 18.4 15Z" fill="url(#mgSapphire)" />
-          <rect x="8.5" y="23.5" width="19" height="8.5" rx="1.6" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.4" />
-          <path d="M13.5 32V27.6C13.5 26 15.5 25 18 25C20.5 25 22.5 26 22.5 27.6V32" stroke="url(#mgGold)" strokeWidth="1.3" />
+          {renderDefs()}
+          <path d="M8 9H17C18.8 9 20 10.2 20 12V13.8H16.8V12.2H8V9Z" fill={`url(#${gGold})`} />
+          <path d="M18.4 15C18.4 15 16.2 18 16.2 19.6A2.2 2.2 0 0 0 20.6 19.6C20.6 18 18.4 15 18.4 15Z" fill={`url(#${gSapphire})`} />
+          <rect x="8.5" y="23.5" width="19" height="8.5" rx="1.6" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
+          <path d="M13.5 32V27.6C13.5 26 15.5 25 18 25C20.5 25 22.5 26 22.5 27.6V32" stroke={`url(#${gGold})`} strokeWidth="1.3" />
         </svg>
       );
     case 'tracker':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <rect x="7" y="7" width="22" height="23" rx="3.2" fill="url(#mgEmeraldDeep)" stroke="url(#mgGold)" strokeWidth="1.5" />
-          <rect x="13" y="4.8" width="10" height="3.8" rx="1.2" fill="url(#mgGold)" />
+          {renderDefs()}
+          <rect x="7" y="7" width="22" height="23" rx="3.2" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.5" />
+          <rect x="13" y="4.8" width="10" height="3.8" rx="1.2" fill={`url(#${gGold})`} />
           <path d="M11.5 14.5L13.3 16.3L16.7 12.8" stroke="#6ee7b7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M19 15H24.5" stroke="url(#mgGold)" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M19 15H24.5" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
           <path d="M11.5 20.5L13.3 22.3L16.7 18.8" stroke="#6ee7b7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M19 21H24.5" stroke="url(#mgGold)" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M19 21H24.5" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
           <path d="M11.5 26H24.5" stroke="#b7afa2" strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
     case 'notifications':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="18" cy="17" r="11" fill="url(#mgGlow)" />
+          {renderDefs()}
+          <circle cx="18" cy="17" r="11" fill={`url(#${gGlow})`} />
           <path d="M8.5 13C7 15 7 18 8.5 20M27.5 13C29 15 29 18 27.5 20" stroke="#fae7a5" strokeWidth="1.5" strokeLinecap="round" />
           <path
             d="M18 7.5C13.5 7.5 10.8 10.6 10.8 15.2V21L8.5 24.5H27.5L25.2 21V15.2C25.2 10.6 22.5 7.5 18 7.5Z"
-            fill="url(#mgGold)"
+            fill={`url(#${gGold})`}
             stroke="#fff4c7"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
-          <path d="M15.3 25A2.8 2.8 0 0 0 20.7 25" fill="url(#mgGold)" />
+          <path d="M15.3 25A2.8 2.8 0 0 0 20.7 25" fill={`url(#${gGold})`} />
         </svg>
       );
     case 'fiqh_qa':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
+          {renderDefs()}
           <path
             d="M18 15C15.2 13.2 11 12.6 7 13.4V27.5C11 26.8 15.2 27.5 18 29.4C20.8 27.5 25 26.8 29 27.5V13.4C25 12.6 20.8 13.2 18 15Z"
-            fill="url(#mgEmerald)"
-            stroke="url(#mgGold)"
+            fill={`url(#${gEmerald})`}
+            stroke={`url(#${gGold})`}
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
-          <path d="M18 15V29.4" stroke="url(#mgGold)" strokeWidth="1.2" />
-          <path d="M15.5 9.2C15.5 7.5 16.8 6.4 18.2 6.4C19.8 6.4 20.8 7.4 20.8 8.8C20.8 10 19.6 10.6 18.5 11.3C18.1 11.6 18 12 18 12.6" stroke="url(#mgGold)" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M18 15V29.4" stroke={`url(#${gGold})`} strokeWidth="1.2" />
+          <path d="M15.5 9.2C15.5 7.5 16.8 6.4 18.2 6.4C19.8 6.4 20.8 7.4 20.8 8.8C20.8 10 19.6 10.6 18.5 11.3C18.1 11.6 18 12 18 12.6" stroke={`url(#${gGold})`} strokeWidth="1.9" strokeLinecap="round" />
           <circle cx="18" cy="14.5" r="1.2" fill="#fff3c4" />
         </svg>
       );
     case 'quiz':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="18" cy="16" r="11" fill="url(#mgGlow)" />
-          <path d="M11 10.5H8C7.2 10.5 6.5 11.2 6.5 12V14.2C6.5 16.4 8.3 18 11 18.2" stroke="url(#mgGold)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M25 10.5H28C28.8 10.5 29.5 11.2 29.5 12V14.2C29.5 16.4 27.7 18 25 18.2" stroke="url(#mgGold)" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M11 8H25V16.2C25 20.4 22 23.5 18 23.5C14 23.5 11 20.4 11 16.2V8Z" fill="url(#mgGold)" stroke="#fff4c7" strokeWidth="1.2" />
-          <path d="M18 23.5V28M13 29.8H23" stroke="url(#mgGold)" strokeWidth="1.9" strokeLinecap="round" />
+          {renderDefs()}
+          <circle cx="18" cy="16" r="11" fill={`url(#${gGlow})`} />
+          <path d="M11 10.5H8C7.2 10.5 6.5 11.2 6.5 12V14.2C6.5 16.4 8.3 18 11 18.2" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M25 10.5H28C28.8 10.5 29.5 11.2 29.5 12V14.2C29.5 16.4 27.7 18 25 18.2" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M11 8H25V16.2C25 20.4 22 23.5 18 23.5C14 23.5 11 20.4 11 16.2V8Z" fill={`url(#${gGold})`} stroke="#fff4c7" strokeWidth="1.2" />
+          <path d="M18 23.5V28M13 29.8H23" stroke={`url(#${gGold})`} strokeWidth="1.9" strokeLinecap="round" />
           <path d="M18 11.5L19 13.8L21.5 14L19.6 15.6L20.1 18L18 16.7L15.9 18L16.4 15.6L14.5 14L17 13.8L18 11.5Z" fill="#0d261f" />
         </svg>
       );
     case 'zakat':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <rect x="7" y="7" width="16" height="22" rx="2.5" fill="url(#mgEmeraldDeep)" stroke="url(#mgGold)" strokeWidth="1.4" />
-          <rect x="10" y="10" width="10" height="4.5" rx="1" fill="url(#mgGold)" />
+          {renderDefs()}
+          <rect x="7" y="7" width="16" height="22" rx="2.5" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
+          <rect x="10" y="10" width="10" height="4.5" rx="1" fill={`url(#${gGold})`} />
           <circle cx="11.5" cy="18.5" r="1.1" fill="#fae7a5" />
           <circle cx="15" cy="18.5" r="1.1" fill="#fae7a5" />
           <circle cx="18.5" cy="18.5" r="1.1" fill="#fae7a5" />
           <circle cx="11.5" cy="22.5" r="1.1" fill="#fae7a5" />
           <circle cx="15" cy="22.5" r="1.1" fill="#fae7a5" />
           <circle cx="18.5" cy="22.5" r="1.1" fill="#fae7a5" />
-          <ellipse cx="25.5" cy="26.5" rx="4.6" ry="2.1" fill="url(#mgGold)" stroke="#fff3c4" strokeWidth="0.9" />
-          <ellipse cx="25.5" cy="23.2" rx="4.6" ry="2.1" fill="url(#mgGoldSoft)" stroke="#7a5614" strokeWidth="0.9" />
+          <ellipse cx="25.5" cy="26.5" rx="4.6" ry="2.1" fill={`url(#${gGold})`} stroke="#fff3c4" strokeWidth="0.9" />
+          <ellipse cx="25.5" cy="23.2" rx="4.6" ry="2.1" fill={`url(#${gGoldSoft})`} stroke="#7a5614" strokeWidth="0.9" />
         </svg>
       );
     case 'duas':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="18" cy="12" r="10" fill="url(#mgGlow)" />
+          {renderDefs()}
+          <circle cx="18" cy="12" r="10" fill={`url(#${gGlow})`} />
           <path d="M18 7.5V12.5M14.5 9.5L16.5 12M21.5 9.5L19.5 12" stroke="#fff3c4" strokeWidth="1.5" strokeLinecap="round" />
           <path
             d="M7.5 20.5C7.5 18 10.5 17.6 13.2 20L17.5 24.4V30.5C12 30.2 7.5 28 7.5 24.8V20.5Z"
-            fill="url(#mgGold)"
+            fill={`url(#${gGold})`}
             stroke="#fff4c7"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
           <path
             d="M28.5 20.5C28.5 18 25.5 17.6 22.8 20L18.5 24.4V30.5C24 30.2 28.5 28 28.5 24.8V20.5Z"
-            fill="url(#mgGold)"
+            fill={`url(#${gGold})`}
             stroke="#fff4c7"
             strokeWidth="1.2"
             strokeLinejoin="round"
@@ -282,24 +276,26 @@ const SectionEmblem: React.FC<{ id: AppTab; ignited?: boolean }> = ({ id, ignite
     case 'adhkar':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="18" cy="7" r="2.2" fill="url(#mgGold)" />
-          <circle cx="24" cy="9.2" r="1.9" fill="url(#mgGoldSoft)" />
-          <circle cx="27" cy="14.5" r="1.9" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.1" />
-          <circle cx="25.5" cy="20.5" r="1.9" fill="url(#mgGoldSoft)" />
-          <circle cx="21" cy="24.5" r="1.9" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.1" />
-          <circle cx="15" cy="24.5" r="1.9" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.1" />
-          <circle cx="10.5" cy="20.5" r="1.9" fill="url(#mgGoldSoft)" />
-          <circle cx="9" cy="14.5" r="1.9" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.1" />
-          <circle cx="12" cy="9.2" r="1.9" fill="url(#mgGoldSoft)" />
-          <path d="M18 26.2V31.8M16 30.5L18 32L20 30.5" stroke="url(#mgGold)" strokeWidth="1.6" strokeLinecap="round" />
+          {renderDefs()}
+          <circle cx="18" cy="7" r="2.2" fill={`url(#${gGold})`} />
+          <circle cx="24" cy="9.2" r="1.9" fill={`url(#${gGoldSoft})`} />
+          <circle cx="27" cy="14.5" r="1.9" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.1" />
+          <circle cx="25.5" cy="20.5" r="1.9" fill={`url(#${gGoldSoft})`} />
+          <circle cx="21" cy="24.5" r="1.9" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.1" />
+          <circle cx="15" cy="24.5" r="1.9" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.1" />
+          <circle cx="10.5" cy="20.5" r="1.9" fill={`url(#${gGoldSoft})`} />
+          <circle cx="9" cy="14.5" r="1.9" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.1" />
+          <circle cx="12" cy="9.2" r="1.9" fill={`url(#${gGoldSoft})`} />
+          <path d="M18 26.2V31.8M16 30.5L18 32L20 30.5" stroke={`url(#${gGold})`} strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
     case 'seerah':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="18" cy="18" r="12" fill="url(#mgGlow)" />
-          <rect x="9.5" y="9.5" width="17" height="17" rx="1.6" fill="url(#mgEmeraldDeep)" stroke="url(#mgGold)" strokeWidth="1.4" />
-          <rect x="9.5" y="9.5" width="17" height="17" rx="1.6" transform="rotate(45 18 18)" fill="url(#mgEmerald)" fillOpacity="0.9" stroke="url(#mgGold)" strokeWidth="1.4" />
+          {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
+          <rect x="9.5" y="9.5" width="17" height="17" rx="1.6" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
+          <rect x="9.5" y="9.5" width="17" height="17" rx="1.6" transform="rotate(45 18 18)" fill={`url(#${gEmerald})`} fillOpacity="0.9" stroke={`url(#${gGold})`} strokeWidth="1.4" />
           <circle cx="18" cy="18" r="7" fill="#071914" stroke="#fff3c4" strokeWidth="1.2" />
           <text
             x="18"
@@ -317,14 +313,15 @@ const SectionEmblem: React.FC<{ id: AppTab; ignited?: boolean }> = ({ id, ignite
     case 'tajweed':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
+          {renderDefs()}
           <path
             d="M18 10.5C15 8.5 11 8 7 8.8V25.5C11 24.8 15 25.5 18 27.5C21 25.5 25 24.8 29 25.5V8.8C25 8 21 8.5 18 10.5Z"
-            fill="url(#mgEmeraldDeep)"
-            stroke="url(#mgGold)"
+            fill={`url(#${gEmeraldDeep})`}
+            stroke={`url(#${gGold})`}
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
-          <path d="M18 10.5V27.5" stroke="url(#mgGold)" strokeWidth="1.3" />
+          <path d="M18 10.5V27.5" stroke={`url(#${gGold})`} strokeWidth="1.3" />
           <path d="M10 13.5H15" stroke="#fb7185" strokeWidth="2" strokeLinecap="round" />
           <path d="M10 17.5H15" stroke="#34d399" strokeWidth="2" strokeLinecap="round" />
           <path d="M21 13.5H26" stroke="#60a5fa" strokeWidth="2" strokeLinecap="round" />
@@ -334,48 +331,52 @@ const SectionEmblem: React.FC<{ id: AppTab; ignited?: boolean }> = ({ id, ignite
     case 'calendar':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <rect x="7.5" y="9" width="21" height="20" rx="3" fill="url(#mgEmeraldDeep)" stroke="url(#mgGold)" strokeWidth="1.4" />
-          <path d="M7.5 15H28.5" stroke="url(#mgGold)" strokeWidth="1.3" />
+          {renderDefs()}
+          <rect x="7.5" y="9" width="21" height="20" rx="3" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
+          <path d="M7.5 15H28.5" stroke={`url(#${gGold})`} strokeWidth="1.3" />
           <path d="M13 6.5V11M23 6.5V11" stroke="#fff3c4" strokeWidth="1.7" strokeLinecap="round" />
-          <path d="M20.2 18.8A3.8 3.8 0 1 0 23 24.5A3 3 0 1 1 20.2 18.8Z" fill="url(#mgGold)" />
+          <path d="M20.2 18.8A3.8 3.8 0 1 0 23 24.5A3 3 0 1 1 20.2 18.8Z" fill={`url(#${gGold})`} />
         </svg>
       );
     case 'search':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
+          {renderDefs()}
           <path
             d="M18 12C15.2 10.3 11 9.8 7 10.6V26C11 25.4 15.2 26 18 27.8C20.8 26 25 25.4 29 26V10.6C25 9.8 20.8 10.3 18 12Z"
-            fill="url(#mgEmerald)"
-            stroke="url(#mgGold)"
+            fill={`url(#${gEmerald})`}
+            stroke={`url(#${gGold})`}
             strokeWidth="1.4"
             strokeLinejoin="round"
           />
-          <circle cx="21.5" cy="19" r="5.5" fill="#081a15" fillOpacity="0.92" stroke="url(#mgGold)" strokeWidth="1.8" />
-          <path d="M25.6 23.1L30 27.5" stroke="url(#mgGold)" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="21.5" cy="19" r="5.5" fill="#081a15" fillOpacity="0.92" stroke={`url(#${gGold})`} strokeWidth="1.8" />
+          <path d="M25.6 23.1L30 27.5" stroke={`url(#${gGold})`} strokeWidth="2.2" strokeLinecap="round" />
         </svg>
       );
     case 'scholar':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
-          <circle cx="16.5" cy="18" r="10.5" fill="url(#mgEmerald)" stroke="url(#mgGold)" strokeWidth="1.4" />
+          {renderDefs()}
+          <circle cx="16.5" cy="18" r="10.5" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
           <circle cx="16.5" cy="14.5" r="3.6" fill="#edd0aa" />
-          <path d="M10.5 25C10.5 21.8 13.2 19.8 16.5 19.8C19.8 19.8 22.5 21.8 22.5 25" fill="#091d18" stroke="url(#mgGold)" strokeWidth="1.1" />
-          <rect x="25.5" y="13" width="4.2" height="7.2" rx="2.1" fill="url(#mgGold)" />
-          <path d="M24 18C24 20 25.5 21.5 27.6 21.5C29.7 21.5 31.2 20 31.2 18M27.6 21.5V25" stroke="url(#mgGold)" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M10.5 25C10.5 21.8 13.2 19.8 16.5 19.8C19.8 19.8 22.5 21.8 22.5 25" fill="#091d18" stroke={`url(#${gGold})`} strokeWidth="1.1" />
+          <rect x="25.5" y="13" width="4.2" height="7.2" rx="2.1" fill={`url(#${gGold})`} />
+          <path d="M24 18C24 20 25.5 21.5 27.6 21.5C29.7 21.5 31.2 20 31.2 18M27.6 21.5V25" stroke={`url(#${gGold})`} strokeWidth="1.3" strokeLinecap="round" />
         </svg>
       );
     case 'hadith':
     default:
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
+          {renderDefs()}
           <path
             d="M9.5 8.5H24.5C26 8.5 27 9.6 27 11V26.5C27 28 26 29 24.5 29H9.5C8 29 7 28 7 26.5V11C7 9.6 8 8.5 9.5 8.5Z"
-            fill="url(#mgEmeraldDeep)"
-            stroke="url(#mgGold)"
+            fill={`url(#${gEmeraldDeep})`}
+            stroke={`url(#${gGold})`}
             strokeWidth="1.4"
           />
           <path d="M11 14H23M11 18.5H23M11 23H19" stroke="#fae7a5" strokeWidth="1.4" strokeLinecap="round" />
-          <path d="M22 24.5L29.5 16L31.2 17.8L23.8 26.2L21 27L22 24.5Z" fill="url(#mgGold)" />
+          <path d="M22 24.5L29.5 16L31.2 17.8L23.8 26.2L21 27L22 24.5Z" fill={`url(#${gGold})`} />
         </svg>
       );
   }
@@ -659,7 +660,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   return (
     <div className="relative pb-28">
-      <SharedEmblemDefs />
 
       {/* Living Imperial Architectural Mihrab Hero */}
       <section className="relative w-full z-30">
@@ -710,16 +710,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 />
                 <svg
                   viewBox="0 0 64 132"
-                  className={`${lantern.swingCls} relative w-14 sm:w-20 h-28 sm:h-36 drop-shadow-[0_0_16px_rgba(255,222,128,0.65)]`}
+                  className={`${lantern.swingCls} relative w-14 sm:w-20 h-28 sm:h-36`}
                   fill="none"
                 >
+                  <defs>
+                    <linearGradient id={`lanternGold-${idx}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fff7d6" />
+                      <stop offset="48%" stopColor="#ebc063" />
+                      <stop offset="100%" stopColor="#9c6c1d" />
+                    </linearGradient>
+                  </defs>
                   {/* Mounting Chain & Wall Bracket */}
                   <line x1="32" y1="0" x2="32" y2="28" stroke="#e3b659" strokeWidth="1.8" strokeDasharray="3 2" />
                   <circle cx="32" cy="30" r="3" stroke="#fff3c4" strokeWidth="1.4" fill="#09211b" />
                   {/* Dome Cap */}
                   <path
                     d="M21 44C21 37 26 33 32 33C38 33 43 37 43 44H21Z"
-                    fill="url(#mgGold)"
+                    fill={`url(#lanternGold-${idx})`}
                     stroke="#fff4c7"
                     strokeWidth="1.1"
                   />
@@ -728,7 +735,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     d="M19 44H45L49 52L43 88H21L15 52L19 44Z"
                     fill="#1a1408"
                     fillOpacity="0.88"
-                    stroke="url(#mgGold)"
+                    stroke={`url(#lanternGold-${idx})`}
                     strokeWidth="1.6"
                     strokeLinejoin="round"
                   />
@@ -757,7 +764,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   {/* Filigree Vertical Ribs */}
                   <path d="M27 44V88M37 44V88" stroke="#e3b659" strokeWidth="1" strokeOpacity="0.7" />
                   {/* Lower Finial */}
-                  <path d="M25 88H39L35 96H29L25 88Z" fill="url(#mgGold)" />
+                  <path d="M25 88H39L35 96H29L25 88Z" fill={`url(#lanternGold-${idx})`} />
                   <path d="M32 96V105" stroke="#fae7a5" strokeWidth="1.5" strokeLinecap="round" />
                   <circle cx="32" cy="107" r="2.2" fill="#fff3c4" />
                 </svg>
@@ -871,16 +878,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           />
 
           {/* 4 Illuminated Ivory-Gold Arabesque Corner Flourishes */}
-          <svg aria-hidden="true" className="absolute top-2.5 start-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none royal-emblem-pulse" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <svg aria-hidden="true" className="absolute top-2.5 start-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
             <path d="M2 15V2H15M5 11V5H11M2 8C6 8 8 6 8 2" />
           </svg>
-          <svg aria-hidden="true" className="absolute top-2.5 end-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none royal-emblem-pulse" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <svg aria-hidden="true" className="absolute top-2.5 end-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
             <path d="M13 2H26V15M17 5H23V11M20 2C20 6 22 8 26 8" />
           </svg>
-          <svg aria-hidden="true" className="absolute bottom-2.5 start-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none royal-emblem-pulse" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <svg aria-hidden="true" className="absolute bottom-2.5 start-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
             <path d="M2 13V26H15M5 17V23H11M2 20C6 20 8 22 8 26" />
           </svg>
-          <svg aria-hidden="true" className="absolute bottom-2.5 end-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none royal-emblem-pulse" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
+          <svg aria-hidden="true" className="absolute bottom-2.5 end-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
             <path d="M26 13V26H13M23 17V23H17M26 20C22 20 20 22 20 26" />
           </svg>
 
@@ -984,6 +991,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <span>لیستا قورئان خوینان</span>
                 </button>
               )}
+
+              <PWAInstallButton />
             </div>
           </div>
         </section>
@@ -993,7 +1002,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <section className="rounded-[16px] bg-gradient-to-l from-[#0c2720] to-[#153e33] border border-[#f2d289]/45 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
             <div className="flex items-center gap-3 text-xs sm:text-sm text-[#f5f1e8]">
               <div className="w-9 h-9 rounded-xl bg-[#071814] border border-[#f2d289]/50 flex items-center justify-center shrink-0">
-                <MinaretIcon className="w-4 h-4 text-[#fae7a5] royal-emblem-pulse" />
+                <MinaretIcon className="w-4 h-4 text-[#fae7a5]" />
               </div>
               <span className="font-medium">ئەڤرۆ ئەینی یە، سورەتا الکهف ژبیر نەکە</span>
             </div>
@@ -1006,7 +1015,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               }
               className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl gold-cta text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
             >
-              <BookOpen className="w-3.5 h-3.5 royal-emblem-float" />
+              <BookOpen className="w-3.5 h-3.5" />
               <span>بخوینە</span>
             </button>
           </section>
@@ -1111,7 +1120,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   dailyMode === 'ayah' ? 'gold-cta shadow-[0_0_14px_rgba(242,210,137,0.45)]' : 'text-[#cfd9d2] hover:text-white'
                 }`}
               >
-                <BookOpen className={`w-3.5 h-3.5 ${dailyMode === 'ayah' ? 'royal-emblem-float' : ''}`} />
+                <BookOpen className="w-3.5 h-3.5" />
                 <span>ئایەتا ڕۆژانە ({DAILY_AYAH_QUOTES.length})</span>
               </button>
 
@@ -1122,7 +1131,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   dailyMode === 'zikr' ? 'gold-cta shadow-[0_0_14px_rgba(242,210,137,0.45)]' : 'text-[#cfd9d2] hover:text-white'
                 }`}
               >
-                <Sparkles className={`w-3.5 h-3.5 ${dailyMode === 'zikr' ? 'royal-emblem-pulse' : ''}`} />
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>زکرێ ڕۆژانە ({DAILY_ZIKR_QUOTES.length})</span>
               </button>
             </div>
@@ -1291,9 +1300,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 }`}
               >
                 {dailyMode === 'zikr' && zikrPlaying ? (
-                  <Square className="w-3.5 h-3.5 fill-current royal-emblem-pulse" />
+                  <Square className="w-3.5 h-3.5 fill-current" />
                 ) : (
-                  <Volume2 className={`w-3.5 h-3.5 ${ignitedAction === 'listen' ? 'royal-icon-ignited' : 'royal-emblem-pulse'}`} />
+                  <Volume2 className={`w-3.5 h-3.5 ${ignitedAction === 'listen' ? 'royal-icon-ignited' : ''}`} />
                 )}
                 <span>ببهیسە</span>
               </button>

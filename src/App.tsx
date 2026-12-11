@@ -60,6 +60,7 @@ import {
   NotificationsSettingsView,
   WuduPrayerGuideView,
 } from './components/ExtendedIslamicViews';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { ReminderSettings, loadReminderSettings } from './data/newSections';
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -1364,6 +1365,8 @@ export default function App() {
         onSelectReciter={setReciterId}
         onClose={() => setReciterPickerOpen(false)}
       />
+
+      <OfflineIndicator />
 
       {activeTab !== 'home' && (
         <footer className="py-3 pb-24 text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1">
