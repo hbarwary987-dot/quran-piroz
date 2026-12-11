@@ -55,10 +55,10 @@ jobs:
             if (!src) throw new Error('logo file not found');
             const { data } = await sharp(src).removeAlpha().raw().toBuffer({ resolveWithObject: true });
             const bg = { r: data[0], g: data[1], b: data[2] };
-            await sharp(src).resize(1024, 1024, { fit: 'contain', background: bg }).png().toFile('assets/icon-only.png');
-            await sharp(src).resize(720, 720, { fit: 'contain', background: bg }).extend({ top: 152, bottom: 152, left: 152, right: 152, background: bg }).png().toFile('assets/icon-foreground.png');
+            await sharp(src).resize(1024, 1024, { fit: 'cover' }).png().toFile('assets/icon-only.png');
+            await sharp(src).resize(860, 860, { fit: 'contain', background: bg }).extend({ top: 82, bottom: 82, left: 82, right: 82, background: bg }).png().toFile('assets/icon-foreground.png');
             await sharp({ create: { width: 1024, height: 1024, channels: 3, background: bg } }).png().toFile('assets/icon-background.png');
-            await sharp(src).resize(900, 900, { fit: 'contain', background: bg }).extend({ top: 916, bottom: 916, left: 916, right: 916, background: bg }).png().toFile('assets/splash.png');
+            await sharp(src).resize(1100, 1100, { fit: 'contain', background: bg }).extend({ top: 816, bottom: 816, left: 816, right: 816, background: bg }).png().toFile('assets/splash.png');
           })();
           "
           npx capacitor-assets generate --android
