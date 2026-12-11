@@ -126,6 +126,10 @@ export default defineConfig(() => {
         },
       },
     ],
+    define: {
+      __APP_BUILD_TIME__: JSON.stringify(Date.now()),
+      __APP_COMMIT_SHA__: JSON.stringify(process.env.GITHUB_SHA || ''),
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

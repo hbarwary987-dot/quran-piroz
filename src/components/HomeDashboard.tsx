@@ -36,6 +36,7 @@ import {
   getPrayerOffsets,
 } from '../services/prayerApi';
 import { PWAInstallButton } from './PWAInstallButton';
+import { ApkUpdateFooterAction } from './ApkUpdateBanner';
 
 interface HomeDashboardProps {
   khatma: KhatmaState;
@@ -1376,6 +1377,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <p className="text-[#d7b264] font-semibold" dir="ltr">
             copyright © hejarhelweyi
           </p>
+          <ApkUpdateFooterAction />
         </footer>
       </div>
     </div>

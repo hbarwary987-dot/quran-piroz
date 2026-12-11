@@ -83,5 +83,8 @@ jobs:
         with:
           tag_name: latest
           name: Quran Piroz (Latest)
+          body: |
+            Quran Piroz Android APK
+            commit:${{ github.sha }}
           overwrite_files: true
           files: quran-piroz.apk
