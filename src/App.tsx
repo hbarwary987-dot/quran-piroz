@@ -52,6 +52,7 @@ import {
   ZakatView,
 } from './components/IslamicSectionsViews';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
+import { ReciterPickerModal } from './components/ReciterPickerModal';
 import {
   AdultQuizView,
   FiqhQAView,
@@ -176,6 +177,7 @@ export default function App() {
     const stored = readStorage('quran_reciter', 'Alafasy_128kbps');
     return legacyMap[stored] ?? stored;
   });
+  const [reciterPickerOpen, setReciterPickerOpen] = useState(false);
 
   // Persistent Audio Player State
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -1059,6 +1061,7 @@ export default function App() {
             onNavigate={navigateTab}
             onOpenMushafPage={(pg) => handleOpenPage(pg, 'mushaf')}
             onOpenSurah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
+            onOpenReciterList={() => setReciterPickerOpen(true)}
             onPlayGlobalAyah={(globalNumber, surahNumber, ayahNumber, textAr, textKu) =>
               handlePlaySingleAyah({
                 number: globalNumber,
@@ -1085,6 +1088,7 @@ export default function App() {
             t={t}
             onOpenSurah={handleOpenSurah}
             onOpenPage={(pg) => handleOpenPage(pg, 'mushaf')}
+            onOpenReciterList={() => setReciterPickerOpen(true)}
             onClose={() => setIndexOpen(false)}
           />
         )}
@@ -1105,6 +1109,7 @@ export default function App() {
             hifzBookmark={hifzBookmark}
             t={t}
             onOpenIndex={() => setIndexOpen(true)}
+            onOpenReciterList={() => setReciterPickerOpen(true)}
             onChangeMode={setReaderMode}
             onSelectSurah={(num, ayah) => handleOpenSurah(num, ayah, readerMode)}
             onSelectPage={(pg) => handleOpenPage(pg)}
@@ -1340,6 +1345,7 @@ export default function App() {
         }}
         onChangeSpeed={handleCycleSpeed}
         onCycleRepeat={handleCycleRepeat}
+        onOpenReciterList={() => setReciterPickerOpen(true)}
         onJumpToPlaying={() => {
           if (currentPlayingAyah) {
             handleOpenPage(currentPlayingAyah.page);
@@ -1352,9 +1358,16 @@ export default function App() {
         }}
       />
 
+      <ReciterPickerModal
+        open={reciterPickerOpen}
+        reciterId={reciterId}
+        onSelectReciter={setReciterId}
+        onClose={() => setReciterPickerOpen(false)}
+      />
+
       {activeTab !== 'home' && (
         <footer className="py-3 pb-24 text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1">
-          <p>قورئانا پیرۆز و تەفسیرا ئاسان (بادینی)</p>
+          <p>قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
           <p className="text-[#efd077]/90 font-semibold" dir="ltr">
             copyright © hejarhelweyi
           </p>

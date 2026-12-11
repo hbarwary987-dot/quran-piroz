@@ -8,6 +8,7 @@ import {
   Copy,
   ListOrdered,
   MapPin,
+  Mic,
   Pause,
   Play,
   SkipForward,
@@ -45,6 +46,7 @@ interface HomeDashboardProps {
   onNavigate: (tab: AppTab) => void;
   onOpenMushafPage: (pageNumber: number) => void;
   onOpenSurah?: (surahNumber: number, ayahNumber?: number) => void;
+  onOpenReciterList?: () => void;
   onPlayGlobalAyah: (
     globalAyah: number,
     surahNumber: number,
@@ -389,6 +391,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigate,
   onOpenMushafPage,
   onOpenSurah,
+  onOpenReciterList,
   onPlayGlobalAyah,
 }) => {
   const [dailyMode, setDailyMode] = useState<'ayah' | 'zikr'>('ayah');
@@ -651,8 +654,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   ];
 
   const mushafProgressPct = Math.max(2, Math.min(100, Math.round(((lastRead.page || 1) / 604) * 100)));
-  const dialCircumference = 2 * Math.PI * 19;
-  const dialOffset = dialCircumference * (1 - nextPrayerInfo.progress);
   const nextPrayerItem = prayerItems.find((p) => p.key === nextPrayerInfo.key) ?? prayerItems[0];
   const otherPrayerItems = prayerItems.filter((p) => p.key !== nextPrayerInfo.key);
 
@@ -843,84 +844,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
 
           {/* Hero Stage Content */}
-          <div className="relative z-50 px-3 sm:px-6 pt-24 sm:pt-32 pb-4 flex flex-col items-center text-center">
-            <h1 className="font-amiri text-[34px] sm:text-[46px] font-bold leading-tight bg-gradient-to-b from-[#fff7d6] via-[#ebc063] to-[#a3721f] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
+          <div className="relative z-50 px-3 sm:px-6 pt-28 sm:pt-36 pb-8 sm:pb-10 flex flex-col items-center text-center">
+            <h1 className="font-amiri text-[36px] sm:text-[48px] font-bold leading-tight bg-gradient-to-b from-[#fff7d6] via-[#ebc063] to-[#a3721f] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
               قورئانا پیرۆز
             </h1>
-            <p className="text-[11px] sm:text-xs text-[#e6d6ae] mt-0.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+            <p className="text-[11px] sm:text-xs text-[#e6d6ae] mt-1 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
               {prayerData?.hijriDate ?? 'دەمێ کۆچی'}
             </p>
-
-            {/* Single-Row Floating Sanctuary Ribbon: City Selector + Next Prayer & Glowing Dial Icon Side-by-Side */}
-            <div className="mt-3 w-full max-w-2xl rounded-2xl bg-[#071915]/88 backdrop-blur-md border border-[#e3b659]/45 shadow-[0_12px_32px_rgba(0,0,0,0.72)] px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2">
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => pulseActionGlow('city', () => setCityPickerOpen((o) => !o))}
-                  className="group inline-flex items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3.5 py-1 rounded-xl bg-[#0b231c]/90 border border-[#d7b264]/35 hover:border-[#fae7a5]/80 text-xs sm:text-sm font-medium text-[#f1ece0] transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                >
-                  <MapPin
-                    className={`w-4 h-4 text-[#f5d27b] shrink-0 transition-all ${
-                      ignitedAction === 'city'
-                        ? 'royal-icon-ignited text-[#fff4c7]'
-                        : 'royal-emblem-float group-hover:scale-110'
-                    }`}
-                  />
-                  <span className="font-bold">{selectedCity.nameKu}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#f2d289] transition-transform ${
-                      cityPickerOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => igniteAndNavigate('hero-dial', 'prayer')}
-                data-ignited={ignitedCard === 'hero-dial' ? 'true' : undefined}
-                className="royal-medallion-btn group inline-flex items-center gap-2 min-h-[44px] px-2.5 sm:px-3.5 py-1 rounded-xl bg-gradient-to-l from-[#173b30]/92 to-[#0a211b]/92 border border-[#f2d289]/45 hover:border-[#fff3c4] transition-all cursor-pointer active:scale-95 min-w-0"
-              >
-                <div className="royal-medallion-box relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#061813] border border-[#f2d289]/60 flex items-center justify-center shrink-0">
-                  {ignitedCard === 'hero-dial' && (
-                    <span
-                      aria-hidden="true"
-                      className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border-2 border-[#fff3c4]"
-                    />
-                  )}
-                  <svg viewBox="0 0 44 44" className="w-9 h-9 sm:w-10 sm:h-10 -rotate-90">
-                    <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(215,178,100,0.2)" strokeWidth="2.6" />
-                    <circle
-                      cx="22"
-                      cy="22"
-                      r="19"
-                      fill="none"
-                      stroke="#fae39c"
-                      strokeWidth="2.8"
-                      strokeLinecap="round"
-                      strokeDasharray={dialCircumference}
-                      strokeDashoffset={dialOffset}
-                    />
-                  </svg>
-                  <span
-                    className={`absolute inset-0 flex items-center justify-center ${
-                      ignitedCard === 'hero-dial' ? 'royal-icon-ignited' : 'royal-emblem-pulse'
-                    }`}
-                  >
-                    <MinaretIcon className="w-4 h-4 text-[#fff3c4]" />
-                  </span>
-                </div>
-
-                <div className="text-start min-w-0">
-                  <p className="text-[10.5px] sm:text-xs text-[#d9cfba] truncate">
-                    نڤێژا بهێت · <span className="font-bold text-[#fae7a5]">{nextPrayerInfo.label}</span>
-                  </p>
-                  <p className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-[#fff3c4]" dir="ltr">
-                    {nextPrayerInfo.countdown}
-                  </p>
-                </div>
-              </button>
-            </div>
           </div>
         </div>
       </section>
@@ -931,7 +861,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <section className="emerald-card-featured royal-card-interactive rounded-[22px] overflow-hidden relative border border-[#fae39c]/55 shadow-[0_22px_50px_-16px_rgba(0,0,0,0.85)]">
           <img
             src={mushafBannerImg}
-            alt="موسحەفا پیرۆز و قەلەمێ خواندنێ"
+            alt="قورئانا پیرۆز و قەلەمێ خواندنێ"
             referrerPolicy="no-referrer"
             className="absolute inset-y-0 start-0 w-full sm:w-[58%] h-full object-cover object-center opacity-50 sm:opacity-90 pointer-events-none select-none"
           />
@@ -971,10 +901,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
               <div>
                 <h2 className="font-amiri text-[26px] sm:text-3xl font-bold bg-gradient-to-b from-[#fff7d6] to-[#d9a742] bg-clip-text text-transparent">
-                  موسحەفا پیرۆز
+                  قورئانا پیرۆز
                 </h2>
                 <p className="text-[11px] sm:text-xs text-[#d7cfbf]">
-                  ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قارئ
+                  ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قورئان خوین
                 </p>
               </div>
             </div>
@@ -998,7 +928,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -1037,6 +967,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 />
                 <span>لیستا سورەتان</span>
               </button>
+
+              {onOpenReciterList && (
+                <button
+                  type="button"
+                  onClick={() => pulseActionGlow('reciters', onOpenReciterList)}
+                  className="group inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0a231c]/90 border border-[#d7b264]/45 hover:border-[#fff3c4] text-xs sm:text-sm font-semibold text-[#fae7a5] cursor-pointer active:scale-95 transition-all"
+                >
+                  <Mic
+                    className={`w-4 h-4 text-[#f2d289] transition-all ${
+                      ignitedAction === 'reciters'
+                        ? 'royal-icon-ignited'
+                        : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
+                    }`}
+                  />
+                  <span>لیستا قورئان خوینان</span>
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -1084,8 +1031,19 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <SectionEmblem id="prayer" />
               </div>
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-[#fae7a5]">دەمێن بانگان · {selectedCity.nameKu}</h2>
-                <p className="text-[11px] text-[#d5d0c4]">بۆ قیبله‌نما و زەنگێ بانگان لێبدە</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h2 className="text-sm sm:text-base font-bold text-[#fae7a5]">دەمێن بانگان ·</h2>
+                  <button
+                    type="button"
+                    onClick={() => setCityPickerOpen(true)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#071814]/85 border border-[#d7b264]/45 hover:border-[#fae7a5] text-xs font-bold text-[#fff3c4] cursor-pointer"
+                  >
+                    <MapPin className="w-3 h-3 text-[#f5d27b]" />
+                    <span>{selectedCity.nameKu}</span>
+                    <ChevronDown className="w-3 h-3 text-[#f2d289]" />
+                  </button>
+                </div>
+                <p className="text-[11px] text-[#d5d0c4] mt-0.5">بۆ قیبله‌نما و زەنگێ بانگان لێبدە</p>
               </div>
             </div>
 
@@ -1405,7 +1363,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
 
         <footer className="pt-6 pb-2 text-center text-xs text-[#9eb3a6] space-y-1">
-          <p>قورئانا پیرۆز و تەفسیرا ئاسان (بادینی)</p>
+          <p>قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
           <p className="text-[#d7b264] font-semibold" dir="ltr">
             copyright © hejarhelweyi
           </p>

@@ -8,25 +8,19 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  CloudDownload,
   Copy,
   Eye,
   EyeOff,
   Flag,
-  Focus,
   Image as ImageIcon,
-  Maximize2,
-  Minimize2,
   Pause,
   PenTool,
   Play,
   RefreshCw,
   Repeat,
   RotateCcw,
-  SlidersHorizontal,
   Sparkles,
   Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -51,7 +45,6 @@ import {
 } from '../services/quranApi';
 import {
   cacheSingleAudioInBackground,
-  isSurahAudioDownloaded,
   resolvePlayableAudioUrl,
 } from '../services/offlineStorage';
 import {
@@ -59,7 +52,6 @@ import {
   loadBadiniTafsirLines,
 } from '../services/badiniTafsir';
 import { AyahCardModal } from './AyahCardModal';
-import { OfflineManagerModal } from './OfflineManagerModal';
 
 function getHizbQuarterInfo(hizbQuarter: number): {
   hizbNumber: number;
@@ -118,6 +110,7 @@ interface SurahReaderProps {
   hifzBookmark?: HifzBookmark | null;
   t: Translations;
   onOpenIndex?: () => void;
+  onOpenReciterList?: () => void;
   onChangeMode: (mode: ReaderMode) => void;
   onSelectSurah: (surahNumber: number, ayahNumber?: number) => void;
   onSelectPage: (pageNumber: number) => void;
@@ -451,7 +444,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   khatma,
   hifzBookmark,
   t,
-  onOpenIndex,
   onChangeMode,
   onSelectSurah,
   onSelectPage,
@@ -474,9 +466,9 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const [paper, setPaper] = useState<MushafPaper>('parchment');
-  const [penMode, setPenMode] = useState<PenMode>('ayah');
-  const [continuousWordPen, setContinuousWordPen] = useState<boolean>(() => {
+  const [paper] = useState<MushafPaper>('parchment');
+  const [penMode, setPenMode] = useState<PenMode>('word');
+  const [continuousWordPen] = useState<boolean>(() => {
     try {
       return localStorage.getItem('quran_pen_continuous') === 'true';
     } catch {
@@ -503,7 +495,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   surahNumberRef.current = surahNumber;
   targetAyahRef.current = targetAyah;
 
-  const [showTajweed, setShowTajweed] = useState(true);
+  const showTajweed = true;
   const [showBadini, setShowBadini] = useState(true);
   const [showArTafsir, setShowArTafsir] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -517,31 +509,19 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       return 26;
     }
   });
-  const [wideMushaf, setWideMushaf] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('quran_wide_mushaf') === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [pageJump, setPageJump] = useState(String(mushafPage));
-  const [offlineModalOpen, setOfflineModalOpen] = useState(false);
-  const [offlineVersion, setOfflineVersion] = useState(0);
 
   // Hifz (Memorization) Mode State
-  const [hifzMode, setHifzMode] = useState(false);
+  const hifzMode = false;
   const [hifzHideStyle, setHifzHideStyle] = useState<'all' | 'first-word' | 'alternating'>('all');
   const [revealedTokenIds, setRevealedTokenIds] = useState<Set<number>>(() => new Set());
   const [revealedVerseKeys, setRevealedVerseKeys] = useState<Set<string>>(() => new Set());
   const [revealedVerseWordKeys, setRevealedVerseWordKeys] = useState<Set<string>>(() => new Set());
 
-  // Full-Screen, Focus Reading Mode & Mobile Bottom-Sheet Tafsir Drawer
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
+  // Mobile Bottom-Sheet Tafsir Drawer & Page-Turn Physics
   const [mobileTafsirOpen, setMobileTafsirOpen] = useState(false);
-  const [quickControlsOpen, setQuickControlsOpen] = useState(false);
   const [pageTurnDir, setPageTurnDir] = useState<'next' | 'prev' | null>(null);
-  const [pageTurnSound, setPageTurnSound] = useState<boolean>(() => {
+  const [pageTurnSound] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('quran_page_turn_sound');
       return saved === null ? true : saved === 'true';
@@ -555,7 +535,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const pageSoundCtxRef = useRef<AudioContext | null>(null);
   const mushafTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipeAxisLockRef = useRef<'h' | 'v' | null>(null);
-  const fullscreenContainerRef = useRef<HTMLDivElement | null>(null);
 
   const surahMeta = SURAHS.find((s) => s.number === surahNumber) ?? SURAHS[0];
 
@@ -668,14 +647,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       // ignore
     }
   }, [fontScale]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('quran_wide_mushaf', String(wideMushaf));
-    } catch {
-      // ignore
-    }
-  }, [wideMushaf]);
 
   const stopWordPenAudio = () => {
     wordPlaySeqRef.current += 1;
@@ -873,34 +844,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     };
   }, []);
 
-  // Fullscreen body scroll lock & Escape key support
-  useEffect(() => {
-    if (!isFullscreen) {
-      setQuickControlsOpen(false);
-      return;
-    }
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (quickControlsOpen) {
-          setQuickControlsOpen(false);
-        } else {
-          setIsFullscreen(false);
-        }
-      } else if (e.key === 'ArrowLeft' && mushafPageRef.current < 604) {
-        onSelectPage(mushafPageRef.current + 1);
-      } else if (e.key === 'ArrowRight' && mushafPageRef.current > 1) {
-        onSelectPage(mushafPageRef.current - 1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isFullscreen, quickControlsOpen, onSelectPage]);
-
   const handleMushafTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
     swipeAxisLockRef.current = null;
@@ -945,14 +888,8 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.25) {
       if (dx > 0 && mushafPageRef.current < 604) {
         onSelectPage(mushafPageRef.current + 1);
-        if (isFullscreen) {
-          fullscreenContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-        }
       } else if (dx < 0 && mushafPageRef.current > 1) {
         onSelectPage(mushafPageRef.current - 1);
-        if (isFullscreen) {
-          fullscreenContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-        }
       }
     }
   };
@@ -1388,10 +1325,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const readPagesCount = khatma?.readPages?.length ?? 0;
   const completedJuzCount = khatma?.completedJuz.length ?? 0;
 
-  const isCurrentSurahOffline = useMemo(() => {
-    void offlineVersion;
-    return isSurahAudioDownloaded(activeMushafSurahNum, reciterId);
-  }, [activeMushafSurahNum, reciterId, offlineVersion]);
   const isNightPaper = paper === 'night';
   const paperClass =
     paper === 'parchment'
@@ -1401,356 +1334,163 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       : 'mushaf-paper-night';
 
   return (
-    <div
-      ref={fullscreenContainerRef}
-      className={
-        isFullscreen
-          ? `fixed inset-0 z-50 overflow-y-auto overscroll-contain ${
-              isNightPaper ? 'bg-[#06110b]' : 'bg-[#17120a]'
-            } px-1.5 sm:px-6 pt-2 pb-28 space-y-3`
-          : 'max-w-[1460px] mx-auto px-1.5 sm:px-4 lg:px-6 py-3 sm:py-6 pb-28 space-y-4'
-      }
-    >
-      {/* Fullscreen Minimal Floating Header */}
-      {isFullscreen && (
-        <div className="sticky top-0 z-[52] max-w-4xl mx-auto">
-          <div className="rounded-2xl bg-[#0b1b12]/92 backdrop-blur-md border border-[#c8a951]/45 px-2.5 sm:px-4 py-1.5 shadow-xl flex items-center justify-between gap-2">
+    <div className="max-w-[1460px] mx-auto px-1.5 sm:px-4 lg:px-6 py-3 sm:py-6 pb-28 space-y-4">
+      {/* Clean Two-Row Quran Toolbar */}
+      <div className="emerald-card rounded-[18px] p-2.5 sm:p-3.5 space-y-2.5">
+        {/* Row 1: Surah Selector + Reciter Selector + Reader Mode Switcher */}
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto lg:flex-1 min-w-0">
+            <select
+              value={selectedMushafAyah?.surahNumber ?? activeMushafSurahNum}
+              onChange={(e) => {
+                const sNum = Number(e.target.value);
+                onSelectSurah(sNum, 1);
+              }}
+              aria-label={t.surahTab}
+              dir="rtl"
+              className="min-w-0 w-full sm:max-w-[240px] h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
+            >
+              {SURAHS.map((s) => (
+                <option key={s.number} value={s.number}>
+                  {toArabicIndicNumber(s.number)}. سورة {s.nameAr}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={reciterId}
+              onChange={(e) => onChangeReciter(e.target.value)}
+              aria-label="قورئان خوین"
+              dir="rtl"
+              className="min-w-0 w-full sm:max-w-[260px] h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
+            >
+              {RECITERS.map((r, idx) => (
+                <option key={r.id} value={r.id}>
+                  {toArabicIndicNumber(idx + 1)}. قورئان خوین: {r.nameAr}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/30 h-10 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
-                setQuickControlsOpen(false);
-                setIsFullscreen(false);
+                if (mode !== 'mushaf') onChangeMode('mushaf');
               }}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-xs font-bold text-[#f4f1e8] whitespace-nowrap cursor-pointer"
+              className={`flex-1 sm:flex-initial h-full px-4 text-xs font-semibold rounded-[9px] whitespace-nowrap text-center cursor-pointer transition-colors ${
+                mode === 'mushaf' ? 'gold-cta font-bold' : 'text-[#c8d4cc] hover:text-white'
+              }`}
             >
-              <X className="w-4 h-4 text-[#efd077]" />
-              <span>دەرکەفتن</span>
+              موسحەف
             </button>
-
-            <div className="flex items-center gap-1.5 min-w-0">
-              <button
-                type="button"
-                disabled={mushafPage <= 1}
-                onClick={() => onSelectPage(mushafPage - 1)}
-                aria-label={t.prevPage}
-                className="w-9 h-9 rounded-xl border border-[#c8a951]/35 bg-[#102519] text-[#efd077] flex items-center justify-center disabled:opacity-35 cursor-pointer shrink-0"
-              >
-                <ChevronRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
-              </button>
-
-              <div className="text-center min-w-0 px-1">
-                <p className="text-xs sm:text-sm font-bold text-[#efd077] truncate">
-                  {pageData?.ayahs[0]?.surahNameAr ?? surahMeta.nameAr}
-                </p>
-                <p className="text-[11px] text-[#c8d4cc] tabular-nums">
-                  {t.pageLabel} {toArabicIndicNumber(mushafPage)} · {t.juzLabel}{' '}
-                  {toArabicIndicNumber(activeMushafJuz)}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={mushafPage >= 604}
-                onClick={() => onSelectPage(mushafPage + 1)}
-                aria-label={t.nextPage}
-                className="w-9 h-9 rounded-xl border border-[#c8a951]/35 bg-[#102519] text-[#efd077] flex items-center justify-center disabled:opacity-35 cursor-pointer shrink-0"
-              >
-                <ChevronLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
-              </button>
-            </div>
-
             <button
               type="button"
-              onClick={() => setQuickControlsOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+              onClick={() => {
+                if (mode !== 'verse') onChangeMode('verse');
+              }}
+              className={`flex-1 sm:flex-initial h-full px-4 text-xs font-semibold rounded-[9px] whitespace-nowrap text-center cursor-pointer transition-colors ${
+                mode === 'verse' ? 'gold-cta font-bold' : 'text-[#c8d4cc] hover:text-white'
+              }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>کۆنترۆل</span>
+              ئایەت
             </button>
           </div>
         </div>
-      )}
 
-      {/* Compact Single-Row Sanctuary Toolbar + Focus Mode (Puts the Quran Page Above the Fold) */}
-      {!isFullscreen && focusMode && (
-        <div className="sticky top-16 z-30 max-w-xl mx-auto">
-          <div className="emerald-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-xl border-[#d7b264]/50">
-            <div className="flex items-center gap-2 min-w-0">
-              {pageData && pageData.ayahs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopWordPenAudio();
-                    const list = pageData.ayahs;
-                    const isThisPlaying =
-                      isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
-                    if (isThisPlaying) onTogglePlayPause();
-                    else onPlayQueue(list, getPagePlayStartIndex(list), true);
-                  }}
-                  aria-label="خواندنا لاپەڕێ"
-                  className="w-9 h-9 rounded-xl gold-cta flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  {isAudioPlaying &&
-                  pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
-                    <Pause className="w-4 h-4" />
-                  ) : (
-                    <Play className="w-4 h-4" />
-                  )}
-                </button>
-              )}
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[#fae7a5] truncate font-amiri">
-                  سُورَةُ {pageSurahsDisplay}
-                </p>
-                <p className="text-[11px] text-[#c8d4cc] tabular-nums">
-                  {t.pageLabel} {toArabicIndicNumber(mushafPage)} · {t.juzLabel}{' '}
-                  {toArabicIndicNumber(activeMushafJuz)}
-                </p>
-              </div>
-            </div>
+        {/* Row 2: Reading Pen + Font Size (-A/+A) + Page Audio Play */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2.5 border-t border-[#d7b264]/18">
+          {/* Reading Pen Switcher (Word / Ayah / Off) */}
+          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 w-full sm:w-auto">
+            <span
+              className="inline-flex items-center gap-1 px-2.5 text-[11px] font-bold text-[#f2d289] shrink-0"
+              title="قەلەمێ خواندنێ"
+            >
+              <PenTool className="w-3.5 h-3.5" />
+              <span>قەلەم</span>
+            </span>
+            {(
+              [
+                { id: 'word', label: 'پەیڤ' },
+                { id: 'ayah', label: 'ئایەت' },
+                { id: 'off', label: 'ئاسایی' },
+              ] as const
+            ).map((pm) => (
+              <button
+                key={pm.id}
+                type="button"
+                onClick={() => setPenMode(pm.id)}
+                className={`flex-1 sm:flex-initial h-full px-3 rounded-[8px] text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  penMode === pm.id ? 'gold-cta font-bold' : 'text-[#cbd6cf] hover:text-white'
+                }`}
+              >
+                {pm.label}
+              </button>
+            ))}
+          </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {mode === 'mushaf' && selectedMushafAyah && (
-                <button
-                  type="button"
-                  onClick={() => setMobileTafsirOpen(true)}
-                  className="lg:hidden inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 text-[11px] font-semibold text-[#fae7a5] cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>تەفسیر</span>
-                </button>
-              )}
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+            {/* Direct Font Size Zoom (-A / +A) */}
+            <div
+              className="inline-flex items-center h-9 rounded-xl bg-[#071813] border border-[#d7b264]/35 overflow-hidden shrink-0"
+              role="group"
+              aria-label="قەبارەی خەتی"
+            >
               <button
                 type="button"
-                onClick={() => setFocusMode(false)}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#071813] border border-[#d7b264]/45 text-[11px] font-bold text-[#fae7a5] hover:border-[#f2d289] cursor-pointer"
+                onClick={() => setFontScale((s) => Math.max(16, s - 2))}
+                disabled={fontScale <= 16}
+                title="بچویککرنا خەتی"
+                aria-label="بچویککرنا خەتی"
+                className="h-full px-3 text-xs font-bold text-[#fae7a5] hover:bg-white/10 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
-                <Minimize2 className="w-3.5 h-3.5" />
-                <span>دەرکەفتن ژ تەرکیزێ</span>
+                -A
               </button>
+              <span className="px-2.5 text-[11px] font-bold text-[#f2d289] tabular-nums border-x border-[#d7b264]/20">
+                {toArabicIndicNumber(fontScale)}
+              </span>
               <button
                 type="button"
-                onClick={() => setQuickControlsOpen(true)}
-                aria-label="کۆنترۆل"
-                className="w-9 h-9 rounded-xl bg-[#133229] border border-[#d7b264]/50 text-[#fae7a5] flex items-center justify-center cursor-pointer"
+                onClick={() => setFontScale((s) => Math.min(50, s + 2))}
+                disabled={fontScale >= 50}
+                title="مەزنکرنا خەتی"
+                aria-label="مەزنکرنا خەتی"
+                className="h-full px-3 text-xs font-bold text-[#fae7a5] hover:bg-white/10 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
-                <SlidersHorizontal className="w-4 h-4" />
+                +A
               </button>
             </div>
+
+            {pageData && pageData.ayahs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopWordPenAudio();
+                  const list = pageData.ayahs;
+                  const isThisPlaying =
+                    isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
+                  if (isThisPlaying) onTogglePlayPause();
+                  else onPlayQueue(list, getPagePlayStartIndex(list), true);
+                }}
+                title="خواندنا لاپەڕێ"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+              >
+                {isAudioPlaying &&
+                pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5 shrink-0" />
+                    <span>ڕاوەستان</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 shrink-0" />
+                    <span>خواندن</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
-      )}
-
-      {!isFullscreen && !focusMode && (
-        <div className="emerald-card rounded-[18px] p-2.5 sm:p-3 space-y-2">
-          {/* Responsive Sanctuary Bar: 2 Clean Lines on Mobile (Zero Overlap), 1 Crisp Row on Desktop */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
-              <select
-                value={selectedMushafAyah?.surahNumber ?? activeMushafSurahNum}
-                onChange={(e) => {
-                  const sNum = Number(e.target.value);
-                  onSelectSurah(sNum, 1);
-                }}
-                aria-label={t.surahTab}
-                dir="rtl"
-                className="min-w-0 flex-1 sm:max-w-[230px] h-10 px-2.5 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
-              >
-                {SURAHS.map((s) => (
-                  <option key={s.number} value={s.number}>
-                    {toArabicIndicNumber(s.number)}. سورة {s.nameAr}
-                  </option>
-                ))}
-              </select>
-
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/28 shrink-0 h-10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (mode !== 'mushaf') onChangeMode('mushaf');
-                  }}
-                  className={`h-full px-3 text-xs font-semibold rounded-[9px] whitespace-nowrap text-center cursor-pointer transition-colors ${
-                    mode === 'mushaf' ? 'gold-cta font-bold' : 'text-[#c8d4cc] hover:text-white'
-                  }`}
-                >
-                  موسحەف
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (mode !== 'verse') onChangeMode('verse');
-                  }}
-                  className={`h-full px-3 text-xs font-semibold rounded-[9px] whitespace-nowrap text-center cursor-pointer transition-colors ${
-                    mode === 'verse' ? 'gold-cta font-bold' : 'text-[#c8d4cc] hover:text-white'
-                  }`}
-                >
-                  ئایەت
-                </button>
-              </div>
-            </div>
-
-            <div className="hidden lg:flex items-center gap-1.5 shrink-0">
-              {onOpenIndex && (
-                <button
-                  type="button"
-                  onClick={onOpenIndex}
-                  title={t.surahIndexBtn}
-                  className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl bg-[#071813] border border-[#d7b264]/35 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] whitespace-nowrap cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>فهرەس</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setFocusMode(true)}
-                title="شێوازێ تەرکیزێ"
-                className="inline-flex items-center justify-center gap-1 h-10 px-3 rounded-xl bg-[#071813] border border-[#d7b264]/32 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] whitespace-nowrap cursor-pointer"
-              >
-                <Focus className="w-3.5 h-3.5 shrink-0" />
-                <span>تەرکیز</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setQuickControlsOpen(true)}
-                title="کۆنترۆلێن خواندنێ"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl bg-[#133229] border border-[#d7b264]/50 text-xs font-bold text-[#fae7a5] hover:border-[#f2d289] whitespace-nowrap cursor-pointer"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                <span>کۆنترۆل</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Reading Pen Bar + Font Zoom (-A/+A) + Play + Mobile Quick Actions (Zero Overlap) */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pt-2 border-t border-[#d7b264]/18">
-            <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 w-full lg:w-auto">
-              {/* Direct Reading Pen Switcher (Word / Ayah / Off) */}
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 flex-1 sm:flex-initial min-w-[215px]">
-                <span
-                  className="inline-flex items-center gap-1 px-2 text-[11px] font-bold text-[#f2d289] shrink-0"
-                  title="قەلەمێ خواندنێ"
-                >
-                  <PenTool className="w-3.5 h-3.5" />
-                  <span>قەلەم</span>
-                </span>
-                {(
-                  [
-                    { id: 'word', label: 'پەیڤ' },
-                    { id: 'ayah', label: 'ئایەت' },
-                    { id: 'off', label: 'ئاسایی' },
-                  ] as const
-                ).map((pm) => (
-                  <button
-                    key={pm.id}
-                    type="button"
-                    onClick={() => setPenMode(pm.id)}
-                    className={`flex-1 sm:flex-initial h-full px-2.5 rounded-[8px] text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                      penMode === pm.id ? 'gold-cta font-bold' : 'text-[#cbd6cf] hover:text-white'
-                    }`}
-                  >
-                    {pm.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Direct Font Size Zoom (-A / +A) */}
-              <div
-                className="inline-flex items-center h-9 rounded-xl bg-[#071813] border border-[#d7b264]/35 overflow-hidden shrink-0"
-                role="group"
-                aria-label="قەبارەی خەتی"
-              >
-                <button
-                  type="button"
-                  onClick={() => setFontScale((s) => Math.max(16, s - 2))}
-                  disabled={fontScale <= 16}
-                  title="بچویککرنا خەتی"
-                  aria-label="بچویککرنا خەتی"
-                  className="h-full px-2.5 text-xs font-bold text-[#fae7a5] hover:bg-white/10 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                >
-                  -A
-                </button>
-                <span className="px-2 text-[11px] font-bold text-[#f2d289] tabular-nums border-x border-[#d7b264]/20">
-                  {toArabicIndicNumber(fontScale)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setFontScale((s) => Math.min(50, s + 2))}
-                  disabled={fontScale >= 50}
-                  title="مەزنکرنا خەتی"
-                  aria-label="مەزنکرنا خەتی"
-                  className="h-full px-2.5 text-xs font-bold text-[#fae7a5] hover:bg-white/10 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                >
-                  +A
-                </button>
-              </div>
-
-              {pageData && pageData.ayahs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopWordPenAudio();
-                    const list = pageData.ayahs;
-                    const isThisPlaying =
-                      isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
-                    if (isThisPlaying) onTogglePlayPause();
-                    else onPlayQueue(list, getPagePlayStartIndex(list), true);
-                  }}
-                  title="خواندنا لاپەڕێ"
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
-                >
-                  {isAudioPlaying &&
-                  pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
-                    <>
-                      <Pause className="w-3.5 h-3.5 shrink-0" />
-                      <span>ڕاوەستان</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5 shrink-0" />
-                      <span>خواندن</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 sm:flex lg:hidden items-center gap-1.5 w-full lg:w-auto shrink-0">
-              {onOpenIndex && (
-                <button
-                  type="button"
-                  onClick={onOpenIndex}
-                  title={t.surahIndexBtn}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] whitespace-nowrap cursor-pointer"
-                >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>فهرەس</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setFocusMode(true)}
-                title="شێوازێ تەرکیزێ"
-                className="inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-xl bg-[#071813] border border-[#d7b264]/32 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] whitespace-nowrap cursor-pointer"
-              >
-                <Focus className="w-3.5 h-3.5 shrink-0" />
-                <span>تەرکیز</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setQuickControlsOpen(true)}
-                title="کۆنترۆلێن خواندنێ"
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 rounded-xl bg-[#133229] border border-[#d7b264]/50 text-xs font-bold text-[#fae7a5] hover:border-[#f2d289] whitespace-nowrap cursor-pointer"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                <span>کۆنترۆل</span>
-              </button>
-            </div>
-          </div>
 
           {/* Slim Contextual Strip (Only shown when Hifz bookmark or Word-Pen audio is active) */}
           {(hifzBookmark || (penMode === 'word' && activeWord)) && (
@@ -1794,7 +1534,6 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             </div>
           )}
         </div>
-      )}
 
       {/* Hifz (Memorization) Control Bar */}
       {hifzMode && (
@@ -1916,11 +1655,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             onTouchMove={handleMushafTouchMove}
             onTouchEnd={handleMushafTouchEnd}
             onTouchCancel={handleMushafTouchEnd}
-            className={`touch-pan-y ${
-              isFullscreen || wideMushaf
-                ? 'lg:col-span-12 max-w-5xl mx-auto w-full'
-                : 'lg:col-span-8 xl:col-span-9'
-            } ${paperClass} rounded-2xl p-1.5 sm:p-4 border-2 ${
+            className={`touch-pan-y lg:col-span-8 xl:col-span-9 ${paperClass} rounded-2xl p-1.5 sm:p-4 border-2 ${
               isNightPaper ? 'border-[#b99345]/70' : 'border-[#b38939]/80'
             }`}
           >
@@ -2619,11 +2354,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
           {/* Adjacent Badini Tafsir & Reading Pen Side Panel (Desktop / Wide View) */}
           <aside
             id="mushaf-tafsir-panel"
-            className={`hidden lg:block ${
-              isFullscreen || wideMushaf
-                ? 'lg:col-span-12 max-w-5xl mx-auto w-full'
-                : 'lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20'
-            } emerald-card rounded-2xl p-5 space-y-4 scroll-mt-20`}
+            className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 emerald-card rounded-2xl p-5 space-y-4 scroll-mt-20"
           >
             {selectedMushafAyah ? (
               <>
@@ -3614,454 +3345,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
         </div>
       )}
 
-      {/* Quick Controls Sheet / Drawer (Portaled to document.body so it always opens in viewport) */}
-      {quickControlsOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[82] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-            onClick={() => setQuickControlsOpen(false)}
-          >
-            <div
-              dir="rtl"
-              onClick={(e) => e.stopPropagation()}
-              className="mushaf-sheet-enter w-full sm:max-w-lg max-h-[86vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0b1b12] border border-[#c8a951]/55 p-4 sm:p-5 space-y-4 shadow-2xl"
-            >
-            <div className="flex items-center justify-between border-b border-[#c8a951]/20 pb-3">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#efd077]" />
-                <h3 className="text-sm font-bold text-[#efd077]">کۆنترۆلێن خواندنێ</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickControlsOpen(false)}
-                className="w-9 h-9 rounded-full bg-white/8 border border-white/15 text-[#f4f1e8] flex items-center justify-center cursor-pointer"
-                aria-label="گرتن"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Reciter & Surah */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#c8d4cc] block">قاری</label>
-                <select
-                  value={reciterId}
-                  onChange={(e) => onChangeReciter(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-[#c8a951]/35 bg-[#07120c] text-xs font-medium text-[#f4f1e8] cursor-pointer"
-                >
-                  {RECITERS.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {`${r.nameAr} (${r.styleAr})`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#c8d4cc] block">سۆرەت</label>
-                <select
-                  value={selectedMushafAyah?.surahNumber ?? activeMushafSurahNum}
-                  onChange={(e) => {
-                    onSelectSurah(Number(e.target.value), 1);
-                    setQuickControlsOpen(false);
-                  }}
-                  className="w-full h-10 px-3 rounded-xl border border-[#c8a951]/35 bg-[#07120c] text-xs font-medium text-[#f4f1e8] cursor-pointer"
-                >
-                  {SURAHS.map((s) => (
-                    <option key={s.number} value={s.number}>
-                      {toArabicIndicNumber(s.number)}. سورة {s.nameAr}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Reader Mode */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#07120c] border border-[#c8a951]/25">
-              <button
-                type="button"
-                onClick={() => onChangeMode('mushaf')}
-                className={`min-h-[38px] text-xs font-bold rounded-lg cursor-pointer ${
-                  mode === 'mushaf' ? 'gold-cta' : 'text-[#c8d4cc]'
-                }`}
-              >
-                موسحەف
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeMode('verse')}
-                className={`min-h-[38px] text-xs font-bold rounded-lg cursor-pointer ${
-                  mode === 'verse' ? 'gold-cta' : 'text-[#c8d4cc]'
-                }`}
-              >
-                ئایەت ب ئایەت
-              </button>
-            </div>
-
-            {/* Reading Pen Controls */}
-            <div className="rounded-2xl bg-[#08150e] border border-[#c8a951]/30 p-3 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#efd077]">
-                  <PenTool className="w-3.5 h-3.5" />
-                  <span>قەلەمێ خواندنێ</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setContinuousWordPen((v) => !v)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
-                    continuousWordPen
-                      ? 'gold-cta border-transparent'
-                      : 'bg-[#0b1b12] border-[#c8a951]/30 text-[#9eb2a5]'
-                  }`}
-                >
-                  بەردەوامی: {continuousWordPen ? 'چالاک' : 'نەچالاک'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    { id: 'word', label: 'پەیڤ ب پەیڤ' },
-                    { id: 'ayah', label: 'ئایەت' },
-                    { id: 'off', label: 'ئاسایی' },
-                  ] as const
-                ).map((pm) => (
-                  <button
-                    key={pm.id}
-                    type="button"
-                    onClick={() => setPenMode(pm.id)}
-                    className={`min-h-[38px] rounded-xl text-xs font-semibold cursor-pointer ${
-                      penMode === pm.id
-                        ? 'gold-cta'
-                        : 'bg-[#0b1b12] border border-[#c8a951]/25 text-[#cbd6cf]'
-                    }`}
-                  >
-                    {pm.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {pageData && pageData.ayahs.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      stopWordPenAudio();
-                      const list = pageData.ayahs;
-                      const isThisPlaying =
-                        isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
-                      if (isThisPlaying) onTogglePlayPause();
-                      else onPlayQueue(list, getPagePlayStartIndex(list), true);
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-xl gold-cta text-xs font-bold cursor-pointer"
-                  >
-                    {isAudioPlaying &&
-                    pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
-                      <>
-                        <Pause className="w-3.5 h-3.5" />
-                        <span>ڕاوەستاندنا لاپەڕێ</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3.5 h-3.5" />
-                        <span>خواندنا لاپەڕێ</span>
-                      </>
-                    )}
-                  </button>
-                )}
-
-                {penMode === 'word' && (
-                  <button
-                    type="button"
-                    onClick={handleToggleWordPenPlay}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-xl bg-[#11281b] border border-[#e4ba5a]/45 text-xs font-bold text-[#efd077] cursor-pointer"
-                  >
-                    {isWordPenPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{isWordPenPlaying ? 'ڕاوەستاندنا پەیڤان' : 'قەلەمێ پەیڤان'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Paper, Tajweed, Hifz Mode & Font Size */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <select
-                value={paper}
-                onChange={(e) => setPaper(e.target.value as MushafPaper)}
-                className="col-span-2 h-10 px-3 rounded-xl border border-[#c8a951]/35 bg-[#07120c] text-xs font-medium text-[#f4f1e8] cursor-pointer"
-              >
-                <option value="parchment">پەڕا موسحەفێ</option>
-                <option value="night">پەڕا شەڤێ</option>
-                <option value="white">پەڕا سپی</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setShowTajweed((v) => !v)}
-                className={`h-10 rounded-xl text-xs font-semibold border cursor-pointer ${
-                  showTajweed
-                    ? 'gold-cta border-transparent'
-                    : 'bg-[#07120c] border-[#c8a951]/35 text-[#c8d4cc]'
-                }`}
-              >
-                تەجوید
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setHifzMode((v) => !v)}
-                className={`h-10 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
-                  hifzMode
-                    ? 'gold-cta border-transparent'
-                    : 'bg-[#07120c] border-[#c8a951]/35 text-[#efd077]'
-                }`}
-              >
-                {hifzMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                <span>ژبەرکرن</span>
-              </button>
-
-              <div className="col-span-2 sm:col-span-4 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#07120c] border border-[#c8a951]/25">
-                <span className="text-xs text-[#c8d4cc] font-medium">قەبارەی خەتی</span>
-                <div className="inline-flex items-center border border-[#c8a951]/35 rounded-xl overflow-hidden bg-[#0b1b12]">
-                  <button
-                    type="button"
-                    onClick={() => setFontScale((s) => Math.max(16, s - 2))}
-                    className="h-9 px-3 text-xs font-bold text-[#f4f1e8] hover:bg-white/10 cursor-pointer"
-                  >
-                    A-
-                  </button>
-                  <span className="px-3 text-xs text-[#efd077] tabular-nums">{fontScale}</span>
-                  <button
-                    type="button"
-                    onClick={() => setFontScale((s) => Math.min(50, s + 2))}
-                    className="h-9 px-3 text-xs font-bold text-[#f4f1e8] hover:bg-white/10 border-s border-[#c8a951]/25 cursor-pointer"
-                  >
-                    A+
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setPageTurnSound((prev) => {
-                    const next = !prev;
-                    if (next) playPaperFlipSound();
-                    return next;
-                  });
-                }}
-                className={`col-span-2 sm:col-span-4 flex items-center justify-between gap-2 px-3 min-h-[42px] rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                  pageTurnSound
-                    ? 'bg-[#0d261a] border-[#c8a951]/45 text-[#fae7a5]'
-                    : 'bg-[#07120c] border-[#c8a951]/25 text-[#9eb2a5]'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2">
-                  {pageTurnSound ? (
-                    <Volume2 className="w-4 h-4 text-[#efd077]" />
-                  ) : (
-                    <VolumeX className="w-4 h-4 text-[#8aa092]" />
-                  )}
-                  <span>دەنگێ وەرگێڕانا لاپەڕی</span>
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
-                    pageTurnSound ? 'gold-cta' : 'bg-[#0b1b12] text-[#9eb2a5]'
-                  }`}
-                >
-                  {pageTurnSound ? 'چالاک' : 'بێدەنگ'}
-                </span>
-              </button>
-            </div>
-
-            {/* Hifz Bookmark + Khatma + Tafsir Jump */}
-            <div className="space-y-2">
-              {selectedMushafAyah && onToggleHifzBookmark && (
-                <button
-                  type="button"
-                  onClick={() => onToggleHifzBookmark(selectedMushafAyah)}
-                  className={`w-full inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-xl text-xs font-bold border cursor-pointer ${
-                    hifzBookmark?.globalAyahNumber === selectedMushafAyah.number
-                      ? 'bg-emerald-600 text-white border-emerald-400'
-                      : 'bg-[#08150e] border-emerald-500/45 text-emerald-300'
-                  }`}
-                >
-                  <Flag className="w-4 h-4" />
-                  <span>
-                    {hifzBookmark?.globalAyahNumber === selectedMushafAyah.number
-                      ? `نیشانا حفظێ ل سەر ${selectedMushafAyah.surahNameAr} (${toArabicIndicNumber(selectedMushafAyah.numberInSurah)}) دانایە`
-                      : `دانانا نیشانا حفظێ ل سەر ئایەتا ${toArabicIndicNumber(selectedMushafAyah.numberInSurah)}`}
-                  </span>
-                </button>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
-                {hifzBookmark && onJumpToHifzBookmark && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onJumpToHifzBookmark();
-                      setQuickControlsOpen(false);
-                    }}
-                    className="min-h-[40px] px-3 rounded-xl gold-cta text-xs font-bold cursor-pointer"
-                  >
-                    بچە سەر حفظێ
-                  </button>
-                )}
-
-                {onToggleReadPage && (
-                  <button
-                    type="button"
-                    onClick={() => onToggleReadPage(mushafPage, activeMushafJuz)}
-                    className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                      isCurrentPageRead
-                        ? 'bg-emerald-700 text-white border-emerald-500'
-                        : 'bg-[#08150e] border-[#c8a951]/40 text-[#efd077]'
-                    }`}
-                  >
-                    {isCurrentPageRead ? 'لاپەڕە تۆماربوو ✓' : 'تۆمارکرنا ڤێ لاپەڕێ'}
-                  </button>
-                )}
-
-                {mode === 'mushaf' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickControlsOpen(false);
-                      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                        setMobileTafsirOpen(true);
-                      } else {
-                        setTimeout(() => {
-                          document
-                            .getElementById('mushaf-tafsir-panel')
-                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        }, 60);
-                      }
-                    }}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#08150e] border border-[#c8a951]/40 text-xs font-bold text-[#efd077] cursor-pointer"
-                  >
-                    تەفسیرا م. تەحسین دوسکی
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Fullscreen, Focus Mode, Wide Page & Offline Manager */}
-            <div className="grid grid-cols-2 gap-2">
-              {!isFullscreen && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickControlsOpen(false);
-                    setIsFullscreen(true);
-                  }}
-                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-[#08150e] border border-[#c8a951]/40 text-xs font-bold text-[#efd077] cursor-pointer"
-                >
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span>فول سکرین</span>
-                </button>
-              )}
-
-              {!isFullscreen && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFocusMode((v) => !v);
-                    setQuickControlsOpen(false);
-                  }}
-                  className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                    focusMode
-                      ? 'gold-cta border-transparent'
-                      : 'bg-[#08150e] border-[#c8a951]/40 text-[#efd077]'
-                  }`}
-                >
-                  <Focus className="w-3.5 h-3.5" />
-                  <span>شێوازێ تەرکیزێ</span>
-                </button>
-              )}
-
-              {mode === 'mushaf' && (
-                <button
-                  type="button"
-                  onClick={() => setWideMushaf((v) => !v)}
-                  className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                    wideMushaf
-                      ? 'gold-cta border-transparent'
-                      : 'bg-[#08150e] border-[#c8a951]/40 text-[#efd077]'
-                  }`}
-                >
-                  {wideMushaf ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-                  <span>پەڕێ مەزن</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setQuickControlsOpen(false);
-                  setOfflineModalOpen(true);
-                }}
-                className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border cursor-pointer ${
-                  isCurrentSurahOffline
-                    ? 'bg-emerald-900/50 border-emerald-400/50 text-emerald-200'
-                    : 'bg-[#08150e] border-[#c8a951]/40 text-[#efd077]'
-                }`}
-              >
-                {isCurrentSurahOffline ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
-                ) : (
-                  <CloudDownload className="w-3.5 h-3.5" />
-                )}
-                <span>بێ ئینتەرنێت</span>
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                handlePageJumpSubmit(e);
-                setQuickControlsOpen(false);
-              }}
-              className="flex items-center gap-2 pt-2 border-t border-[#c8a951]/20"
-            >
-              <span className="text-xs text-[#c8d4cc] shrink-0">لاپەڕە:</span>
-              <input
-                type="number"
-                min={1}
-                max={604}
-                value={pageJump}
-                onChange={(e) => setPageJump(e.target.value)}
-                className="flex-1 h-10 px-3 rounded-xl bg-[#07120c] border border-[#c8a951]/35 text-sm font-bold text-center text-[#efd077] tabular-nums"
-              />
-              <button
-                type="submit"
-                className="h-10 px-4 rounded-xl gold-cta text-xs font-bold cursor-pointer"
-              >
-                {t.goToPage}
-              </button>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
       <AyahCardModal
         ayah={cardModalAyah}
         lang={lang}
         t={t}
         onClose={() => setCardModalAyah(null)}
-      />
-
-      <OfflineManagerModal
-        isOpen={offlineModalOpen}
-        onClose={() => setOfflineModalOpen(false)}
-        reciterId={reciterId}
-        onChangeReciter={onChangeReciter}
-        activeSurahNumber={activeMushafSurahNum}
-        onOfflineStateChanged={() => {
-          setOfflineVersion((v) => v + 1);
-          if (error) loadContent();
-        }}
       />
     </div>
   );

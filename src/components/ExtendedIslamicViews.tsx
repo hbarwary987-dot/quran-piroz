@@ -108,7 +108,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                 ڕێبەرێ دەستنڤێژ و نڤێژکرنێ
               </h1>
               <p className="text-xs sm:text-sm text-[#c8d4cc] mt-1">
-                قۆناغ ب قۆناغ ب بادینی دگەل زیکرێن ڕاستەقینە ب دەنگێ قارئان
+                قۆناغ ب قۆناغ ب بادینی دگەل زیکرێن ڕاستەقینە ب دەنگێ قورئان خوینان
               </p>
             </div>
           </div>

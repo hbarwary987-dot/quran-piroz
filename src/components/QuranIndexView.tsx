@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, X } from 'lucide-react';
+import { BookOpen, Mic, Search, X } from 'lucide-react';
 import { JUZ_LIST, SURAHS } from '../data/surahs';
 import { Translations } from '../data/i18n';
 import { KhatmaState, LastReadState, ReaderMode, UILanguage } from '../types/quran';
@@ -12,6 +12,7 @@ interface QuranIndexViewProps {
   t: Translations;
   onOpenSurah: (surahNumber: number, ayahNumber?: number, mode?: ReaderMode) => void;
   onOpenPage: (pageNumber: number) => void;
+  onOpenReciterList?: () => void;
   onClose?: () => void;
 }
 
@@ -22,6 +23,7 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
   t,
   onOpenSurah,
   onOpenPage,
+  onOpenReciterList,
   onClose,
 }) => {
   const [indexTab, setIndexTab] = useState<'surahs' | 'juz' | 'pages'>('surahs');
@@ -63,11 +65,11 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
             <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#fae7a5]">
               {t.surahIndexBtn}
             </h1>
-            <p className="text-xs text-[#9eb3a6]">١١٤ سوورەت · ٣٠ جوزئـ · ٦٠٤ لاپەڕێن موسحەفێ</p>
+            <p className="text-xs text-[#9eb3a6]">١١٤ سوورەت · ٣٠ جوزئـ · ٦٠٤ لاپەڕێن قورئانێ</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onOpenPage(lastRead.page || 1)}
@@ -75,6 +77,16 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
           >
             {t.continueReading} ({t.pageLabel} {lastRead.page || 1})
           </button>
+          {onOpenReciterList && (
+            <button
+              type="button"
+              onClick={onOpenReciterList}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071813] border border-[#d7b264]/45 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] cursor-pointer"
+            >
+              <Mic className="w-3.5 h-3.5 text-[#f2d289]" />
+              <span>لیستا قورئان خوینان</span>
+            </button>
+          )}
           {onClose && (
             <button
               type="button"

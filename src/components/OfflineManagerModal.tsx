@@ -315,7 +315,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
                     دەنگێ سورەتان بێ ئینتەرنێت
                   </h3>
                   <p className="text-[11px] text-[#b9c5bd]">
-                    قاریئـ: <span className="text-[#efd077] font-semibold">{currentReciter.nameAr}</span> ·{' '}
+                    قورئان خوین: <span className="text-[#efd077] font-semibold">{currentReciter.nameAr}</span> ·{' '}
                     {downloadedForReciter.size} سورەت دابەزاندینە
                   </p>
                 </div>
@@ -324,7 +324,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
               <select
                 value={reciterId}
                 onChange={(e) => onChangeReciter(e.target.value)}
-                aria-label="ھەلبژارتنا قاریئێ"
+                aria-label="ھەلبژارتنا قورئان خوینی"
                 dir="rtl"
                 className="h-9 px-3 rounded-xl border border-[#c8a951]/35 bg-[#0b1b12] text-xs font-medium text-[#f4f1e8] cursor-pointer"
               >
