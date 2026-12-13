@@ -852,13 +852,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             )}
 
           {/* Hero Stage Content */}
-          <div className="relative z-50 px-3 sm:px-6 pt-28 sm:pt-36 pb-8 sm:pb-10 flex flex-col items-center text-center">
-            <h1 className="font-amiri text-[36px] sm:text-[48px] font-bold leading-tight bg-gradient-to-b from-[#fff7d6] via-[#ebc063] to-[#a3721f] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
+          <div className="relative z-50 px-3 sm:px-6 pt-20 sm:pt-28 pb-5 sm:pb-7 flex flex-col items-center text-center">
+            <h1 className="font-amiri text-[34px] sm:text-[46px] font-bold leading-tight bg-gradient-to-b from-[#fff9e2] via-[#edc366] to-[#a77521] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
               قورئانا پیرۆز
             </h1>
-            <p className="text-[11px] sm:text-xs text-[#e6d6ae] mt-1 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+            <p className="text-[11px] sm:text-xs text-[#e8d9b3] mt-1 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
               {prayerData?.hijriDate ?? 'دەمێ کۆچی'}
             </p>
+            <div className="mt-2.5 flex items-center justify-center gap-2 opacity-80" aria-hidden="true">
+              <span className="h-px w-12 sm:w-16 bg-gradient-to-l from-[#f2d289]/80 to-transparent" />
+              <svg className="w-3 h-3 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
+              </svg>
+              <span className="h-px w-12 sm:w-16 bg-gradient-to-r from-[#f2d289]/80 to-transparent" />
+            </div>
           </div>
         </div>
       </section>
@@ -1108,7 +1115,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         {/* 4. Illuminated Manuscript Daily Ayah & Zikr Cartouche */}
         <section className="relative pt-5">
           <div className="absolute top-0 inset-x-0 flex justify-center z-20">
-            <div className="inline-flex items-center p-1 rounded-full bg-[#071814] border border-[#d7b264]/65 shadow-[0_8px_22px_rgba(0,0,0,0.75)] gap-1">
+            <div className="inline-flex items-center p-1 rounded-2xl bg-[#071814] border border-[#d7b264]/65 shadow-[0_8px_22px_rgba(0,0,0,0.75)] gap-1">
               <button
                 type="button"
                 onClick={() =>
@@ -1117,7 +1124,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     setDailyMode('ayah');
                   })
                 }
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   dailyMode === 'ayah' ? 'gold-cta shadow-[0_0_14px_rgba(242,210,137,0.45)]' : 'text-[#cfd9d2] hover:text-white'
                 }`}
               >
@@ -1128,7 +1135,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => pulseActionGlow('tab-zikr', () => setDailyMode('zikr'))}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   dailyMode === 'zikr' ? 'gold-cta shadow-[0_0_14px_rgba(242,210,137,0.45)]' : 'text-[#cfd9d2] hover:text-white'
                 }`}
               >
@@ -1138,11 +1145,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          <div className="emerald-card rounded-[20px] pt-9 pb-5 px-5 sm:px-11 relative overflow-hidden space-y-3.5">
+          <div className="emerald-card rounded-[20px] pt-10 pb-6 px-5 sm:px-12 relative overflow-hidden space-y-4">
             <div
               aria-hidden="true"
-              className="absolute inset-1.5 rounded-[15px] border border-[#d7b264]/24 pointer-events-none"
+              className="absolute inset-x-10 top-6 bottom-6 rounded-full pointer-events-none blur-2xl opacity-35"
+              style={{
+                background: 'radial-gradient(ellipse at center, rgba(242,210,137,0.22) 0%, transparent 72%)',
+              }}
             />
+            <div
+              aria-hidden="true"
+              className="absolute inset-1.5 rounded-[15px] border border-[#d7b264]/28 pointer-events-none"
+            />
+            <svg aria-hidden="true" className="absolute top-3 start-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+              <path d="M2 12V2H12M5 9V5H9" />
+            </svg>
+            <svg aria-hidden="true" className="absolute top-3 end-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+              <path d="M12 2H22V12M15 5H19V9" />
+            </svg>
+            <svg aria-hidden="true" className="absolute bottom-3 start-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+              <path d="M2 12V22H12M5 15V19H9" />
+            </svg>
+            <svg aria-hidden="true" className="absolute bottom-3 end-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
+              <path d="M22 12V22H12M19 15V19H15" />
+            </svg>
             <svg
               aria-hidden="true"
               className="hidden sm:block absolute start-2 inset-y-3 h-[calc(100%-1.5rem)] w-5 text-[#d7b264]/35 pointer-events-none"
@@ -1167,14 +1193,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </svg>
 
             {dailyMode === 'ayah' ? (
-              <div className="space-y-2 relative z-10 text-center">
+              <div className="space-y-2.5 relative z-10 text-center">
                 <p
                   dir="rtl"
-                  className="font-quran text-2xl sm:text-[31px] text-[#faecc1] leading-[1.95] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+                  className="font-quran text-2xl sm:text-[31px] text-[#fff2c8] leading-[2.05] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
                 >
                   {quote.arabic}
                 </p>
-                <p className="text-xs sm:text-sm text-[#ebe6da] leading-relaxed max-w-2xl mx-auto">
+                <p className="text-xs sm:text-sm text-[#efeae0] leading-relaxed max-w-2xl mx-auto">
                   {quote.badini}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#d7b264]">
@@ -1315,14 +1341,27 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="space-y-6 pt-1">
           {sectionGroups.map((group) => (
             <section key={group.id} className="space-y-3">
-              <div className="flex items-center gap-3 px-1">
-                <h2 className="font-amiri text-lg sm:text-xl font-bold text-[#fae39c] whitespace-nowrap">
+              <div className="flex items-center gap-2.5 px-1">
+                <svg
+                  aria-hidden="true"
+                  className="w-4 h-4 text-[#f2d289] shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                >
+                  <rect x="5" y="5" width="14" height="14" />
+                  <rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" />
+                  <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                </svg>
+                <h2 className="font-amiri text-lg sm:text-xl font-bold text-[#fae7a5] whitespace-nowrap">
                   {group.heading}
                 </h2>
                 <div
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-l from-transparent via-[#d7b264]/45 to-[#d7b264]/15"
+                  className="h-px flex-1 bg-gradient-to-l from-transparent via-[#e3b659]/55 to-[#e3b659]/20"
                 />
+                <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[#e3b659]/55 shrink-0" />
               </div>
 
               <div className={group.gridClass}>

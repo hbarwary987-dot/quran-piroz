@@ -47,6 +47,12 @@ import {
   shiftTimeHHMM,
 } from '../services/prayerApi';
 import { showAppNotification } from '../services/notifications';
+import {
+  NativeNotificationDiagnostics,
+  getNativeNotificationDiagnostics,
+  requestNativeNotificationAndExactAlarmPermissions,
+  triggerNativeAdhanTestNotification,
+} from '../services/nativeAdhanScheduler';
 
 // ==================================================
 // #3: WUDU & PRAYER GUIDE VIEW (Badini + Human Voice)
@@ -656,7 +662,28 @@ export const NotificationsSettingsView: React.FC<{
   const [perm, setPerm] = useState<string>(() =>
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
+  const [nativeDiag, setNativeDiag] = useState<NativeNotificationDiagnostics | null>(null);
   const [savedToast, setSavedToast] = useState(false);
+
+  useEffect(() => {
+    const refreshDiag = () => {
+      getNativeNotificationDiagnostics()
+        .then((diag) => {
+          setNativeDiag(diag);
+          if (diag.isNativeAndroid) {
+            setPerm(diag.notificationsPermission);
+          }
+        })
+        .catch(() => null);
+    };
+    refreshDiag();
+    window.addEventListener('native-schedule-synced', refreshDiag);
+    window.addEventListener('focus', refreshDiag);
+    return () => {
+      window.removeEventListener('native-schedule-synced', refreshDiag);
+      window.removeEventListener('focus', refreshDiag);
+    };
+  }, []);
 
   const updateSettings = (next: ReminderSettings) => {
     setSettings(next);
@@ -666,6 +693,20 @@ export const NotificationsSettingsView: React.FC<{
   };
 
   const requestNotificationPermission = async () => {
+    if (nativeDiag?.isNativeAndroid) {
+      const updated = await requestNativeNotificationAndExactAlarmPermissions(true);
+      setNativeDiag(updated);
+      setPerm(updated.notificationsPermission);
+      window.dispatchEvent(new Event('adhan-settings-updated'));
+      if (updated.notificationsPermission === 'granted') {
+        onTestReminder(
+          'ئاگادارکەرێ ئەندرۆید چالاک بوو',
+          'حەتا دەمێ بەرنامە گرتی ژی بیت ل دەمێ نڤێژان بانگ دێ هێتە دان.'
+        );
+      }
+      return;
+    }
+
     if (typeof Notification === 'undefined') return;
     try {
       const result = await Notification.requestPermission();
@@ -739,16 +780,20 @@ export const NotificationsSettingsView: React.FC<{
         </div>
       </div>
 
-      {/* Browser Permission Card */}
+      {/* Browser / Android Permission Card */}
       <div className="emerald-card rounded-3xl p-5 space-y-3 border-amber-400/25">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 min-w-0 flex-1">
             <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
               <Bell className="w-4 h-4 text-[#efd077] shrink-0" />
-              <span>ڕەوشا ئاگادارکرنا مۆبایل و برۆزەری</span>
+              <span>ڕەوشا ئاگادارکرنا مۆبایل و ئەندرۆید</span>
             </h2>
             <p className="text-xs text-[#9eb2a5] leading-relaxed">
-              {perm === 'granted'
+              {nativeDiag?.isNativeAndroid
+                ? perm === 'granted' && nativeDiag.exactAlarmPermission === 'granted'
+                  ? `سیستەمێ ئەندرۆید ب تەمامی چالاکە (${nativeDiag.scheduledCount} ئاگادارکەر بۆ ٧ ڕۆژێن بهێت هاتنە دانان). حەتا دەمێ بەرنامە گرتی ژی بیت بانگ دێ هێتە دان.`
+                  : 'بۆ هندێ دەمێ بەرنامە گرتی ژی بیت بانگ بدەت، ڕێپێدانا ئاگادارکرن و زەنگێ دقیق چالاک بکە.'
+                : perm === 'granted'
                 ? 'ڕێپێدانا ئاگادارکەرێ چالاکە؛ هەم دناڤ بەرنامەی دا و هەم وەک نۆتیفیکەیشن دێ هێت.'
                 : perm === 'denied'
                 ? 'ل برۆزەری هاتیە گرتن؛ بەلێ ئاگادارکرنا ناڤ بەرنامەی و دەنگێ بانگی هەر دێ کار کەن.'
@@ -757,13 +802,27 @@ export const NotificationsSettingsView: React.FC<{
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {perm !== 'granted' && perm !== 'unsupported' && (
+            {(nativeDiag?.isNativeAndroid
+              ? perm !== 'granted' || nativeDiag.exactAlarmPermission !== 'granted'
+              : perm !== 'granted' && perm !== 'unsupported') && (
               <button
                 type="button"
                 onClick={requestNotificationPermission}
                 className="px-4 min-h-[40px] rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 ڕێپێدانێ بدە
+              </button>
+            )}
+            {nativeDiag?.isNativeAndroid && (
+              <button
+                type="button"
+                onClick={() => {
+                  const mId = localStorage.getItem('quran_muezzin') || 'ahmad-alnufais';
+                  triggerNativeAdhanTestNotification('نڤێژ', mId).catch(() => null);
+                }}
+                className="px-4 min-h-[40px] rounded-xl bg-[#071510] border border-emerald-400/40 text-xs font-bold text-emerald-200 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
+              >
+                تاقیکرنا بانگێ ئەندرۆید (٣ چرکە)
               </button>
             )}
             <button

@@ -39,6 +39,11 @@ import {
   MuezzinOption,
   formatTime12h,
 } from '../data/muezzins';
+import {
+  NativeNotificationDiagnostics,
+  getNativeNotificationDiagnostics,
+  requestNativeNotificationAndExactAlarmPermissions,
+} from '../services/nativeAdhanScheduler';
 import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
 
 interface PrayerQiblaViewProps {
@@ -124,10 +129,31 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const [notifStatus, setNotifStatus] = useState<string>(() =>
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
+  const [nativeDiag, setNativeDiag] = useState<NativeNotificationDiagnostics | null>(null);
 
   const adhanAudioRef = useRef<HTMLAudioElement | null>(null);
   const duaAudioRef = useRef<HTMLAudioElement | null>(null);
-  const triedFallbackRef = useRef(false);
+  const fallbackStageRef = useRef<0 | 1 | 2>(0);
+
+  useEffect(() => {
+    const refreshDiag = () => {
+      getNativeNotificationDiagnostics()
+        .then((diag) => {
+          setNativeDiag(diag);
+          if (diag.isNativeAndroid) {
+            setNotifStatus(diag.notificationsPermission);
+          }
+        })
+        .catch(() => null);
+    };
+    refreshDiag();
+    window.addEventListener('native-schedule-synced', refreshDiag);
+    window.addEventListener('focus', refreshDiag);
+    return () => {
+      window.removeEventListener('native-schedule-synced', refreshDiag);
+      window.removeEventListener('focus', refreshDiag);
+    };
+  }, []);
 
   const updateOffset = (key: PrayerOffsetKey, delta: number) => {
     setOffsets((prev) => {
@@ -209,7 +235,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     const audio = adhanAudioRef.current;
     if (!audio) return;
 
-    triedFallbackRef.current = false;
+    fallbackStageRef.current = 0;
     setAdhanError(false);
     setAdhanBuffering(true);
     audio.src = muezzin.url;
@@ -219,8 +245,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       setAdhanPlaying(true);
       setAdhanBuffering(false);
     } catch {
-      // Try fallback immediately
-      triedFallbackRef.current = true;
+      fallbackStageRef.current = 1;
       audio.src = muezzin.fallbackUrl;
       audio.load();
       try {
@@ -228,6 +253,19 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         setAdhanPlaying(true);
         setAdhanBuffering(false);
       } catch {
+        if (muezzin.localUrl && muezzin.localUrl !== muezzin.url) {
+          fallbackStageRef.current = 2;
+          audio.src = muezzin.localUrl;
+          audio.load();
+          try {
+            await audio.play();
+            setAdhanPlaying(true);
+            setAdhanBuffering(false);
+            return;
+          } catch {
+            // fall through to error
+          }
+        }
         setAdhanPlaying(false);
         setAdhanBuffering(false);
         setAdhanError(true);
@@ -262,21 +300,36 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     }
   };
 
+  const handleEnableNativeAndroidAdhan = async () => {
+    const diag = await requestNativeNotificationAndExactAlarmPermissions(true);
+    setNativeDiag(diag);
+    if (diag.isNativeAndroid) {
+      setNotifStatus(diag.notificationsPermission);
+      window.dispatchEvent(new Event('adhan-settings-updated'));
+    }
+  };
+
   const handleToggleAutoAdhan = async () => {
     const next = !autoAdhanEnabled;
     setAutoAdhanEnabled(next);
-    if (next && typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      try {
-        const res = await Notification.requestPermission();
-        setNotifStatus(res);
-      } catch {
-        // ignore
+    if (next) {
+      if (nativeDiag?.isNativeAndroid) {
+        await handleEnableNativeAndroidAdhan();
+      } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try {
+          const res = await Notification.requestPermission();
+          setNotifStatus(res);
+        } catch {
+          // ignore
+        }
       }
     }
   };
 
   const handleTestAdhanAndNotif = async () => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    if (nativeDiag?.isNativeAndroid) {
+      await handleEnableNativeAndroidAdhan();
+    } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
       try {
         const res = await Notification.requestPermission();
         setNotifStatus(res);
@@ -735,20 +788,43 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         }}
         onError={() => {
           const audio = adhanAudioRef.current;
-          if (audio && !triedFallbackRef.current) {
-            triedFallbackRef.current = true;
+          if (!audio) return;
+          if (fallbackStageRef.current === 0) {
+            fallbackStageRef.current = 1;
             audio.src = selectedMuezzin.fallbackUrl;
+            audio.load();
+            audio.play().catch(() => {
+              if (selectedMuezzin.localUrl && audio.src !== selectedMuezzin.localUrl) {
+                fallbackStageRef.current = 2;
+                audio.src = selectedMuezzin.localUrl;
+                audio.load();
+                audio.play().catch(() => {
+                  setAdhanPlaying(false);
+                  setAdhanBuffering(false);
+                  setAdhanError(true);
+                });
+              } else {
+                setAdhanPlaying(false);
+                setAdhanBuffering(false);
+                setAdhanError(true);
+              }
+            });
+            return;
+          }
+          if (fallbackStageRef.current < 2 && selectedMuezzin.localUrl) {
+            fallbackStageRef.current = 2;
+            audio.src = selectedMuezzin.localUrl;
             audio.load();
             audio.play().catch(() => {
               setAdhanPlaying(false);
               setAdhanBuffering(false);
               setAdhanError(true);
             });
-          } else {
-            setAdhanPlaying(false);
-            setAdhanBuffering(false);
-            setAdhanError(true);
+            return;
           }
+          setAdhanPlaying(false);
+          setAdhanBuffering(false);
+          setAdhanError(true);
         }}
       />
       <audio
@@ -820,6 +896,28 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           </button>
         </div>
       </div>
+
+      {nativeDiag?.isNativeAndroid &&
+        (nativeDiag.notificationsPermission !== 'granted' ||
+          nativeDiag.exactAlarmPermission !== 'granted') && (
+          <div className="emerald-card rounded-2xl border border-amber-400/45 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1 min-w-0 flex-1">
+              <p className="text-xs sm:text-sm font-bold text-[#efd077]">
+                چالاککرنا بانگێ خودکار ل پاشبنەمایێ ئەندرۆید
+              </p>
+              <p className="text-[11px] text-[#d6e0d9] leading-relaxed">
+                بۆ هندێ دەمێ بەرنامە گرتی ژی بیت ل دەمێ خۆ بانگ بدەت، ڕێپێدانا ئاگادارکرن و زەنگێ دقیق (Alarms &amp; reminders) چالاک بکە.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleEnableNativeAndroidAdhan}
+              className="px-4 min-h-[40px] rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              ڕێپێدانێ چالاک بکە
+            </button>
+          </div>
+        )}
 
       {/* Main 2-Column Observatory: Twilight Prayer Schedule + Brass Astrolabe Qibla */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

@@ -1,13 +1,45 @@
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { isCapacitorAndroidApp } from './apkUpdate';
+
 /**
  * Cross-platform mobile/PWA/APK notification dispatcher.
- * Uses ServiceWorkerRegistration.showNotification first (required on Android Chrome / PWA
- * where `new Notification(...)` throws `Illegal constructor`), then falls back to `new Notification`.
+ * Uses Capacitor LocalNotifications on Android APK, ServiceWorkerRegistration.showNotification
+ * on Android Chrome / PWA, then falls back to `new Notification`.
  */
 export async function showAppNotification(
   title: string,
   body: string,
   tag?: string
 ): Promise<boolean> {
+  if (isCapacitorAndroidApp()) {
+    try {
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display === 'granted') {
+        const id =
+          30000 +
+          (Math.abs(
+            Array.from(tag || title).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7)
+          ) %
+            9000);
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id,
+              title,
+              body,
+              channelId: tag?.startsWith('adhan-') ? 'adhan_v2_silent' : 'quran_reminders_v2',
+              foreground: true,
+              autoCancel: true,
+            },
+          ],
+        });
+        return true;
+      }
+    } catch {
+      // fall through to web notification APIs
+    }
+  }
+
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
     return false;
   }

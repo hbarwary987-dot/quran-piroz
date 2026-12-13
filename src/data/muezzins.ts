@@ -4,6 +4,9 @@ export interface MuezzinOption {
   locationKu: string;
   url: string;
   fallbackUrl: string;
+  localUrl: string;
+  androidChannelId: string;
+  androidSound: string;
 }
 
 export const MUEZZIN_LIST: MuezzinOption[] = [
@@ -11,8 +14,11 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     id: 'ahmad-alnufais',
     nameKu: 'ئەحمەد ئەلنەفیس (أحمد النفيس)',
     locationKu: 'کوێت · دەنگەکێ زۆر ئارام و خۆشوع',
-    url: 'https://www.haii3alslah.com/audio/526/haii3alslah936584.mp3',
-    fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a7.mp3',
+    url: '/audio/adhan/adhan_alnufais.mp3',
+    fallbackUrl: 'https://www.haii3alslah.com/audio/526/haii3alslah936584.mp3',
+    localUrl: '/audio/adhan/adhan_alnufais.mp3',
+    androidChannelId: 'adhan_v2_alnufais',
+    androidSound: 'adhan_alnufais.mp3',
   },
   {
     id: 'mansoor-zahrani',
@@ -20,6 +26,9 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'حیجاز · مەقامێ حیجازی یێ ناڤدار',
     url: 'https://www.haii3alslah.com/audio/526/haii3alslah536584.mp3',
     fallbackUrl: 'https://archive.org/download/tvquran.com01.athan_202003/TvQuran.com__01.athan.mp3',
+    localUrl: '/audio/adhan/adhan_makkah.mp3',
+    androidChannelId: 'adhan_v2_makkah',
+    androidSound: 'adhan_makkah.mp3',
   },
   {
     id: 'ali-mulla',
@@ -27,13 +36,19 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'المسجد الحرام · بانگبێژێ دیرۆکیێ مەککێ',
     url: 'https://archive.org/download/AdhaN_M_up-by-muslem/047--.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a4.mp3',
+    localUrl: '/audio/adhan/adhan_makkah.mp3',
+    androidChannelId: 'adhan_v2_makkah',
+    androidSound: 'adhan_makkah.mp3',
   },
   {
     id: 'alafasy',
     nameKu: 'میشاری ڕاشد ئەلعەفاسی',
     locationKu: 'مزگەفتا مەزن · کوێت',
-    url: 'https://www.haii3alslah.com/audio/526/haii3alslah436584.mp3',
+    url: '/audio/adhan/adhan_alafasy.mp3',
     fallbackUrl: 'https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3',
+    localUrl: '/audio/adhan/adhan_alafasy.mp3',
+    androidChannelId: 'adhan_v2_alafasy',
+    androidSound: 'adhan_alafasy.mp3',
   },
   {
     id: 'abdulbasit',
@@ -41,13 +56,19 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'مصر · دەنگێ زێڕین و خۆشوع',
     url: 'https://archive.org/download/AdhaN_M_up-by-muslem/017-_-.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a5.mp3',
+    localUrl: '/audio/adhan/adhan_alnufais.mp3',
+    androidChannelId: 'adhan_v2_alnufais',
+    androidSound: 'adhan_alnufais.mp3',
   },
   {
     id: 'suraihi',
     nameKu: 'عەبدولمەجید ئەلسورەیحی',
     locationKu: 'المسجد النبوي · مەدینە',
-    url: 'https://www.haii3alslah.com/audio/526/haii3alslah236584.mp3',
+    url: '/audio/adhan/adhan_madinah.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a2.mp3',
+    localUrl: '/audio/adhan/adhan_madinah.mp3',
+    androidChannelId: 'adhan_v2_madinah',
+    androidSound: 'adhan_madinah.mp3',
   },
   {
     id: 'qatami',
@@ -55,20 +76,29 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'ڕیاز · مەقامەکێ نەرم و دلڤەکەر',
     url: 'https://www.haii3alslah.com/audio/526/haii3alslah636584.mp3',
     fallbackUrl: 'https://archive.org/download/adhan.notifications/Nasser_al_Qatami_Adhan.mp3',
+    localUrl: '/audio/adhan/adhan_alnufais.mp3',
+    androidChannelId: 'adhan_v2_alnufais',
+    androidSound: 'adhan_alnufais.mp3',
   },
   {
     id: 'makkah-fajr',
     nameKu: 'بانگێ مەککەیا پیرۆز (فەجر)',
     locationKu: 'المسجد الحرام · مەککە',
-    url: 'https://archive.org/download/AdhanAlharamAlmakki/adhanalfajr22101435.mp3',
+    url: '/audio/adhan/adhan_makkah.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a1.mp3',
+    localUrl: '/audio/adhan/adhan_makkah.mp3',
+    androidChannelId: 'adhan_v2_makkah',
+    androidSound: 'adhan_makkah.mp3',
   },
   {
     id: 'madinah',
     nameKu: 'بانگێ مەدینەیا منەوەرە',
     locationKu: 'المسجد النبوي · مەدینە',
-    url: 'https://archive.org/download/AdhaN_M_up-by-muslem/018-.mp3',
+    url: '/audio/adhan/adhan_madinah.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a2.mp3',
+    localUrl: '/audio/adhan/adhan_madinah.mp3',
+    androidChannelId: 'adhan_v2_madinah',
+    androidSound: 'adhan_madinah.mp3',
   },
   {
     id: 'aqsa',
@@ -76,6 +106,9 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'المسجد الأقصى · قودس',
     url: 'https://archive.org/download/AdhaN_M_up-by-muslem/045--.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a6.mp3',
+    localUrl: '/audio/adhan/adhan_makkah.mp3',
+    androidChannelId: 'adhan_v2_makkah',
+    androidSound: 'adhan_makkah.mp3',
   },
   {
     id: 'daghriri',
@@ -83,6 +116,9 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'عەرەبستانا سعوودی · دەنگەکێ نەرم',
     url: 'https://www.haii3alslah.com/audio/526/haii3alslah136584.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a9.mp3',
+    localUrl: '/audio/adhan/adhan_alnufais.mp3',
+    androidChannelId: 'adhan_v2_alnufais',
+    androidSound: 'adhan_alnufais.mp3',
   },
   {
     id: 'failakawi',
@@ -90,6 +126,9 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'کوێت · مەقامێ کورد / حیجاز',
     url: 'https://www.haii3alslah.com/audio/526/haii3alslah736584.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a8.mp3',
+    localUrl: '/audio/adhan/adhan_alafasy.mp3',
+    androidChannelId: 'adhan_v2_alafasy',
+    androidSound: 'adhan_alafasy.mp3',
   },
   {
     id: 'minshawi',
@@ -97,6 +136,9 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'مصر · دەنگێ پڕ خشوع',
     url: 'https://archive.org/download/AdhaN_M_up-by-muslem/048-.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a5.mp3',
+    localUrl: '/audio/adhan/adhan_madinah.mp3',
+    androidChannelId: 'adhan_v2_madinah',
+    androidSound: 'adhan_madinah.mp3',
   },
   {
     id: 'hijazi',
@@ -104,11 +146,13 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     locationKu: 'قاهرە · تۆمارەکا زلال و جوان',
     url: 'https://www.haii3alslah.com/audio/526/haii3alslah836584.mp3',
     fallbackUrl: 'https://archive.org/download/adhan.notifications/Majed_al_Hamathani_Adhan.mp3',
+    localUrl: '/audio/adhan/adhan_alnufais.mp3',
+    androidChannelId: 'adhan_v2_alnufais',
+    androidSound: 'adhan_alnufais.mp3',
   },
 ];
 
-export const DUA_AFTER_ADHAN_AUDIO =
-  'https://archive.org/download/adhan.notifications/Dua_after_Adhan.mp3';
+export const DUA_AFTER_ADHAN_AUDIO = '/audio/adhan/dua_after_adhan.mp3';
 
 export function formatTime12h(hhmm: string): string {
   const parts = hhmm.split(':');

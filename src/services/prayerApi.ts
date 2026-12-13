@@ -324,6 +324,92 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
   }
 }
 
+export interface DailyPrayerSchedule {
+  dateISO: string;
+  date: Date;
+  timings: PrayerTimesData['timings'];
+}
+
+async function fetchMonthCalendarTimings(
+  preset: CityPreset,
+  year: number,
+  month: number
+): Promise<Record<string, PrayerTimesData['timings']>> {
+  const cacheKey = `quran_prayer_month_${preset.id}_${year}_${month}`;
+  try {
+    const res = await fetch(
+      `https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=${encodeURIComponent(
+        preset.cityQuery
+      )}&country=${encodeURIComponent(preset.countryQuery)}&method=3`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const map: Record<string, PrayerTimesData['timings']> = {};
+    for (const entry of json.data ?? []) {
+      const gDate = entry?.date?.gregorian?.date as string | undefined; // DD-MM-YYYY
+      const t = entry?.timings;
+      if (!gDate || !t) continue;
+      const [dd, mm, yyyy] = gDate.split('-');
+      if (!dd || !mm || !yyyy) continue;
+      const iso = `${yyyy}-${mm}-${dd}`;
+      map[iso] = {
+        Fajr: String(t.Fajr || '').split(' ')[0],
+        Sunrise: String(t.Sunrise || '').split(' ')[0],
+        Dhuhr: String(t.Dhuhr || '').split(' ')[0],
+        Asr: String(t.Asr || '').split(' ')[0],
+        Maghrib: String(t.Maghrib || '').split(' ')[0],
+        Isha: String(t.Isha || '').split(' ')[0],
+      };
+    }
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(map));
+    } catch {
+      // ignore storage quota errors
+    }
+    return map;
+  } catch {
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) return JSON.parse(raw) as Record<string, PrayerTimesData['timings']>;
+    } catch {
+      // ignore
+    }
+    return {};
+  }
+}
+
+export async function fetchPrayerTimesRangeByCity(
+  preset: CityPreset,
+  days = 7
+): Promise<DailyPrayerSchedule[]> {
+  const now = new Date();
+  const targetDates: Date[] = [];
+  const monthPairs = new Set<string>();
+
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    targetDates.push(d);
+    monthPairs.add(`${d.getFullYear()}-${d.getMonth() + 1}`);
+  }
+
+  const mergedMap: Record<string, PrayerTimesData['timings']> = {};
+  await Promise.all(
+    Array.from(monthPairs).map(async (pair) => {
+      const [yStr, mStr] = pair.split('-');
+      const monthMap = await fetchMonthCalendarTimings(preset, Number(yStr), Number(mStr));
+      Object.assign(mergedMap, monthMap);
+    })
+  );
+
+  return targetDates.map((d) => {
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+    const timings = mergedMap[iso] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, d);
+    return { dateISO: iso, date: d, timings };
+  });
+}
+
 export async function fetchPrayerTimesByCoords(
   lat: number,
   lng: number,

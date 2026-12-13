@@ -16,6 +16,7 @@ import {
   Pause,
   PenTool,
   Play,
+  Puzzle,
   Repeat,
   RotateCcw,
   Search,
@@ -34,6 +35,23 @@ import {
   getAudioUrl,
   toArabicIndicNumber,
 } from '../services/quranApi';
+import {
+  ARABIC_LETTERS,
+  ArabicLetterItem,
+  HARAKAT_META,
+  HarakatMode,
+  KIDS_DUAS,
+  KIDS_QUIZ,
+  MAKHARIJ_REGIONS,
+  MakhrajRegionId,
+  QAIDA_LESSONS,
+  QaidaWordLessonItem,
+  QuizCategory,
+  formatLetterWithHarakat,
+  getExampleWordAudioUrl,
+  getHarakatPhoneticKu,
+  getLetterAudioUrl,
+} from '../data/kidsAcademy';
 
 export interface KidsQuranViewProps {
   playingGlobalAyah: number | null;
@@ -42,866 +60,16 @@ export interface KidsQuranViewProps {
   onTogglePlayPause: () => void;
 }
 
-type AcademyTab = 'surahs' | 'alphabet' | 'kids_duas' | 'quiz';
+type AcademyTab = 'surahs' | 'alphabet' | 'qaida' | 'kids_duas' | 'quiz';
 type SurahFilter = 'all' | 'easy' | 'medium' | 'memorized';
-type HarakatMode = 'plain' | 'fatha' | 'kasra' | 'damma' | 'sukun' | 'tanwin' | 'madd';
 type AlphabetSubTab = 'explore' | 'forms' | 'trace' | 'game';
+type MakhrajFilter = 'all' | 'halq' | 'lisan' | 'shafatan' | 'heavy';
+type GameModeType = 'letters' | 'harakat';
 
-interface ArabicLetterItem {
-  letter: string;
-  name: string;
-  soundHint: string;
-  makhrajKu: string;
-  isHeavy: boolean;
-  joinsNext: boolean;
-  exampleWord: string;
-  exampleSurah: string;
-  initialSample: string;
-  medialSample: string;
-  finalSample: string;
+interface GameOption {
+  letterItem: ArabicLetterItem;
+  mode: HarakatMode;
 }
-
-const ARABIC_LETTERS: ArabicLetterItem[] = [
-  {
-    letter: 'أ',
-    name: 'ئەلف',
-    soundHint: 'ئە / ئا',
-    makhrajKu: 'ژ گەروویێ خوارێ (ئەلفا قوڕگێ)',
-    isHeavy: false,
-    joinsNext: false,
-    exampleWord: 'أَحَدٌ',
-    exampleSurah: 'الإخلاص',
-    initialSample: 'أَحَدٌ',
-    medialSample: 'يَأْكُلُ',
-    finalSample: 'قَرَأَ',
-  },
-  {
-    letter: 'ب',
-    name: 'با',
-    soundHint: 'بە / بی / بو',
-    makhrajKu: 'ژ گرتنا هەردو لێڤان پێکڤە',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'بِسْمِ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'بِسْمِ',
-    medialSample: 'تَبَّتْ',
-    finalSample: 'رَبِّ',
-  },
-  {
-    letter: 'ت',
-    name: 'تا',
-    soundHint: 'تە / تی / تو',
-    makhrajKu: 'سەرێ زمانی ل بنیێ ددانێن سەری',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'تَبَّتْ',
-    exampleSurah: 'المسد',
-    initialSample: 'تَبَّتْ',
-    medialSample: 'يَتْلُو',
-    finalSample: 'بَيْتٍ',
-  },
-  {
-    letter: 'ث',
-    name: 'ثا',
-    soundHint: 'سە (زمان د ناڤ ددانان دا)',
-    makhrajKu: 'سەرێ زمانی د ناڤبەرا ددانێن سەری و خوارێ',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'ثُمَّ',
-    exampleSurah: 'التكاثر',
-    initialSample: 'ثُمَّ',
-    medialSample: 'كَوْثَرَ',
-    finalSample: 'بَعَثَ',
-  },
-  {
-    letter: 'ج',
-    name: 'جیم',
-    soundHint: 'جە / جی / جو',
-    makhrajKu: 'ناڤەڕاستا زمانی دگەل مەڵاشۆکا سەری',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'جَنَّةٍ',
-    exampleSurah: 'القدر',
-    initialSample: 'جَنَّةٍ',
-    medialSample: 'يَجْعَلْ',
-    finalSample: 'حَجَّ',
-  },
-  {
-    letter: 'ح',
-    name: 'حا',
-    soundHint: 'حە (پاقژ ژ ناڤەڕاستا گەروویێ)',
-    makhrajKu: 'ژ ناڤەڕاستا گەروویێ (بێ خشەخش)',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'حَامِيَةٌ',
-    exampleSurah: 'القارعة',
-    initialSample: 'حَمْدُ',
-    medialSample: 'رَحِيمِ',
-    finalSample: 'فَتْحُ',
-  },
-  {
-    letter: 'خ',
-    name: 'خا',
-    soundHint: 'خە / خی / خو (قەڵەو)',
-    makhrajKu: 'ژ سەریێ گەروویێ (نێزیکی دەڤی)',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'خَلَقَ',
-    exampleSurah: 'العلق',
-    initialSample: 'خَلَقَ',
-    medialSample: 'يَخْشَىٰ',
-    finalSample: 'تَنْسَخُ',
-  },
-  {
-    letter: 'د',
-    name: 'دال',
-    soundHint: 'دە / دی / دو',
-    makhrajKu: 'سەرێ زمانی ل بنیێ ددانێن سەری',
-    isHeavy: false,
-    joinsNext: false,
-    exampleWord: 'دِينِ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'دِينِ',
-    medialSample: 'يَدْعُ',
-    finalSample: 'أَحَدٌ',
-  },
-  {
-    letter: 'ذ',
-    name: 'ذال',
-    soundHint: 'زە (زمان د ناڤ ددانان دا)',
-    makhrajKu: 'سەرێ زمانی د ناڤبەرا ددانێن سەری و خوارێ',
-    isHeavy: false,
-    joinsNext: false,
-    exampleWord: 'ذِكْرَ',
-    exampleSurah: 'الشرح',
-    initialSample: 'ذِكْرَ',
-    medialSample: 'يَذْكُرُ',
-    finalSample: 'أَعُوذُ',
-  },
-  {
-    letter: 'ر',
-    name: 'را',
-    soundHint: 'ڕە / ڕی / ڕو',
-    makhrajKu: 'سەرێ زمانی ل ئەزمانێ ددانێن سەری',
-    isHeavy: false,
-    joinsNext: false,
-    exampleWord: 'رَبِّ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'رَبِّ',
-    medialSample: 'مَرْيَمَ',
-    finalSample: 'شَرِّ',
-  },
-  {
-    letter: 'ز',
-    name: 'زای',
-    soundHint: 'زە / زی / زو',
-    makhrajKu: 'سەرێ زمانی دگەل ددانێن خوارێ',
-    isHeavy: false,
-    joinsNext: false,
-    exampleWord: 'زُلْزِلَتِ',
-    exampleSurah: 'الزلزلة',
-    initialSample: 'زُلْزِلَتِ',
-    medialSample: 'يَزِيدُ',
-    finalSample: 'فَازَ',
-  },
-  {
-    letter: 'س',
-    name: 'سین',
-    soundHint: 'سە / سی / سو',
-    makhrajKu: 'سەرێ زمانی دگەل ددانێن خوارێ (فیتە)',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'سَلَامٌ',
-    exampleSurah: 'القدر',
-    initialSample: 'سَلَامٌ',
-    medialSample: 'بِسْمِ',
-    finalSample: 'النَّاسِ',
-  },
-  {
-    letter: 'ش',
-    name: 'شین',
-    soundHint: 'شە / شی / شو',
-    makhrajKu: 'ناڤەڕاستا زمانی دگەل مەڵاشۆکا سەری',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'شَرِّ',
-    exampleSurah: 'الفلق',
-    initialSample: 'شَرِّ',
-    medialSample: 'يَشْهَدُ',
-    finalSample: 'عَرْشِ',
-  },
-  {
-    letter: 'ص',
-    name: 'صاد',
-    soundHint: 'سە (قەڵەو)',
-    makhrajKu: 'سەرێ زمانی دگەل ددانێن خوارێ ب قەڵەوی',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'صَمَدُ',
-    exampleSurah: 'الإخلاص',
-    initialSample: 'صَمَدُ',
-    medialSample: 'نَصْرُ',
-    finalSample: 'عَصْرِ',
-  },
-  {
-    letter: 'ض',
-    name: 'ضاد',
-    soundHint: 'دە (قەڵەو)',
-    makhrajKu: 'تەنشتێ زمانی ل گەل ددانێن کورسی یێن سەری',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'ضَالِّينَ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'ضُحَىٰ',
-    medialSample: 'يَضْرِبُ',
-    finalSample: 'الْأَرْضَ',
-  },
-  {
-    letter: 'ط',
-    name: 'طا',
-    soundHint: 'تە (قەڵەو)',
-    makhrajKu: 'سەرێ زمانی ل بنیێ ددانێن سەری ب قەڵەوی',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'طَيْرًا',
-    exampleSurah: 'الفيل',
-    initialSample: 'طَيْرًا',
-    medialSample: 'أَطْعَمَ',
-    finalSample: 'صِرَاطَ',
-  },
-  {
-    letter: 'ظ',
-    name: 'ظا',
-    soundHint: 'زە (قەڵەو)',
-    makhrajKu: 'سەرێ زمانی د ناڤ ددانان دا ب قەڵەوی',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'ظَلَمَ',
-    exampleSurah: 'القرآن',
-    initialSample: 'ظَلَمَ',
-    medialSample: 'يَنْظُرُ',
-    finalSample: 'حَفِظَ',
-  },
-  {
-    letter: 'ع',
-    name: 'عەین',
-    soundHint: 'عە (ژ ناڤەڕاستا گەروویێ)',
-    makhrajKu: 'ژ ناڤەڕاستا گەروویێ ب ڕوونی',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'عَلَقٍ',
-    exampleSurah: 'العلق',
-    initialSample: 'عَلَقٍ',
-    medialSample: 'نَعْبُدُ',
-    finalSample: 'رَكَعَ',
-  },
-  {
-    letter: 'غ',
-    name: 'غەین',
-    soundHint: 'غە / غی / غو (قەڵەو)',
-    makhrajKu: 'ژ سەریێ گەروویێ ب نەرمی و قەڵەوی',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'غَيْرِ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'غَيْرِ',
-    medialSample: 'يَغْفِرُ',
-    finalSample: 'بَلَغَ',
-  },
-  {
-    letter: 'ف',
-    name: 'فا',
-    soundHint: 'فە / فی / فو',
-    makhrajKu: 'ناڤا لێڤا خوارێ دگەل سەرێ ددانێن سەری',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'فَلَقِ',
-    exampleSurah: 'الفلق',
-    initialSample: 'فَلَقِ',
-    medialSample: 'يَفْعَلُ',
-    finalSample: 'خَوْفٍ',
-  },
-  {
-    letter: 'ق',
-    name: 'قاف',
-    soundHint: 'قە (قەڵەو)',
-    makhrajKu: 'پشتا زمانی دگەل مەڵاشۆکا نەرم (قەڵەو)',
-    isHeavy: true,
-    joinsNext: true,
-    exampleWord: 'قُلْ',
-    exampleSurah: 'الإخلاص',
-    initialSample: 'قُلْ',
-    medialSample: 'يَقْرَأُ',
-    finalSample: 'فَلَقِ',
-  },
-  {
-    letter: 'ك',
-    name: 'کاف',
-    soundHint: 'کە / کی / کو',
-    makhrajKu: 'پشتا زمانی دگەل مەڵاشۆکا ڕەق و نەرم',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'كَوْثَرَ',
-    exampleSurah: 'الكوثر',
-    initialSample: 'كَوْثَرَ',
-    medialSample: 'يَكْتُبُ',
-    finalSample: 'مَالِكِ',
-  },
-  {
-    letter: 'ل',
-    name: 'لام',
-    soundHint: 'لە / لی / لو',
-    makhrajKu: 'لێڤێ زمانی دگەل پێشیا مەڵاشۆکا سەری',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'لَيْلَةِ',
-    exampleSurah: 'القدر',
-    initialSample: 'لَيْلَةِ',
-    medialSample: 'عَلَمَ',
-    finalSample: 'قُلْ',
-  },
-  {
-    letter: 'م',
-    name: 'میم',
-    soundHint: 'مە / می / مو',
-    makhrajKu: 'ژ لێڤان دگەل غوننەیا دفنێ',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'مَالِكِ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'مَالِكِ',
-    medialSample: 'الْحَمْدُ',
-    finalSample: 'سَلَامٌ',
-  },
-  {
-    letter: 'ن',
-    name: 'نوون',
-    soundHint: 'نە / نی / نو',
-    makhrajKu: 'سەرێ زمانی دگەل غوننەیا دفنێ',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'نَاسِ',
-    exampleSurah: 'الناس',
-    initialSample: 'نَصْرُ',
-    medialSample: 'جَنَّةٍ',
-    finalSample: 'دِينِ',
-  },
-  {
-    letter: 'ه',
-    name: 'ها',
-    soundHint: 'هە / هی / هو',
-    makhrajKu: 'ژ قووڵاهیا گەروویێ خوارێ',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'هُوَ',
-    exampleSurah: 'الإخلاص',
-    initialSample: 'هُوَ',
-    medialSample: 'يَهْدِي',
-    finalSample: 'اللَّهِ',
-  },
-  {
-    letter: 'و',
-    name: 'واو',
-    soundHint: 'وە / وی / وو',
-    makhrajKu: 'ژ خڕکرنا هەردو لێڤان بێ گرتن',
-    isHeavy: false,
-    joinsNext: false,
-    exampleWord: 'وَالْعَصْرِ',
-    exampleSurah: 'العصر',
-    initialSample: 'وَالْعَصْرِ',
-    medialSample: 'كَوْثَرَ',
-    finalSample: 'يَتْلُو',
-  },
-  {
-    letter: 'ي',
-    name: 'یا',
-    soundHint: 'یە / یی / یو',
-    makhrajKu: 'ناڤەڕاستا زمانی دگەل مەڵاشۆکێ',
-    isHeavy: false,
-    joinsNext: true,
-    exampleWord: 'يَوْمِ',
-    exampleSurah: 'الفاتحة',
-    initialSample: 'يَوْمِ',
-    medialSample: 'دِينِ',
-    finalSample: 'الَّذِي',
-  },
-];
-
-interface KidsDuaItem {
-  id: string;
-  titleKu: string;
-  occasionKu: string;
-  reciterKu: string;
-  arabic: string;
-  meaningKu: string;
-}
-
-const KIDS_DUAS: KidsDuaItem[] = [
-  {
-    id: 'before_eat',
-    titleKu: 'بەری خارن و ڤەخارنێ',
-    occasionKu: 'ب دەستێ ڕاستێ بێژە:',
-    reciterKu: 'ب دەنگێ سروشتیێ مرۆڤی',
-    arabic: 'بِسْمِ اللَّهِ',
-    meaningKu: 'ب ناڤێ خودێ (دەست ب خارنێ دکەم).',
-  },
-  {
-    id: 'after_eat',
-    titleKu: 'پشتی خارنێ',
-    occasionKu: 'سوپاسییا خودێ بکە:',
-    reciterKu: 'حەمەد الدریهم (حصن المسلم)',
-    arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ',
-    meaningKu: 'سوپاس بۆ وی خودایێ ئەڤ خارنە دایە من و ب ڕزقێ من کری، بێ هێز و شیانا من.',
-  },
-  {
-    id: 'parents',
-    titleKu: 'دوعا بۆ دایک و بابان',
-    occasionKu: 'د هەر نڤێژەکێ دا بخوینە:',
-    reciterKu: 'مشاری ڕاشد العفاسی',
-    arabic: 'وَقُل رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
-    meaningKu: 'بێژە: خودایێ من، دلۆڤانیێ پێ ببە هەر وەکی وان ب بچووکی ئەز خودان کریم.',
-  },
-  {
-    id: 'knowledge',
-    titleKu: 'دوعا زانین و زیرەکیێ',
-    occasionKu: 'بەری خواندنا قوتابخانێ و قورئانێ:',
-    reciterKu: 'مشاری ڕاشد العفاسی',
-    arabic: 'رَبِّ زِدْنِي عِلْمًا',
-    meaningKu: 'خودایێ من، زانین و تێگەهشتنا من زێدە بکە.',
-  },
-  {
-    id: 'sleep',
-    titleKu: 'بەری نڤستنێ',
-    occasionKu: 'دەمێ دچیە سەر جهێ نڤستنێ:',
-    reciterKu: 'حەمەد الدریهم (حصن المسلم)',
-    arabic: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
-    meaningKu: 'خودایێ من، ب ناڤێ تە دمرم (دنڤم) و ب ناڤێ تە ساخ دبمەڤە.',
-  },
-  {
-    id: 'wake_up',
-    titleKu: 'ل دەمێ هشیاربوونێ',
-    occasionKu: 'هەر سپێدێ دەمێ ژ خەو ڕادبی:',
-    reciterKu: 'مشاری ڕاشد العفاسی',
-    arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',
-    meaningKu: 'سوپاس بۆ وی خودایێ ئەم ساخ کرینەڤە پشتی مراندنا مە (خەوێ) و زڤڕین بۆ لایێ وی یە.',
-  },
-  {
-    id: 'leave_home',
-    titleKu: 'دەمێ دەرکەفتنێ ژ مالێ',
-    occasionKu: 'بۆ پاراستنێ د ڕێکێ دا:',
-    reciterKu: 'مشاری ڕاشد العفاسی',
-    arabic: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
-    meaningKu: 'ب ناڤێ خودێ، من پشت ب خودێ گەرم کر، چ هێز و شیان نینن ژبلی ب خودێ.',
-  },
-  {
-    id: 'enter_home',
-    titleKu: 'دەمێ چوونا ناڤ مالێ',
-    occasionKu: 'ب گرنژین و سڵاڤ ڤە بچە ژوور:',
-    reciterKu: 'حەمەد الدریهم (حصن المسلم)',
-    arabic: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
-    meaningKu: 'ب ناڤێ خودێ چووینە ژوور، و ب ناڤێ خودێ دەرکەفتین، و مە پشت ب خودایێ خۆ گەرم کر.',
-  },
-  {
-    id: 'riding',
-    titleKu: 'ل دەمێ سواربوونا ترۆمبێلێ',
-    occasionKu: 'دەمێ ب سەفەر یان بۆ قوتابخانێ دچی:',
-    reciterKu: 'مشاری ڕاشد العفاسی',
-    arabic: 'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ',
-    meaningKu: 'پاکی بۆ وی خودایێ ئەڤە بۆ مە ڕام کری و مە ب خۆ شیانێن وێ نەبوون.',
-  },
-  {
-    id: 'greeting',
-    titleKu: 'سڵاڤا موسلمانان',
-    occasionKu: 'ل گەل دایک، باب، مامۆستا و هەڤاڵان:',
-    reciterKu: 'ب دەنگێ سروشتیێ مرۆڤی',
-    arabic: 'السَّلَامُ عَلَيْكُمْ',
-    meaningKu: 'ئاشتی و سەلامەتییا خودێ ل سەر هەوە بیت.',
-  },
-];
-
-type QuizCategory = 'all' | 'quran' | 'prophets' | 'worship';
-
-interface KidsQuizQuestion {
-  id: number;
-  category: Exclude<QuizCategory, 'all'>;
-  questionKu: string;
-  arabicSnippet?: string;
-  options: string[];
-  correctIndex: number;
-  explanationKu: string;
-}
-
-const KIDS_QUIZ: KidsQuizQuestion[] = [
-  {
-    id: 1,
-    category: 'quran',
-    questionKu: 'ئەڤ ئایەتا پیرۆز د کیژ سوورەتێ دایە؟',
-    arabicSnippet: 'قُلْ هُوَ اللَّهُ أَحَدٌ',
-    options: ['سوورەتا الإخلاص', 'سوورەتا الفلق', 'سوورەتا الناس'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! ئەڤە ئایەتا ئێکێ یا سوورەتا الإخلاصە کو خێرا وێ وەک سێیەکا قورئانێ یە.',
-  },
-  {
-    id: 2,
-    category: 'quran',
-    questionKu: 'کورتترین سوورەت د هەمی قورئانا پیرۆز دا کیژکە؟',
-    options: ['سوورەتا الفاتحة', 'سوورەتا الكوثر', 'سوورەتا العصر'],
-    correctIndex: 1,
-    explanationKu: 'دەستخۆش! سوورەتا الكوثر ب تنێ ٣ ئایەتن و کورتترین سوورەتا قورئانێ یە.',
-  },
-  {
-    id: 3,
-    category: 'quran',
-    questionKu: 'ئەڤ ئایەتە د کیژ سوورەتێ دایە؟',
-    arabicSnippet: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
-    options: ['سوورەتا النصر', 'سوورەتا الفاتحة', 'سوورەتا التين'],
-    correctIndex: 1,
-    explanationKu: 'زۆر جوانە! ئەڤە د سوورەتا الفاتحة دایە کو د هەر ڕکاتەکا نڤێژێ دا دهێتە خواندن.',
-  },
-  {
-    id: 4,
-    category: 'quran',
-    questionKu: 'ئەڤ ئایەتە بەحسا کیژ شەڤا پیرۆز دکەت؟',
-    arabicSnippet: 'إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ',
-    options: ['شەڤا قەدرێ (القدر)', 'شەڤا ئەینیێ', 'ڕۆژا جەژنێ'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! شەڤا قەدرێ ژ هزار هەیڤان ب خێرترە.',
-  },
-  {
-    id: 5,
-    category: 'worship',
-    questionKu: 'پێغەمبەرێ مە ﷺ د بەری هەر کارەکی دا چ دگۆت؟',
-    options: ['بِسْمِ اللَّهِ', 'سڵاڤ', 'پاشان'],
-    correctIndex: 0,
-    explanationKu: 'بژیت! ب گۆتنا بِسْمِ اللَّهِ خودێ بەرەکەتێ دئێخیتە کارێ مە.',
-  },
-  {
-    id: 6,
-    category: 'quran',
-    questionKu: 'ئەڤ ئایەتە د کیژ سوورەتێ دایە؟',
-    arabicSnippet: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ',
-    options: ['سوورەتا الفلق', 'سوورەتا الناس', 'سوورەتا قريش'],
-    correctIndex: 1,
-    explanationKu: 'ڕاستە! سوورەتا الناس دویماهی سوورەتا قورئانا پیرۆزە (١١٤).',
-  },
-  {
-    id: 7,
-    category: 'quran',
-    questionKu: 'هەژمارا هەمی جوزئێن قورئانا پیرۆز چەندە؟',
-    options: ['١٠ جوزئـ', '٣٠ جوزئـ', '٦٠ جوزئـ'],
-    correctIndex: 1,
-    explanationKu: 'دەستخۆش! قورئان ژ ٣٠ جوزئان و ١١٤ سوورەتان پێکدهێت.',
-  },
-  {
-    id: 8,
-    category: 'quran',
-    questionKu: 'کیژ حەرەکەت دەنگێ (ئە / َ) ددەتە پیتێ؟',
-    options: ['فەتحە (ـَ)', 'کەسرە (ـِ)', 'زەممە (ـُ)'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! فەتحە ل سەر پیتێ دهێت و دەنگێ (ـە / ا) ددەت.',
-  },
-  {
-    id: 9,
-    category: 'worship',
-    questionKu: 'هژمارا نڤێژێن فەرز د هەر ڕۆژەکێ دا چەندن؟',
-    options: ['٣ نڤێژ', '٥ نڤێژ', '٧ نڤێژ'],
-    correctIndex: 1,
-    explanationKu: 'زۆر ڕاستە! سپێدە، نیڤڕۆ، ئێڤار، مەغرەب، عیشا.',
-  },
-  {
-    id: 10,
-    category: 'quran',
-    questionKu: 'سوورەتا «الفيل» بەحسا کیژ گیانەوەری دکەت کو خودێ کەعبە پێ پاراست؟',
-    options: ['فیل (الأصحاب الفيل)', 'هەسپ', 'کۆتر'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین پاڵەوان! سوورەتا الفيل بەحسا پاراستنا کەعبا پیرۆز دکەت.',
-  },
-  {
-    id: 11,
-    category: 'quran',
-    questionKu: 'ئێکەم ئایەتا قورئانێ یا هاتیە خوارێ بۆ پێغەمبەری ﷺ کیژ بوو؟',
-    arabicSnippet: 'اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ',
-    options: ['سوورەتا العلق', 'سوورەتا الفاتحة', 'سوورەتا العصر'],
-    correctIndex: 0,
-    explanationKu: 'زۆر باشە! ئێکەم پەیڤا هاتییە خوارێ (اقْرَأْ - بخوینە) بوو د سوورەتا العلق دا.',
-  },
-  {
-    id: 12,
-    category: 'quran',
-    questionKu: 'درێژترین سوورەتا قورئانا پیرۆز کیژکە؟',
-    options: ['سوورەتا البقرة', 'سوورەتا آل عمران', 'سوورەتا النساء'],
-    correctIndex: 0,
-    explanationKu: 'بژیت! سوورەتا البقرة ٢٨٦ ئایەتن و درێژترین سوورەتا قورئانێ یە.',
-  },
-  {
-    id: 13,
-    category: 'quran',
-    questionKu: 'پێغەمبەری ﷺ کیژ سوورەت ب «دایکا قورئانێ» (أم القرآن) ناڤ کریە؟',
-    options: ['سوورەتا الفاتحة', 'سوورەتا يس', 'سوورەتا الملك'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! سوورەتا الفاتحة کلیلا قورئانێ و دایکا کتێبێ یە.',
-  },
-  {
-    id: 14,
-    category: 'quran',
-    questionKu: 'کیژ سوورەت بێی «بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ» دەست پێدکەت؟',
-    options: ['سوورەتا التوبة', 'سوورەتا الأنفال', 'سوورەتا الكهف'],
-    correctIndex: 0,
-    explanationKu: 'زۆر ڕاستە! سوورەتا التوبة ب تنێ بێ بسملة دەست پێدکەت.',
-  },
-  {
-    id: 15,
-    category: 'quran',
-    questionKu: 'د کیژ سوورەتێ دا دوو جاران «بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ» هاتییە؟',
-    options: ['سوورەتا النمل', 'سوورەتا المائدة', 'سوورەتا يوسف'],
-    correctIndex: 0,
-    explanationKu: 'زیرەکە! جارەکێ ل دەستپێکا سوورەتێ و جارەکێ د ناما سولەیمانی (ع.س) دا ل ئایەتا ٣٠.',
-  },
-  {
-    id: 16,
-    category: 'quran',
-    questionKu: 'خێرا خواندنا ئایەتێ «آية الكرسي» پشتی هەر نڤێژەکا فەرز چییە؟',
-    arabicSnippet: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ',
-    options: ['چ تشت ڕێگریێ ل چوونا بەحەشتێ ناکەت ژبلی مرنێ', 'ب تنێ ١ خێر هەیە', 'تەنێ بۆ ڕەمەزانێ یە'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! آية الكرسي مەزنترین ئایەتا قورئانێ یە (البقرة: ٢٥٥).',
-  },
-  {
-    id: 17,
-    category: 'quran',
-    questionKu: 'ڕۆژا ئەینیێ خواندنا کیژ سوورەتێ نور و ڕۆناهیێ ددەتە د ناڤبەرا دوو ئەینیان؟',
-    options: ['سوورەتا الكهف', 'سوورەتا القدر', 'سوورەتا العاديات'],
-    correctIndex: 0,
-    explanationKu: 'دەستخۆش! سوورەتا الكهف سوننەتە ل ڕۆژا ئەینیێ بهێتە خواندن.',
-  },
-  {
-    id: 18,
-    category: 'quran',
-    questionKu: 'کیژ حەرەکەت دەنگێ (ئو / ُ) ددەتە پیتا عەرەبی؟',
-    options: ['زەممە (ـُ)', 'فەتحە (ـَ)', 'کەسرە (ـِ)'],
-    correctIndex: 0,
-    explanationKu: 'ڕاستە! زەممە ل سەر پیتێ وەک واوەکا بچووک دهێت.',
-  },
-  {
-    id: 19,
-    category: 'quran',
-    questionKu: 'قورئانا پیرۆز ژ چەند سوورەتان پێکدهێت؟',
-    options: ['١٠٠ سوورەت', '١١٤ سوورەت', '٩٩ سوورەت'],
-    correctIndex: 1,
-    explanationKu: 'ئافەرین! ژ الفاتحة (١) هەتا الناس (١١٤).',
-  },
-  {
-    id: 20,
-    category: 'quran',
-    questionKu: 'ئەڤ ئایەتە د کیژ سوورەتێ دایە؟',
-    arabicSnippet: 'وَالْعَصْرِ ۝ إِنَّ الْإِنسَانَ لَفِي خُسْرٍ',
-    options: ['سوورەتا التكاثر', 'سوورەتا العصر', 'سوورەتا الهمزة'],
-    correctIndex: 1,
-    explanationKu: 'زۆر باشە! سوورەتا العصر بەحسا قیمەتێ دەمی و ئیمان و کارێ چاک دکەت.',
-  },
-  {
-    id: 21,
-    category: 'quran',
-    questionKu: 'سوورەتێن «المُعَوِّذَتَيْن» بۆ پاراستنێ کیژ دوو سوورەتن؟',
-    options: ['الفلق و الناس', 'الكوثر و الماعون', 'الضحى و الشرح'],
-    correctIndex: 0,
-    explanationKu: 'دەستخۆش! الفلق و الناس سپێدێ و ئێڤاریان و بەری نڤستنێ دهێنە خواندن.',
-  },
-  {
-    id: 22,
-    category: 'quran',
-    questionKu: 'ئەڤ ئایەتە د کیژ سوورەتێ دایە؟',
-    arabicSnippet: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ',
-    options: ['سوورەتا الرحمن', 'سوورەتا الواقعة', 'سوورەتا الملك'],
-    correctIndex: 0,
-    explanationKu: 'بژیت! ئەڤ ئایەتە ٣١ جاران د سوورەتا الرحمن دا هاتییە بۆ بیرئینانا نیعمەتێن خودێ.',
-  },
-  {
-    id: 23,
-    category: 'quran',
-    questionKu: 'هەر کەسێ پیتەکێ ژ قورئانێ بخوینیت چەند خێر بۆ وی دهێنە نڤیسین؟',
-    options: ['١٠ خێر', '٢ خێر', '٥ خێر'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! هەر پیتەک خێرەکە و هەر خێرەک ب دەهـ بەرامبەرە.',
-  },
-  {
-    id: 24,
-    category: 'prophets',
-    questionKu: 'دویماهی پێغەمبەرێ خودێ یێ هاتییە شاندن بۆ هەمی مرۆڤایەتیێ کێ یە؟',
-    options: ['پێغەمبەر موحەممەد ﷺ', 'پێغەمبەر عیسا (ع.س)', 'پێغەمبەر مووسا (ع.س)'],
-    correctIndex: 0,
-    explanationKu: 'اللهم صل على محمد ﷺ! ئەو خاتەم و دویماهییا هەمی پێغەمبەرانە.',
-  },
-  {
-    id: 25,
-    category: 'prophets',
-    questionKu: 'پێغەمبەر موحەممەد ﷺ ل کیژ باژێڕێ پیرۆز ژدایک بوو؟',
-    options: ['مەککەیا پیرۆز', 'قودس', 'مەدینە'],
-    correctIndex: 0,
-    explanationKu: 'دەستخۆش! پێغەمبەر ﷺ ل سالا ٥٧١ ز (سالا فیلی) ل مەککێ ژدایک بوو.',
-  },
-  {
-    id: 26,
-    category: 'prophets',
-    questionKu: 'ناڤێ باب و دایکا پێغەمبەرێ مە ﷺ چ بوو؟',
-    options: ['عەبدوللا و ئامینە', 'ئەبوبەکر و عائیشە', 'ئیبراهیم و سارە'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! عەبدوللایێ کوڕێ عەبدولموتەلیبی و ئامینا کچا وەهبی.',
-  },
-  {
-    id: 27,
-    category: 'prophets',
-    questionKu: 'کیژ فریشتە وەحی و قورئانا پیرۆز ژ لایێ خودێ ڤە دئینا بۆ پێغەمبەری ﷺ؟',
-    options: ['جبریل (ع.س)', 'میکائیل (ع.س)', 'ئیسرافیل (ع.س)'],
-    correctIndex: 0,
-    explanationKu: 'زۆر ڕاستە! جبریل (الروح الأمین) قورئان گەهاندە دڵێ پێغەمبەری ﷺ.',
-  },
-  {
-    id: 28,
-    category: 'prophets',
-    questionKu: 'کیژ پێغەمبەری پاپۆڕا مەزن دروست کر بۆ پاراستنا باوەرداران ژ تۆفانێ؟',
-    options: ['پێغەمبەر نووح (ع.س)', 'پێغەمبەر سولەیمان (ع.س)', 'پێغەمبەر داوود (ع.س)'],
-    correctIndex: 0,
-    explanationKu: 'بژیت! پاپۆڕا نووح پێغەمبەری ل سەر چیایێ جودی سەکنى.',
-  },
-  {
-    id: 29,
-    category: 'prophets',
-    questionKu: 'کیژ پێغەمبەر خودێ ژ زکێ نەهەنگی (ماسیێ مەزن) دەرخست و ڕزگار کر؟',
-    options: ['پێغەمبەر یوونس (ع.س)', 'پێغەمبەر یوسف (ع.س)', 'پێغەمبەر ئەیووب (ع.س)'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! د زکێ ماسی دا گۆت: لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ.',
-  },
-  {
-    id: 30,
-    category: 'prophets',
-    questionKu: 'پێغەمبەر ئیبراهیم و کوڕێ وی ئیسماعیل (ع.س) چ ئاڤا کرن؟',
-    options: ['کەعبا پیرۆز (بیت الله)', 'مەسجیدا نەبەوی', 'قەسرێ سەلەمان'],
-    correctIndex: 0,
-    explanationKu: 'زۆر جوانە! وان بناغێ کەعبا پیرۆز ل مەککێ بلند کر.',
-  },
-  {
-    id: 31,
-    category: 'prophets',
-    questionKu: 'د هەوارا ئەشکەفتا سەورێ دا دەمێ کۆچێ بۆ مەدینێ کێ دگەل پێغەمبەری ﷺ بوو؟',
-    options: ['ئەبوبەکرێ سدیق (ر.ض)', 'عومەرێ کوڕێ خەتابی (ر.ض)', 'عەلیێ کوڕێ ئەبوتالبی (ر.ض)'],
-    correctIndex: 0,
-    explanationKu: 'دەستخۆش! قورئان بەحسا وێ دکەت: إِذْ يَقُولُ لِصَاحِبِهِ لَا تَحْزَنْ إِنَّ اللَّهَ مَعَنَا.',
-  },
-  {
-    id: 32,
-    category: 'prophets',
-    questionKu: 'کیژ پێغەمبەر خودێ فێری ئاخفتنێ دگەل بالندە و مێریان کربوو؟',
-    options: ['پێغەمبەر سولەیمان (ع.س)', 'پێغەمبەر زەکەریا (ع.س)', 'پێغەمبەر هوود (ع.س)'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! پێغەمبەر سولەیمان (ع.س) سوپاسیا خودێ دکر ل سەر وێ نیعمەتێ.',
-  },
-  {
-    id: 33,
-    category: 'prophets',
-    questionKu: 'لەقەبێ پێغەمبەرێ مە ﷺ بەری هاتنا ئیسلامێ ل ناڤ خەلکێ مەککێ چ بوو؟',
-    options: ['الصادق الأمين (ڕاستگۆیێ ئەمین)', 'بازرگان', 'شاعیر'],
-    correctIndex: 0,
-    explanationKu: 'زۆر ڕاستە! هەمی خەلکی ئەمانەتێن خۆ ل دەڤ وی ددانان.',
-  },
-  {
-    id: 34,
-    category: 'prophets',
-    questionKu: 'ناڤێ کچا خۆشتڤی یا پێغەمبەری ﷺ کو دایکا حەسەن و حوسەینی بوو کێ بوو؟',
-    options: ['فاتیمە (ر.ض)', 'ئاسیا', 'سارە'],
-    correctIndex: 0,
-    explanationKu: 'بژیت! سەییدە فاتیمەیا زەهرا (خودێ ژێ ڕازی بیت).',
-  },
-  {
-    id: 35,
-    category: 'worship',
-    questionKu: 'ستوینێن ئیسلامێ (أركان الإسلام) چەندن؟',
-    options: ['٣ ستوین', '٥ ستوین', '٦ ستوین'],
-    correctIndex: 1,
-    explanationKu: 'شەهادەت، نڤێژ، زەکات، ڕۆژیا ڕەمەزانێ، حەجا مالا خودێ.',
-  },
-  {
-    id: 36,
-    category: 'worship',
-    questionKu: 'بەری دەستپێکرنا نڤێژێ پێدڤییە مرۆڤێ موسلمان چ بکەت؟',
-    options: ['دەستنڤێژێ (الوضوء) بگریت', 'بخەو بچیت', 'تەنێ دەستێ خۆ بشۆت'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! پاقژی و دەستنڤێژ کلیلا قەبوولبوونا نڤێژێ یە.',
-  },
-  {
-    id: 37,
-    category: 'worship',
-    questionKu: 'دەمێ موسلمان نڤێژێ دکەن ڕویێ خۆ ددەنە کیژ ئالی؟',
-    options: ['ئالیێ کەعبا پیرۆز (قیبلە)', 'هەر ئالیەکی', 'ئالیێ باکووری'],
-    correctIndex: 0,
-    explanationKu: 'دەستخۆش! کەعبا پیرۆز ل مەککێ قیبلەیا هەمی موسلمانانە.',
-  },
-  {
-    id: 38,
-    category: 'worship',
-    questionKu: 'ل کیژ هەیڤا پیرۆز موسلمان ژ سپێدێ هەتا مەغرەبێ ب ڕۆژی دبن؟',
-    options: ['هەیڤا ڕەمەزانێ', 'هەیڤا موحەرەمێ', 'هەیڤا شەعبانێ'],
-    correctIndex: 0,
-    explanationKu: 'زۆر ڕاستە! قورئان ژی د هەیڤا ڕەمەزانێ دا هاتییە خوارێ.',
-  },
-  {
-    id: 39,
-    category: 'worship',
-    questionKu: 'ل دەمێ پشمینێ (العطاس) موسلمان چ دبێژیت و یێ بەرامبەر چ بەرسڤێ ددەت؟',
-    options: ['الْحَمْدُ لِلَّهِ — يَرْحَمُكَ اللَّهُ', 'بێدەنگ دمینیت', 'ب تنێ سڵاڤ'],
-    correctIndex: 0,
-    explanationKu: 'جوانە! یێ دپشمیت دبێژیت الحمد لله، و هەڤالێ وی دبێژیت يرحمك الله.',
-  },
-  {
-    id: 40,
-    category: 'worship',
-    questionKu: 'بۆ خارن و ڤەخارن و سڵاڤکرنێ پێدڤییە زارۆک کیژ دەستێ خۆ بکاربینیت؟',
-    options: ['دەستێ ڕاستێ', 'دەستێ چەپێ', 'کەیفا خۆ'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! پێغەمبەری ﷺ هەردەم ب دەستێ ڕاستێ خارن و ڤەخارن دکر.',
-  },
-  {
-    id: 41,
-    category: 'worship',
-    questionKu: 'ئەگەر تە گوهـ ل سڵاڤا «السَّلَامُ عَلَيْكُمْ» بوو، باشترین بەرسڤ چییە؟',
-    options: ['وَعَلَيْكُمُ السَّلَامُ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ', 'ب تنێ هێلو', 'بێ دەنگی'],
-    correctIndex: 0,
-    explanationKu: 'زۆر باشە! سڵاڤکرن حەزژێکرن و ئاشتیێ د ناڤبەرا موسلمانان دا زێدە دکەت.',
-  },
-  {
-    id: 42,
-    category: 'worship',
-    questionKu: 'دەمێ گوهلێبوونا بانگێ نڤێژێ چ پێدڤییە بکەین؟',
-    options: ['وەک بانگدەری پەیڤان دووبارە بکەین و پاشی دوعایا بانگی بێژین', 'دەنگێ تەلەفۆنێ بلند بکەین', 'تەنێ بچینە دەرڤە'],
-    correctIndex: 0,
-    explanationKu: 'ئافەرین! ل پەیڤا (حي على الصلاة/الفلاح) ژی دبێژین (لا حول ولا قوة إلا بالله).',
-  },
-  {
-    id: 43,
-    category: 'worship',
-    questionKu: 'باشترین کار پشتی باوەریا ب خودێ بۆ چوونا بەحەشتێ د ڕەفتارێن مالێ دا کیژکە؟',
-    options: ['گوهداریکرن و خزمەتکرنا دایک و بابان', 'شەرکردن دگەل خوشک و برایان', 'تووڕەبوون'],
-    correctIndex: 0,
-    explanationKu: 'زۆر ڕاستە! بەحەشت ل بن پێیێن دایکێن هەوەیە و خودێ فەرمانا قەنجیێ دگەل دایک و بابان کریە.',
-  },
-  {
-    id: 44,
-    category: 'worship',
-    questionKu: 'د هەر ئێک ژ پێنج نڤێژان دا کیژ نڤێژ ب تنێ ٢ ڕکاتە؟',
-    options: ['نڤێژا سپێدێ (الفجر)', 'نڤێژا مەغرەبێ', 'نڤێژا نیڤڕۆیێ'],
-    correctIndex: 0,
-    explanationKu: 'دەستخۆش! سپێدە ٢ ڕکاتە، مەغرەب ٣ ڕکاتە، نیڤڕۆ و ئێڤار و عیشا ٤ ڕکاتن.',
-  },
-  {
-    id: 45,
-    category: 'worship',
-    questionKu: 'کەسێ پێغەمبەری ﷺ د شەڤ و ڕۆژێ دا د خەما هەمی موسلمانان دا بوو و دوعا بۆ دکرن؛ ناڤێ وی چییە؟',
-    options: ['موحەممەد ڕەسولوللا ﷺ', 'قاروون', 'ئەبرەهە'],
-    correctIndex: 0,
-    explanationKu: 'اللهم صل وسلم على نبينا محمد ﷺ! ئەو دلۆڤانییا خودێ یە بۆ هەمی جیهانێ.',
-  },
-];
 
 function playSoftChime(freq = 660) {
   try {
@@ -946,6 +114,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   const [activeWord, setActiveWord] = useState<WordToken | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Kids Surah Hifz hide/reveal mode
+  const [surahHifzHide, setSurahHifzHide] = useState(false);
+  const [revealedKidsAyahs, setRevealedKidsAyahs] = useState<number[]>([]);
+
   // Hifz repeat playback state inside selected surah
   const [repeatTarget, setRepeatTarget] = useState<1 | 3 | 5>(3);
   const [repeatingAyahNum, setRepeatingAyahNum] = useState<number | null>(null);
@@ -959,6 +131,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   const wordAudioRef = useRef<HTMLAudioElement | null>(null);
   const duaAudioRef = useRef<HTMLAudioElement | null>(null);
   const letterAudioRef = useRef<HTMLAudioElement | null>(null);
+  const sequenceTimerRef = useRef<number | null>(null);
   const [playingDuaId, setPlayingDuaId] = useState<string | null>(null);
 
   // Persistent kid academy progress
@@ -972,6 +145,13 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   const [practicedLetters, setPracticedLetters] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('quran_kids_letters') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [masteredWords, setMasteredWords] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('quran_kids_words') || '[]');
     } catch {
       return [];
     }
@@ -991,10 +171,18 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     }
   });
 
-  // Alphabet & Quiz UI state
+  // Alphabet & Makhraj Studio state
   const [alphabetSubTab, setAlphabetSubTab] = useState<AlphabetSubTab>('explore');
   const [harakatMode, setHarakatMode] = useState<HarakatMode>('fatha');
+  const [makhrajFilter, setMakhrajFilter] = useState<MakhrajFilter>('all');
   const [selectedLetter, setSelectedLetter] = useState<ArabicLetterItem>(ARABIC_LETTERS[0]);
+  const [playingSeqMode, setPlayingSeqMode] = useState<HarakatMode | null>(null);
+  const [playingExample, setPlayingExample] = useState(false);
+
+  // Qaida Word-Builder state
+  const [qaidaLessonIdx, setQaidaLessonIdx] = useState(0);
+  const [activeQaidaWordId, setActiveQaidaWordId] = useState<string | null>(null);
+  const [activeQaidaSylIdx, setActiveQaidaSylIdx] = useState<number | null>(null);
 
   // Tracing Canvas state
   const traceCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1006,10 +194,19 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   const [traceStrokeCount, setTraceStrokeCount] = useState<number>(0);
   const [traceSuccessNotice, setTraceSuccessNotice] = useState<boolean>(false);
 
-  // Interactive Alphabet Discovery Game state
-  const [gameTargetIndex, setGameTargetIndex] = useState<number>(0);
-  const [gameOptions, setGameOptions] = useState<number[]>([0, 1, 2, 3]);
-  const [gamePickedIndex, setGamePickedIndex] = useState<number | null>(null);
+  // Interactive Alphabet & Harakat Discovery Game state
+  const [gameModeType, setGameModeType] = useState<GameModeType>('harakat');
+  const [gameTarget, setGameTarget] = useState<GameOption>({
+    letterItem: ARABIC_LETTERS[1],
+    mode: 'fatha',
+  });
+  const [gameOptions, setGameOptions] = useState<GameOption[]>([
+    { letterItem: ARABIC_LETTERS[1], mode: 'fatha' },
+    { letterItem: ARABIC_LETTERS[1], mode: 'kasra' },
+    { letterItem: ARABIC_LETTERS[1], mode: 'damma' },
+    { letterItem: ARABIC_LETTERS[1], mode: 'madd' },
+  ]);
+  const [gamePickedIdx, setGamePickedIdx] = useState<number | null>(null);
   const [gameStreak, setGameStreak] = useState<number>(0);
   const [gameScore, setGameScore] = useState<number>(0);
   const [gameStarted, setGameStarted] = useState<boolean>(false);
@@ -1028,6 +225,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   }, [practicedLetters]);
 
   useEffect(() => {
+    localStorage.setItem('quran_kids_words', JSON.stringify(masteredWords));
+  }, [masteredWords]);
+
+  useEffect(() => {
     localStorage.setItem('quran_kids_duas', JSON.stringify(completedDuas));
   }, [completedDuas]);
 
@@ -1039,10 +240,14 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     if (!selectedSurah) {
       stopHifzRepeat();
       setActiveWord(null);
+      setSurahHifzHide(false);
+      setRevealedKidsAyahs([]);
       return;
     }
     setLoading(true);
     setActiveWord(null);
+    setSurahHifzHide(false);
+    setRevealedKidsAyahs([]);
     fetchSurahWithTranslations(selectedSurah)
       .then(async (data) => {
         setAyahs(data);
@@ -1061,37 +266,38 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     memorized.length * 5 +
     completedDuas.length +
     Math.floor(practicedLetters.length / 3) +
+    masteredWords.length * 2 +
     quizCorrectIds.length * 2;
 
   const levelInfo = useMemo(() => {
-    if (totalStars >= 100)
-      return { level: 5, title: 'حافزێ بچووک', nextTarget: 150, progress: 100 };
-    if (totalStars >= 60)
+    if (totalStars >= 120)
+      return { level: 5, title: 'حافزێ بچووک', nextTarget: 180, progress: 100 };
+    if (totalStars >= 70)
       return {
         level: 4,
         title: 'پاڵەوانێ جزء عمّ',
-        nextTarget: 100,
-        progress: Math.round(((totalStars - 60) / 40) * 100),
+        nextTarget: 120,
+        progress: Math.round(((totalStars - 70) / 50) * 100),
       };
-    if (totalStars >= 30)
+    if (totalStars >= 35)
       return {
         level: 3,
         title: 'خوێندەکارێ زیرەک',
-        nextTarget: 60,
-        progress: Math.round(((totalStars - 30) / 30) * 100),
+        nextTarget: 70,
+        progress: Math.round(((totalStars - 35) / 35) * 100),
       };
-    if (totalStars >= 10)
+    if (totalStars >= 12)
       return {
         level: 2,
         title: 'دۆستێ قورئانێ',
-        nextTarget: 30,
-        progress: Math.round(((totalStars - 10) / 20) * 100),
+        nextTarget: 35,
+        progress: Math.round(((totalStars - 12) / 23) * 100),
       };
     return {
       level: 1,
       title: 'دەستپێکا گەش',
-      nextTarget: 10,
-      progress: Math.round((totalStars / 10) * 100),
+      nextTarget: 12,
+      progress: Math.round((totalStars / 12) * 100),
     };
   }, [totalStars]);
 
@@ -1105,6 +311,11 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       id: 'letters',
       title: 'شارەزایێ پیتان',
       unlocked: practicedLetters.length >= 10,
+    },
+    {
+      id: 'qaida',
+      title: 'فێرخوازێ قاعیدێ',
+      unlocked: masteredWords.length >= 6,
     },
     {
       id: 'duas',
@@ -1122,6 +333,121 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       unlocked: memorized.length >= 10,
     },
   ];
+
+  const clearAudioSequence = useCallback(() => {
+    if (sequenceTimerRef.current !== null) {
+      window.clearTimeout(sequenceTimerRef.current);
+      sequenceTimerRef.current = null;
+    }
+    setPlayingSeqMode(null);
+    setPlayingExample(false);
+    setActiveQaidaWordId(null);
+    setActiveQaidaSylIdx(null);
+  }, []);
+
+  const stopDuaAndLetterAudio = useCallback(() => {
+    clearAudioSequence();
+    if (duaAudioRef.current) {
+      duaAudioRef.current.pause();
+      duaAudioRef.current.currentTime = 0;
+    }
+    if (letterAudioRef.current) {
+      letterAudioRef.current.onended = null;
+      letterAudioRef.current.pause();
+      letterAudioRef.current.currentTime = 0;
+    }
+    setPlayingDuaId(null);
+  }, [clearAudioSequence]);
+
+  useEffect(() => {
+    stopDuaAndLetterAudio();
+  }, [academyTab, selectedSurah, stopDuaAndLetterAudio]);
+
+  useEffect(() => {
+    return () => {
+      stopDuaAndLetterAudio();
+    };
+  }, [stopDuaAndLetterAudio]);
+
+  const playAudioClip = useCallback(
+    (url: string, onDone?: () => void) => {
+      const el = letterAudioRef.current;
+      if (!el || !url) {
+        onDone?.();
+        return;
+      }
+      if (duaAudioRef.current) {
+        duaAudioRef.current.pause();
+        duaAudioRef.current.currentTime = 0;
+        setPlayingDuaId(null);
+      }
+      el.onended = null;
+      el.onerror = null;
+      el.pause();
+      el.currentTime = 0;
+      el.src = url;
+      if (onDone) {
+        el.onended = () => {
+          el.onended = null;
+          onDone();
+        };
+        el.onerror = () => {
+          el.onerror = null;
+          onDone();
+        };
+      }
+      el.load();
+      el.play().catch(() => {
+        onDone?.();
+      });
+    },
+    []
+  );
+
+  const playLetterAudio = useCallback(
+    (item: ArabicLetterItem, mode: HarakatMode) => {
+      clearAudioSequence();
+      const url = getLetterAudioUrl(item.index, mode);
+      playAudioClip(url);
+    },
+    [clearAudioSequence, playAudioClip]
+  );
+
+  const playExampleWordAudio = useCallback(
+    (item: ArabicLetterItem) => {
+      clearAudioSequence();
+      setPlayingExample(true);
+      playAudioClip(getExampleWordAudioUrl(item.index), () => {
+        setPlayingExample(false);
+      });
+    },
+    [clearAudioSequence, playAudioClip]
+  );
+
+  const playHarakatSequence = useCallback(
+    (item: ArabicLetterItem) => {
+      clearAudioSequence();
+      const steps: HarakatMode[] = ['fatha', 'kasra', 'damma'];
+      let stepIdx = 0;
+
+      const runNext = () => {
+        if (stepIdx >= steps.length) {
+          setPlayingSeqMode(null);
+          return;
+        }
+        const m = steps[stepIdx];
+        setPlayingSeqMode(m);
+        setHarakatMode(m);
+        playAudioClip(getLetterAudioUrl(item.index, m), () => {
+          stepIdx += 1;
+          sequenceTimerRef.current = window.setTimeout(runNext, 260);
+        });
+      };
+
+      runNext();
+    },
+    [clearAudioSequence, playAudioClip]
+  );
 
   const stopHifzRepeat = () => {
     if (hifzAudioRef.current) {
@@ -1177,6 +503,14 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     });
   };
 
+  const toggleMasteredWord = (wordId: string) => {
+    setMasteredWords((prev) => {
+      const adding = !prev.includes(wordId);
+      if (adding) playSoftChime(880);
+      return adding ? [...prev, wordId] : prev.filter((w) => w !== wordId);
+    });
+  };
+
   const playWord = (word: WordToken) => {
     setActiveWord(word);
     const el = wordAudioRef.current;
@@ -1196,16 +530,6 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     el.play().catch(() => null);
   };
 
-  const formatLetterWithHarakat = (letter: string, mode: HarakatMode): string => {
-    if (mode === 'fatha') return `${letter}\u064E`;
-    if (mode === 'kasra') return `${letter}\u0650`;
-    if (mode === 'damma') return `${letter}\u064F`;
-    if (mode === 'sukun') return `${letter}\u0652`;
-    if (mode === 'tanwin') return `${letter}\u064B`;
-    if (mode === 'madd') return letter === 'أ' ? 'آ' : `${letter}\u064E\u0627`;
-    return letter;
-  };
-
   const getLetterForms = (item: ArabicLetterItem) => {
     const isolated = item.letter;
     const initial = item.joinsNext ? `${item.letter}\u0640` : item.letter;
@@ -1219,37 +543,6 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     ] as const;
   };
 
-  const playLetterAudioByIndex = useCallback((idx: number) => {
-    const el = letterAudioRef.current;
-    if (el && idx >= 0 && idx < ARABIC_LETTERS.length) {
-      if (duaAudioRef.current) {
-        duaAudioRef.current.pause();
-        duaAudioRef.current.currentTime = 0;
-        setPlayingDuaId(null);
-      }
-      const padded = String(idx + 1).padStart(2, '0');
-      el.src = `/audio/letters/${padded}.mp3`;
-      el.load();
-      el.play().catch(() => null);
-    }
-  }, []);
-
-  const stopDuaAndLetterAudio = () => {
-    if (duaAudioRef.current) {
-      duaAudioRef.current.pause();
-      duaAudioRef.current.currentTime = 0;
-    }
-    if (letterAudioRef.current) {
-      letterAudioRef.current.pause();
-      letterAudioRef.current.currentTime = 0;
-    }
-    setPlayingDuaId(null);
-  };
-
-  useEffect(() => {
-    stopDuaAndLetterAudio();
-  }, [academyTab, selectedSurah]);
-
   const togglePlayDua = (duaId: string) => {
     const el = duaAudioRef.current;
     if (!el) return;
@@ -1261,6 +554,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       return;
     }
 
+    clearAudioSequence();
     if (letterAudioRef.current) {
       letterAudioRef.current.pause();
       letterAudioRef.current.currentTime = 0;
@@ -1274,21 +568,51 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     });
   };
 
-  const handleLetterClick = (item: ArabicLetterItem) => {
+  const handleLetterClick = (item: ArabicLetterItem, modeOverride?: HarakatMode) => {
+    const modeToPlay = modeOverride ?? harakatMode;
     setSelectedLetter(item);
     setTraceSuccessNotice(false);
     setPracticedLetters((prev) =>
       prev.includes(item.letter) ? prev : [...prev, item.letter]
     );
+    playLetterAudio(item, modeToPlay);
+  };
 
-    const idx = ARABIC_LETTERS.findIndex((l) => l.letter === item.letter);
-    playLetterAudioByIndex(idx);
+  const handleHarakatSelect = (mode: HarakatMode) => {
+    setHarakatMode(mode);
+    playLetterAudio(selectedLetter, mode);
   };
 
   const stepSelectedLetter = (delta: number) => {
     const currentIdx = ARABIC_LETTERS.findIndex((l) => l.letter === selectedLetter.letter);
     const nextIdx = (currentIdx + delta + ARABIC_LETTERS.length) % ARABIC_LETTERS.length;
     handleLetterClick(ARABIC_LETTERS[nextIdx]);
+  };
+
+  // Qaida syllable & auto-blend playback
+  const playQaidaWordBlend = (word: QaidaWordLessonItem) => {
+    clearAudioSequence();
+    setActiveQaidaWordId(word.id);
+    let idx = 0;
+
+    const nextStep = () => {
+      if (idx < word.syllables.length) {
+        setActiveQaidaSylIdx(idx);
+        const syl = word.syllables[idx];
+        playAudioClip(syl.audioUrl, () => {
+          idx += 1;
+          sequenceTimerRef.current = window.setTimeout(nextStep, 220);
+        });
+      } else {
+        setActiveQaidaSylIdx(null);
+        playAudioClip(word.audioUrl, () => {
+          setActiveQaidaWordId(null);
+          setMasteredWords((prev) => (prev.includes(word.id) ? prev : [...prev, word.id]));
+        });
+      }
+    };
+
+    nextStep();
   };
 
   // Tracing Canvas initialization & clear/guide redraw
@@ -1367,38 +691,64 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     setTraceSuccessNotice(true);
   };
 
-  // Interactive Alphabet Game Round Builder
+  // Interactive Alphabet & Harakat Game Round Builder
   const startNewLetterGameRound = useCallback(
-    (playAudio = true) => {
-      const targetIdx = Math.floor(Math.random() * ARABIC_LETTERS.length);
-      const pool = ARABIC_LETTERS.map((_, i) => i).filter((i) => i !== targetIdx);
-      const distractors: number[] = [];
-      while (distractors.length < 3 && pool.length > 0) {
-        const pick = Math.floor(Math.random() * pool.length);
-        distractors.push(pool.splice(pick, 1)[0]);
-      }
-      const opts = [targetIdx, ...distractors].sort(() => Math.random() - 0.5);
-      setGameTargetIndex(targetIdx);
-      setGameOptions(opts);
-      setGamePickedIndex(null);
-      setGameStarted(true);
-      if (playAudio) {
-        playLetterAudioByIndex(targetIdx);
+    (playAudio = true, modeOverride?: GameModeType) => {
+      const activeModeType = modeOverride ?? gameModeType;
+      if (activeModeType === 'harakat') {
+        const targetLetter =
+          ARABIC_LETTERS[Math.floor(Math.random() * ARABIC_LETTERS.length)];
+        const modesPool: HarakatMode[] = ['fatha', 'kasra', 'damma', 'madd'];
+        const targetH = modesPool[Math.floor(Math.random() * modesPool.length)];
+        const opts: GameOption[] = modesPool
+          .map((m) => ({ letterItem: targetLetter, mode: m }))
+          .sort(() => Math.random() - 0.5);
+        setGameTarget({ letterItem: targetLetter, mode: targetH });
+        setGameOptions(opts);
+        setGamePickedIdx(null);
+        setGameStarted(true);
+        if (playAudio) {
+          playLetterAudio(targetLetter, targetH);
+        }
+      } else {
+        const targetIdx = Math.floor(Math.random() * ARABIC_LETTERS.length);
+        const pool = ARABIC_LETTERS.map((_, i) => i).filter((i) => i !== targetIdx);
+        const distractors: number[] = [];
+        while (distractors.length < 3 && pool.length > 0) {
+          const pick = Math.floor(Math.random() * pool.length);
+          distractors.push(pool.splice(pick, 1)[0]);
+        }
+        const targetLetter = ARABIC_LETTERS[targetIdx];
+        const opts: GameOption[] = [targetIdx, ...distractors]
+          .sort(() => Math.random() - 0.5)
+          .map((idx) => ({ letterItem: ARABIC_LETTERS[idx], mode: 'plain' as HarakatMode }));
+        setGameTarget({ letterItem: targetLetter, mode: 'plain' });
+        setGameOptions(opts);
+        setGamePickedIdx(null);
+        setGameStarted(true);
+        if (playAudio) {
+          playLetterAudio(targetLetter, 'plain');
+        }
       }
     },
-    [playLetterAudioByIndex]
+    [gameModeType, playLetterAudio]
   );
 
   const handleGameOptionPick = (idx: number) => {
-    if (gamePickedIndex !== null) return;
-    setGamePickedIndex(idx);
-    if (idx === gameTargetIndex) {
+    if (gamePickedIdx !== null) return;
+    setGamePickedIdx(idx);
+    const chosen = gameOptions[idx];
+    const isCorrect =
+      chosen.letterItem.letter === gameTarget.letterItem.letter &&
+      chosen.mode === gameTarget.mode;
+    if (isCorrect) {
       playSoftChime(920);
       setGameStreak((s) => s + 1);
       setGameScore((s) => s + 1);
-      const targetLetter = ARABIC_LETTERS[gameTargetIndex].letter;
       setPracticedLetters((prev) =>
-        prev.includes(targetLetter) ? prev : [...prev, targetLetter]
+        prev.includes(gameTarget.letterItem.letter)
+          ? prev
+          : [...prev, gameTarget.letterItem.letter]
       );
     } else {
       playSoftChime(310);
@@ -1431,6 +781,23 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       return true;
     });
   }, [juzAmmaSurahs, surahFilter, surahQuery, memorized]);
+
+  const filteredLetters = useMemo(() => {
+    return ARABIC_LETTERS.filter((item) => {
+      if (makhrajFilter === 'all') return true;
+      if (makhrajFilter === 'halq') return item.makhrajRegion === 'halq';
+      if (makhrajFilter === 'shafatan') return item.makhrajRegion === 'shafatan';
+      if (makhrajFilter === 'heavy') return item.isHeavy;
+      if (makhrajFilter === 'lisan') {
+        return (
+          item.makhrajRegion === 'aqsa_lisan' ||
+          item.makhrajRegion === 'wasat_lisan' ||
+          item.makhrajRegion === 'taraf_lisan'
+        );
+      }
+      return true;
+    });
+  }, [makhrajFilter]);
 
   const filteredQuiz = useMemo(() => {
     const base =
@@ -1474,6 +841,26 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSurahHifzHide((v) => !v);
+                setRevealedKidsAyahs([]);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap border transition-colors ${
+                surahHifzHide
+                  ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
+                  : 'emerald-card text-[#f4f1e8] hover:border-[#efd077]/60'
+              }`}
+            >
+              {surahHifzHide ? (
+                <Eye className="w-3.5 h-3.5" />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5 text-[#efd077]" />
+              )}
+              <span>{surahHifzHide ? 'ئاشکراکرنا ئایەتان' : 'تاقیکرنا ژبەرکرنێ'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => toggleMemorized(selectedSurah)}
@@ -1520,7 +907,11 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               </h2>
               <p className="text-xs text-[#c8d4cc] flex items-center gap-1.5 pt-0.5">
                 <PenTool className="w-3.5 h-3.5 text-[#efd077] shrink-0" />
-                <span>ل سەر هەر پەیڤەکێ بدە دا قەلەمێ خواندنێ بۆ تە بخوینیت</span>
+                <span>
+                  {surahHifzHide
+                    ? 'ئایەت هاتنە ڤەشارتن؛ ل سەر ئایەتێ بدە بۆ دیتنێ یان ل سەر پەیڤێ بدە بۆ گوهداریکرنێ'
+                    : 'ل سەر هەر پەیڤەکێ بدە دا قەلەمێ خواندنێ بۆ تە بخوینیت'}
+                </span>
               </p>
             </div>
 
@@ -1588,6 +979,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               const words = wordsMap[key];
               const isPlaying = playingGlobalAyah === ayah.number;
               const isRepeating = repeatingAyahNum === ayah.number;
+              const isHiddenForHifz = surahHifzHide && !revealedKidsAyahs.includes(ayah.number);
 
               return (
                 <div
@@ -1602,6 +994,23 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </span>
 
                     <div className="flex items-center gap-2">
+                      {surahHifzHide && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedKidsAyahs((prev) =>
+                              prev.includes(ayah.number)
+                                ? prev.filter((n) => n !== ayah.number)
+                                : [...prev, ayah.number]
+                            )
+                          }
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#091c15] border border-[#234f36] text-xs font-bold text-[#efd077] cursor-pointer"
+                        >
+                          {isHiddenForHifz ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                          <span>{isHiddenForHifz ? 'نیشان بدە' : 'ڤەشێرە'}</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => startHifzRepeat(ayah)}
@@ -1641,33 +1050,52 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </div>
                   </div>
 
-                  <p dir="rtl" className="font-quran text-3xl sm:text-4xl text-white leading-[2.45]">
-                    {words && words.some((w) => w.charType === 'word')
-                      ? words
-                          .filter((w) => w.charType === 'word')
-                          .map((w) => (
-                            <span
-                              key={w.id}
-                              onClick={() => playWord(w)}
-                              className={`cursor-pointer rounded-xl px-1.5 py-0.5 inline-block transition-colors ${
-                                activeWord?.id === w.id
-                                  ? 'bg-[#e4ba5a] text-[#1a1306]'
-                                  : 'hover:bg-[#e4ba5a]/25'
-                              }`}
-                            >
-                              {w.textUthmani}{' '}
-                            </span>
-                          ))
-                      : ayah.textAr}{' '}
-                    <span className="font-amiri text-[#efd077]">
-                      ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
-                    </span>
-                  </p>
+                  {isHiddenForHifz ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedKidsAyahs((prev) =>
+                          prev.includes(ayah.number) ? prev : [...prev, ayah.number]
+                        )
+                      }
+                      className="w-full py-6 rounded-2xl bg-[#071812] border border-dashed border-[#d7b264]/45 text-center space-y-1 cursor-pointer hover:border-[#efd077]"
+                    >
+                      <Eye className="w-5 h-5 text-[#efd077] mx-auto" />
+                      <p className="text-xs font-bold text-[#fae7a5]">
+                        ژ بەر بخوینە، پاشی ل ڤێرێ بدە دا خۆ بپشکنینی
+                      </p>
+                    </button>
+                  ) : (
+                    <>
+                      <p dir="rtl" className="font-quran text-3xl sm:text-4xl text-white leading-[2.45]">
+                        {words && words.some((w) => w.charType === 'word')
+                          ? words
+                              .filter((w) => w.charType === 'word')
+                              .map((w) => (
+                                <span
+                                  key={w.id}
+                                  onClick={() => playWord(w)}
+                                  className={`cursor-pointer rounded-xl px-1.5 py-0.5 inline-block transition-colors ${
+                                    activeWord?.id === w.id
+                                      ? 'bg-[#e4ba5a] text-[#1a1306]'
+                                      : 'hover:bg-[#e4ba5a]/25'
+                                  }`}
+                                >
+                                  {w.textUthmani}{' '}
+                                </span>
+                              ))
+                          : ayah.textAr}{' '}
+                        <span className="font-amiri text-[#efd077]">
+                          ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
+                        </span>
+                      </p>
 
-                  {ayah.textKu && (
-                    <p dir="rtl" className="text-sm text-[#c8d4cc] leading-relaxed">
-                      {ayah.textKu}
-                    </p>
+                      {ayah.textKu && (
+                        <p dir="rtl" className="text-sm text-[#c8d4cc] leading-relaxed">
+                          {ayah.textKu}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
               );
@@ -1679,6 +1107,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   }
 
   const currentQuestion = filteredQuiz[quizIndex % filteredQuiz.length] ?? KIDS_QUIZ[0];
+  const activeRegionMeta = MAKHARIJ_REGIONS[selectedLetter.makhrajRegion];
+  const currentQaidaLesson = QAIDA_LESSONS[qaidaLessonIdx] ?? QAIDA_LESSONS[0];
 
   const harakatColors: Record<HarakatMode, { chip: string; glow: string }> = {
     plain: {
@@ -1743,7 +1173,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 ئەکادیمیا قورئانێ بۆ زارۆکان
               </h1>
               <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
-                جوزئێ عمّ ب قەلەمێ خواندنێ · پیت و حەرەکات · دوعایێن زارۆکان · پێشبڕکێ
+                جوزئێ عمّ ب قەلەمی · پیت و حەرەکات و مەخرەج · قاعیدا نورانی · دوعا و پێشبڕکێ
               </p>
             </div>
           </div>
@@ -1784,7 +1214,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             className="w-full h-2.5 rounded-full overflow-hidden appearance-none bg-[#04110d] [&::-webkit-progress-bar]:bg-[#04110d] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fae6a2] [&::-webkit-progress-value]:to-[#c99230] [&::-moz-progress-bar]:bg-[#e4ba5a]"
           />
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
             {badges.map((b) => (
               <div
                 key={b.id}
@@ -1803,13 +1233,14 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         </div>
       </div>
 
-      {/* 4 Kids Sanctuary Subject Tabs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      {/* 5 Kids Sanctuary Subject Tabs */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {(
           [
             { id: 'surahs', label: 'سوورەتێن جوزئێ عمّ', icon: BookOpen },
-            { id: 'alphabet', label: 'پیتێن عەرەبی و حەرەکات', icon: Sparkles },
-            { id: 'kids_duas', label: 'دوعا و ڕەوشتێن زارۆکان', icon: Heart },
+            { id: 'alphabet', label: 'پیت و حەرەکات و مەخرەج', icon: Sparkles },
+            { id: 'qaida', label: 'قاعیدا نورانی و پەیڤ', icon: Puzzle },
+            { id: 'kids_duas', label: 'دوعایێن زارۆکان', icon: Heart },
             { id: 'quiz', label: 'پێشبڕکێ و تاقیکرنەوە', icon: Trophy },
           ] as const
         ).map((tab) => {
@@ -1820,7 +1251,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setAcademyTab(tab.id)}
-              className={`min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${
+              className={`min-h-[46px] inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-[13px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 active ? 'gold-cta' : 'emerald-card text-[#f4f1e8] hover:border-[#efd077]/60'
               }`}
             >
@@ -1909,7 +1340,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         </div>
       )}
 
-      {/* TAB 2: ADVANCED ARABIC ALPHABET STUDIO */}
+      {/* TAB 2: ADVANCED ARABIC ALPHABET, HARAKAT & MAKHRAJ STUDIO */}
       {academyTab === 'alphabet' && (
         <div className="space-y-5">
           {/* Sub-mode Navigation & Progress Header */}
@@ -1917,10 +1348,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               {(
                 [
-                  { id: 'explore', label: 'پیت و مەخرەج', icon: Sparkles },
+                  { id: 'explore', label: 'پیت و حەرەکات و مەخرەج', icon: Sparkles },
                   { id: 'forms', label: 'شێوێن پیتێ', icon: Layers },
                   { id: 'trace', label: 'نڤێسین ب دەست', icon: PenTool },
-                  { id: 'game', label: 'یارییا پیتان', icon: Gamepad2 },
+                  { id: 'game', label: 'یارییا پیت و حەرەکاتان', icon: Gamepad2 },
                 ] as const
               ).map((sub) => {
                 const SubIcon = sub.icon;
@@ -1930,6 +1361,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     key={sub.id}
                     type="button"
                     onClick={() => {
+                      clearAudioSequence();
                       setAlphabetSubTab(sub.id);
                       if (sub.id === 'game' && !gameStarted) {
                         startNewLetterGameRound(true);
@@ -1964,36 +1396,36 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             </div>
           </div>
 
-          {/* Harakat & Tajwid Mode Selector Bar (for Explore & Trace) */}
+          {/* Harakat & Tajwid Mode Selector Bar (Plays live audio on click!) */}
           {(alphabetSubTab === 'explore' || alphabetSubTab === 'trace') && (
-            <div className="emerald-card rounded-2xl p-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
-              {(
-                [
-                  { id: 'plain', label: 'سادە (ب)' },
-                  { id: 'fatha', label: 'فەتحە (بَ)' },
-                  { id: 'kasra', label: 'کەسرە (بِ)' },
-                  { id: 'damma', label: 'زەممە (بُ)' },
-                  { id: 'sukun', label: 'سوکوون (بْ)' },
-                  { id: 'tanwin', label: 'تەنوین (بً)' },
-                  { id: 'madd', label: 'مەد (بَا)' },
-                ] as const
-              ).map((h) => {
-                const active = harakatMode === h.id;
-                return (
-                  <button
-                    key={h.id}
-                    type="button"
-                    onClick={() => setHarakatMode(h.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer whitespace-nowrap transition-colors ${
-                      active
-                        ? harakatColors[h.id].chip
-                        : 'bg-[#071812] border-[#1d4534] text-[#b4c6bc] hover:text-white'
-                    }`}
-                  >
-                    {h.label}
-                  </button>
-                );
-              })}
+            <div className="emerald-card rounded-2xl p-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {HARAKAT_META.map((h) => {
+                  const active = harakatMode === h.id;
+                  const isSeqNow = playingSeqMode === h.id;
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      onClick={() => handleHarakatSelect(h.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer whitespace-nowrap transition-all ${
+                        active || isSeqNow
+                          ? `${harakatColors[h.id].chip} ${isSeqNow ? 'ring-2 ring-[#fae39c] scale-[1.03]' : ''}`
+                          : 'bg-[#071812] border-[#1d4534] text-[#b4c6bc] hover:text-white'
+                      }`}
+                    >
+                      {h.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-[#9eb3a6] px-1">
+                حەرەکەتا نوكە:{' '}
+                <strong className="text-[#fae7a5]">
+                  {HARAKAT_META.find((m) => m.id === harakatMode)?.descKu}
+                </strong>{' '}
+                · ل سەر هەر پیتەکێ بدە دا ب ڤێ حەرەکەتێ بخوینیت.
+              </p>
             </div>
           )}
 
@@ -2001,9 +1433,9 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           {alphabetSubTab === 'explore' && (
             <>
               <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 space-y-5">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    <div className="flex items-center gap-2 self-center sm:self-auto">
+                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5">
+                  <div className="flex flex-col sm:flex-row items-start gap-4 flex-1">
+                    <div className="flex items-center gap-2 self-center sm:self-auto shrink-0">
                       <button
                         type="button"
                         onClick={() => stepSelectedLetter(-1)}
@@ -2013,14 +1445,22 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         <ChevronRight className="w-4 h-4" />
                       </button>
 
-                      <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#071812] border-2 border-[#efd077]/80 flex items-center justify-center shadow-inner shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleLetterClick(selectedLetter)}
+                        className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-[#071812] border-2 border-[#efd077]/80 hover:border-[#fff3c4] flex flex-col items-center justify-center shadow-inner shrink-0 cursor-pointer group transition-transform active:scale-95"
+                        title="لێبدە بۆ گوهداریکرنێ"
+                      >
                         <span
                           dir="rtl"
-                          className={`font-amiri text-5xl sm:text-6xl font-bold ${harakatColors[harakatMode].glow}`}
+                          className={`font-amiri text-5xl sm:text-6xl font-bold leading-tight ${harakatColors[harakatMode].glow}`}
                         >
                           {formatLetterWithHarakat(selectedLetter.letter, harakatMode)}
                         </span>
-                      </div>
+                        <span className="text-[11px] font-bold text-[#c8d4cc] group-hover:text-[#fae7a5] mt-0.5">
+                          ({getHarakatPhoneticKu(selectedLetter, harakatMode)})
+                        </span>
+                      </button>
 
                       <button
                         type="button"
@@ -2032,7 +1472,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       </button>
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-2.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-xl sm:text-2xl font-bold text-white">
                           پیتا {selectedLetter.name}
@@ -2044,60 +1484,138 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                               : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/50'
                           }`}
                         >
-                          {selectedLetter.isHeavy ? 'پیتا قەڵەو (تفخيم)' : 'پیتا نەرم (ترقيق)'}
+                          {selectedLetter.isHeavy ? 'قەڵەو (تفخيم)' : 'نەرم (ترقيق)'}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${activeRegionMeta.badgeClass}`}
+                        >
+                          مەخرەج: {activeRegionMeta.titleKu} ({activeRegionMeta.titleAr})
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-[#c8d4cc]">
-                        دەنگێ خواندنێ: <span className="text-white font-semibold">{selectedLetter.soundHint}</span>
-                      </p>
-                      <p className="text-xs text-[#b7c8be]">
-                        مەخرەج (جهێ دەرکەفتنێ):{' '}
-                        <span className="text-[#efd077] font-semibold">{selectedLetter.makhrajKu}</span>
-                      </p>
-                      <p className="text-xs text-[#efd077]">
-                        نموونە ژ قورئانێ:{' '}
-                        <span className="font-quran text-2xl text-white mx-1.5">
-                          {selectedLetter.exampleWord}
-                        </span>
-                        <span className="text-[#9eb2a5]">({selectedLetter.exampleSurah})</span>
-                      </p>
+
+                      <div className="rounded-2xl bg-[#071812]/80 border border-[#d7b264]/25 p-3 space-y-1.5">
+                        <p className="text-xs text-[#e5ded0]">
+                          <span className="text-[#9eb2a5]">جهێ دەرکەفتنێ (مەخرەج): </span>
+                          <strong className="text-[#efd077]">{selectedLetter.makhrajKu}</strong>
+                        </p>
+                        <p className="text-[11px] text-[#9eb2a5]">
+                          {activeRegionMeta.descKu}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {selectedLetter.tajweedTraitsKu.map((trait) => (
+                            <span
+                              key={trait}
+                              className="px-2 py-0.5 rounded-md bg-[#0d281e] border border-[#234f36] text-[10px] font-semibold text-[#c8d4cc]"
+                            >
+                              {trait}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => playExampleWordAudio(selectedLetter)}
+                          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                            playingExample
+                              ? 'gold-cta border-[#fff3c4]'
+                              : 'bg-[#071812] border-[#d7b264]/40 hover:border-[#efd077] text-[#efd077]'
+                          }`}
+                        >
+                          <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>نموونە:</span>
+                          <span className="font-quran text-xl text-current leading-none">
+                            {selectedLetter.exampleWord}
+                          </span>
+                          <span className="text-[10px] opacity-80">
+                            ({selectedLetter.exampleSurah})
+                          </span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex gap-1.5">
-                      {(['fatha', 'kasra', 'damma', 'sukun'] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => {
-                            setHarakatMode(m);
-                            handleLetterClick(selectedLetter);
-                          }}
-                          className={`w-12 h-12 rounded-2xl border font-amiri text-2xl font-bold cursor-pointer transition-colors ${
-                            harakatMode === m
-                              ? harakatColors[m].chip
-                              : 'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]'
-                          }`}
-                        >
-                          {formatLetterWithHarakat(selectedLetter.letter, m)}
-                        </button>
-                      ))}
+                  {/* Interactive 6-Harakat Audio Tiles + Play All 3 Sequence */}
+                  <div className="flex flex-col gap-2.5 lg:w-64 shrink-0">
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(['fatha', 'kasra', 'damma', 'sukun', 'tanwin', 'madd'] as const).map((m) => {
+                        const isActive = harakatMode === m || playingSeqMode === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => handleHarakatSelect(m)}
+                            className={`py-2 px-1.5 rounded-2xl border text-center cursor-pointer transition-all ${
+                              isActive
+                                ? `${harakatColors[m].chip} ${playingSeqMode === m ? 'ring-2 ring-[#fae39c] scale-[1.03]' : ''}`
+                                : 'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]'
+                            }`}
+                          >
+                            <span dir="rtl" className="block font-amiri text-2xl font-bold leading-tight">
+                              {formatLetterWithHarakat(selectedLetter.letter, m)}
+                            </span>
+                            <span className="block text-[10px] opacity-85 font-semibold mt-0.5">
+                              {getHarakatPhoneticKu(selectedLetter, m)}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleLetterClick(selectedLetter)}
-                      className="px-5 py-3.5 rounded-2xl gold-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                      <span>بێژە</span>
-                    </button>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleLetterClick(selectedLetter)}
+                        className="flex-1 px-4 py-2.5 rounded-xl gold-cta text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        <span>بێژە</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => playHarakatSequence(selectedLetter)}
+                        className="flex-1 px-3 py-2.5 rounded-xl bg-[#071812] border border-[#d7b264]/50 hover:border-[#fae7a5] text-xs font-bold text-[#fae7a5] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        title="گوهداریکرنا فەتحە و کەسرە و زەممە ب دویڤ ئێک دا"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>ـَ ـِ ـُ</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
 
+              {/* Makhraj Region Filter Bar */}
+              <div className="flex flex-wrap items-center gap-1.5 px-1">
+                <span className="text-xs font-bold text-[#d7b264] ml-1">مەخرەج:</span>
+                {(
+                  [
+                    { id: 'all', label: 'هەمی (٢٨)' },
+                    { id: 'halq', label: 'گەروو (٦)' },
+                    { id: 'lisan', label: 'زمان و ددان (١٨)' },
+                    { id: 'shafatan', label: 'لێڤان (٤)' },
+                    { id: 'heavy', label: 'پیتێن قەڵەو (٧)' },
+                  ] as const
+                ).map((mf) => (
+                  <button
+                    key={mf.id}
+                    type="button"
+                    onClick={() => setMakhrajFilter(mf.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                      makhrajFilter === mf.id
+                        ? 'gold-cta border-transparent'
+                        : 'bg-[#071812] border-[#1d4534] text-[#c8d4cc] hover:border-[#efd077]/50'
+                    }`}
+                  >
+                    {mf.label}
+                  </button>
+                ))}
+              </div>
+
               <div dir="rtl" className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
-                {ARABIC_LETTERS.map((item) => {
+                {filteredLetters.map((item) => {
                   const isSelected = selectedLetter.letter === item.letter;
                   const isPracticed = practicedLetters.includes(item.letter);
                   return (
@@ -2129,6 +1647,13 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         }`}
                       >
                         {formatLetterWithHarakat(item.letter, harakatMode)}
+                      </p>
+                      <p
+                        className={`text-[10px] font-semibold ${
+                          isSelected ? 'text-[#1c1405]/85' : 'text-[#9eb2a5]'
+                        }`}
+                      >
+                        {getHarakatPhoneticKu(item, harakatMode)}
                       </p>
                     </button>
                   );
@@ -2163,7 +1688,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleLetterClick(selectedLetter)}
+                      onClick={() => handleLetterClick(selectedLetter, 'plain')}
                       className="px-4 py-2 rounded-xl gold-cta text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Volume2 className="w-4 h-4" />
@@ -2207,7 +1732,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       key={item.letter}
                       type="button"
-                      onClick={() => handleLetterClick(item)}
+                      onClick={() => handleLetterClick(item, 'plain')}
                       className={`h-11 rounded-xl font-amiri text-2xl font-bold border cursor-pointer transition-colors ${
                         isSelected
                           ? 'gold-cta border-[#efd077]'
@@ -2229,7 +1754,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-bold text-white">
-                      تەختێ نڤێسینا پیتا «{selectedLetter.name}»
+                      تەختێ نڤێسینا پیتا «{selectedLetter.name}» ({getHarakatPhoneticKu(selectedLetter, harakatMode)})
                     </h2>
                     <p className="text-xs text-[#c8d4cc]">
                       ب تبلێ خۆ ل سەر نەخشێ پیتێ بنڤێسە دا فێری شێوەیێ وێ ببی
@@ -2270,7 +1795,6 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
                 {/* Drawing Pad */}
                 <div className="relative w-full h-64 sm:h-72 rounded-3xl bg-[#04120d] border-2 border-[#c8a951]/45 overflow-hidden shadow-inner select-none">
-                  {/* Ruled horizontal lines */}
                   <div
                     aria-hidden="true"
                     className="absolute inset-x-6 top-1/4 border-t border-dashed border-[#244e3c]/60 pointer-events-none"
@@ -2280,7 +1804,6 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     className="absolute inset-x-6 top-2/3 border-t border-[#c8a951]/25 pointer-events-none"
                   />
 
-                  {/* Ghost Arabic Letter Guide */}
                   {showTraceGuide && (
                     <div
                       aria-hidden="true"
@@ -2417,14 +1940,14 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             </div>
           )}
 
-          {/* SUB-TAB 4: INTERACTIVE ALPHABET DISCOVERY GAME */}
+          {/* SUB-TAB 4: INTERACTIVE ALPHABET & HARAKAT AUDIO DISCOVERY GAME */}
           {alphabetSubTab === 'game' && (
             <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 max-w-2xl mx-auto space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#c8a951]/20">
                 <div className="flex items-center gap-2">
                   <Gamepad2 className="w-5 h-5 text-[#efd077]" />
                   <h2 className="text-base sm:text-lg font-bold text-white">
-                    یارییا ناسینا پیتان ب دەنگی
+                    یارییا ناسینا پیت و حەرەکاتان
                   </h2>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
@@ -2437,34 +1960,62 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 </div>
               </div>
 
+              {/* Game Mode Toggle: Harakat vs Plain Letters */}
+              <div className="flex items-center justify-center gap-2">
+                {(
+                  [
+                    { id: 'harakat', label: 'تاقیکرنا حەرەکاتان (ـَ ـِ ـُ ـَا)' },
+                    { id: 'letters', label: 'ناڤێ پیتان (٢٨ پیت)' },
+                  ] as const
+                ).map((gm) => (
+                  <button
+                    key={gm.id}
+                    type="button"
+                    onClick={() => {
+                      setGameModeType(gm.id);
+                      startNewLetterGameRound(true, gm.id);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                      gameModeType === gm.id
+                        ? 'gold-cta border-transparent'
+                        : 'bg-[#071812] border-[#234f36] text-[#c8d4cc] hover:border-[#efd077]/60'
+                    }`}
+                  >
+                    {gm.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-5 text-center space-y-3">
                 <p className="text-xs sm:text-sm text-[#c8d4cc]">
-                  گوهێ خۆ بدە دەنگی و پیتا دروست هەلبژێرە:
+                  {gameModeType === 'harakat'
+                    ? 'گوهێ خۆ بدە دەنگێ حەرەکەتێ و شێوەیێ دروست هەلبژێرە:'
+                    : 'گوهێ خۆ بدە دەنگێ پیتێ و پیتا دروست هەلبژێرە:'}
                 </p>
                 <button
                   type="button"
-                  onClick={() => playLetterAudioByIndex(gameTargetIndex)}
+                  onClick={() => playLetterAudio(gameTarget.letterItem, gameTarget.mode)}
                   className="px-6 py-3 rounded-2xl gold-cta text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-lg"
                 >
                   <Volume2 className="w-5 h-5" />
                   <span>گوهداریا دەنگی بکە</span>
                 </button>
                 <p className="text-[11px] text-[#9eb2a5]">
-                  ئاماژە: {ARABIC_LETTERS[gameTargetIndex].makhrajKu}
+                  مەخرەج: {gameTarget.letterItem.makhrajKu}
                 </p>
               </div>
 
               <div dir="rtl" className="grid grid-cols-2 gap-3">
-                {gameOptions.map((optIdx) => {
-                  const item = ARABIC_LETTERS[optIdx];
-                  const isTarget = optIdx === gameTargetIndex;
-                  const isPicked = optIdx === gamePickedIndex;
+                {gameOptions.map((opt, idx) => {
+                  const isTarget =
+                    opt.letterItem.letter === gameTarget.letterItem.letter &&
+                    opt.mode === gameTarget.mode;
+                  const isPicked = gamePickedIdx === idx;
                   let cardStyle =
                     'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]/70';
-                  if (gamePickedIndex !== null) {
+                  if (gamePickedIdx !== null) {
                     if (isTarget) {
-                      cardStyle =
-                        'bg-emerald-600/25 border-emerald-400 text-emerald-200';
+                      cardStyle = 'bg-emerald-600/25 border-emerald-400 text-emerald-200';
                     } else if (isPicked) {
                       cardStyle = 'bg-rose-600/25 border-rose-400 text-rose-200';
                     }
@@ -2472,32 +2023,43 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
                   return (
                     <button
-                      key={item.letter}
+                      key={`${opt.letterItem.letter}-${opt.mode}`}
                       type="button"
-                      disabled={gamePickedIndex !== null}
-                      onClick={() => handleGameOptionPick(optIdx)}
+                      disabled={gamePickedIdx !== null}
+                      onClick={() => handleGameOptionPick(idx)}
                       className={`rounded-2xl border p-4 text-center space-y-1 transition-colors cursor-pointer ${cardStyle}`}
                     >
-                      <p className="font-amiri text-5xl font-bold">{item.letter}</p>
-                      {gamePickedIndex !== null && (
-                        <p className="text-xs font-bold opacity-90">{item.name}</p>
+                      <p className="font-amiri text-5xl font-bold">
+                        {formatLetterWithHarakat(opt.letterItem.letter, opt.mode)}
+                      </p>
+                      {gamePickedIdx !== null && (
+                        <p className="text-xs font-bold opacity-90">
+                          {opt.mode === 'plain'
+                            ? opt.letterItem.name
+                            : `${HARAKAT_META.find((m) => m.id === opt.mode)?.shortLabel ?? ''} (${getHarakatPhoneticKu(opt.letterItem, opt.mode)})`}
+                        </p>
                       )}
                     </button>
                   );
                 })}
               </div>
 
-              {gamePickedIndex !== null && (
+              {gamePickedIdx !== null && (
                 <div className="rounded-2xl bg-[#071812] border border-[#efd077]/45 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs sm:text-sm text-[#e6e1d3]">
-                    {gamePickedIndex === gameTargetIndex ? (
+                    {gameOptions[gamePickedIdx].letterItem.letter ===
+                      gameTarget.letterItem.letter &&
+                    gameOptions[gamePickedIdx].mode === gameTarget.mode ? (
                       <span className="font-bold text-emerald-300">
-                        ★ ئافەرین! پیتا «{ARABIC_LETTERS[gameTargetIndex].name}» (نموونە:{' '}
-                        {ARABIC_LETTERS[gameTargetIndex].exampleWord})
+                        ★ ئافەرین!{' '}
+                        {formatLetterWithHarakat(gameTarget.letterItem.letter, gameTarget.mode)} (
+                        {getHarakatPhoneticKu(gameTarget.letterItem, gameTarget.mode)})
                       </span>
                     ) : (
                       <span className="font-bold text-amber-200">
-                        بەرسڤا ڕاست پیتا «{ARABIC_LETTERS[gameTargetIndex].name}» بوو! جارەکا دی هەوڵ بدە.
+                        بەرسڤا ڕاست{' '}
+                        {formatLetterWithHarakat(gameTarget.letterItem.letter, gameTarget.mode)} (
+                        {getHarakatPhoneticKu(gameTarget.letterItem, gameTarget.mode)}) بوو!
                       </span>
                     )}
                   </div>
@@ -2506,7 +2068,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     onClick={() => startNewLetterGameRound(true)}
                     className="px-5 py-2.5 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
-                    پیتا بهێت ←
+                    پرسیارا بهێت ←
                   </button>
                 </div>
               )}
@@ -2515,7 +2077,155 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         </div>
       )}
 
-      {/* TAB 3: KIDS DAILY DUAS & MANNERS */}
+      {/* TAB 3: NOORANI QAIDA WORD-BUILDING & SYLLABLE BLENDING STUDIO */}
+      {academyTab === 'qaida' && (
+        <div className="space-y-5">
+          {/* 4 Progressive Lesson Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {QAIDA_LESSONS.map((lesson, idx) => {
+              const active = qaidaLessonIdx === idx;
+              const doneCount = lesson.words.filter((w) => masteredWords.includes(w.id)).length;
+              return (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  onClick={() => {
+                    clearAudioSequence();
+                    setQaidaLessonIdx(idx);
+                  }}
+                  className={`rounded-2xl p-3.5 text-start border transition-all cursor-pointer space-y-1 ${
+                    active
+                      ? 'gold-cta border-[#fff3c4]'
+                      : 'emerald-card border-[#234f36] hover:border-[#efd077]/65 text-[#f4f1e8]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">{lesson.titleKu}</span>
+                    <span
+                      className={`text-[11px] font-bold tabular-nums ${
+                        active ? 'text-[#1c1405]' : 'text-[#efd077]'
+                      }`}
+                    >
+                      {toArabicIndicNumber(doneCount)}/{toArabicIndicNumber(lesson.words.length)}
+                    </span>
+                  </div>
+                  <p
+                    className={`text-[11px] leading-snug ${
+                      active ? 'text-[#1c1405]/85' : 'text-[#b7c8be]'
+                    }`}
+                  >
+                    {lesson.subtitleKu}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Interactive Word Cards with Clickable Syllables */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {currentQaidaLesson.words.map((word) => {
+              const isMastered = masteredWords.includes(word.id);
+              const isBlendingThis = activeQaidaWordId === word.id;
+
+              return (
+                <div
+                  key={word.id}
+                  className={`emerald-card rounded-3xl p-5 space-y-4 border transition-colors ${
+                    isBlendingThis
+                      ? 'border-[#fff3c4] bg-[#113124]'
+                      : isMastered
+                        ? 'border-emerald-400/55'
+                        : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] text-[#9eb2a5]">
+                        ڕامان: <strong className="text-[#f4d787]">{word.meaningKu}</strong> · ({word.surahRef})
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearAudioSequence();
+                          playAudioClip(word.audioUrl);
+                        }}
+                        className="font-quran text-4xl sm:text-5xl text-white hover:text-[#fae7a5] transition-colors cursor-pointer pt-1"
+                        title="لێبدە بۆ خواندنا تەماما پەیڤێ"
+                      >
+                        {word.wordAr}
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => playQaidaWordBlend(word)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                          isBlendingThis
+                            ? 'gold-cta'
+                            : 'bg-[#071812] border border-[#d7b264]/45 hover:border-[#fae7a5] text-[#fae7a5]'
+                        }`}
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>پێکڤە بخوینە</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleMasteredWord(word.id)}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                          isMastered
+                            ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/55'
+                            : 'bg-[#071812] text-[#9eb2a5] border border-[#234f36] hover:text-white'
+                        }`}
+                      >
+                        <Star className="w-3 h-3" fill={isMastered ? 'currentColor' : 'none'} />
+                        <span>{isMastered ? 'فێربووم (+٢ ★)' : 'نیشان بکە (+٢ ★)'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Individual Syllable Sound Tiles */}
+                  <div dir="rtl" className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#c8a951]/15">
+                    <span className="text-[11px] text-[#9eb2a5] ml-1">لێکدان:</span>
+                    {word.syllables.map((syl, sIdx) => {
+                      const highlighted = isBlendingThis && activeQaidaSylIdx === sIdx;
+                      return (
+                        <button
+                          key={`${word.id}-${sIdx}`}
+                          type="button"
+                          onClick={() => {
+                            clearAudioSequence();
+                            playAudioClip(syl.audioUrl);
+                          }}
+                          className={`min-w-[60px] px-3 py-2 rounded-2xl border text-center transition-all cursor-pointer active:scale-95 ${
+                            highlighted
+                              ? 'gold-cta border-[#fff3c4] scale-105 shadow-[0_0_16px_rgba(250,227,156,0.5)]'
+                              : 'bg-[#071812] border-[#234f36] hover:border-[#efd077] text-white'
+                          }`}
+                        >
+                          <span className="block font-amiri text-2xl sm:text-3xl font-bold leading-tight">
+                            {syl.text}
+                          </span>
+                          <span
+                            className={`block text-[10px] font-semibold mt-0.5 ${
+                              highlighted ? 'text-[#1c1405]' : 'text-[#d7b264]'
+                            }`}
+                          >
+                            {syl.hintKu}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: KIDS DAILY DUAS & MANNERS */}
       {academyTab === 'kids_duas' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {KIDS_DUAS.map((dua) => {
@@ -2589,7 +2299,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
         </div>
       )}
 
-      {/* TAB 4: INTERACTIVE KIDS QUIZ ARENA */}
+      {/* TAB 5: INTERACTIVE KIDS QUIZ ARENA */}
       {academyTab === 'quiz' && (
         <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 space-y-5 max-w-2xl mx-auto">
           {/* Category Filters & Shuffle Bar */}
