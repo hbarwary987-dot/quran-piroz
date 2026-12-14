@@ -1,10 +1,18 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: 'KFGQPC Uthmanic Script HAFS';
+  src: url('/fonts/UthmanicHafs1Ver18.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     --font-ui: 'Vazirmatn', system-ui, -apple-system, sans-serif;
-    --font-quran: 'Amiri Quran', 'Amiri', serif;
+    --font-quran: 'KFGQPC Uthmanic Script HAFS', 'Amiri Quran', 'Amiri', serif;
     --font-serif-title: 'Amiri', serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
@@ -38,7 +46,7 @@
 .font-quran {
   font-family: var(--font-quran);
   line-height: 2.38;
-  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "mark" 1, "mkmk" 1;
 }
 
 .font-amiri {

@@ -755,7 +755,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                         isIvory ? 'text-[#7c5c1f]' : 'text-[#efd077]'
                       }`}
                     >
-                      بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                      بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِيمِ
                     </p>
                     <h2
                       className={`font-amiri text-2xl sm:text-4xl font-bold leading-snug ${
@@ -2313,7 +2313,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                       : 'bg-[#071510]/90 border-[#c8a951]/20 text-[#e8e4d8] hover:border-[#efd077]/50'
                   }`}
                 >
-                  <div className="w-full flex items-center justify-between text-[9px] sm:text-[10px] opacity-80">
+                  <div className="w-full flex items-center justify-between text-[10px] sm:text-[11px] opacity-80">
                     {isWhiteDay ? (
                       <Moon className={`w-3 h-3 ${isToday ? 'text-[#1c1405]' : 'text-sky-300'}`} />
                     ) : (
@@ -2326,7 +2326,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                   <span className="font-amiri text-lg sm:text-xl font-bold leading-none tabular-nums">
                     {toArabicIndicNumber(d.hijriDay)}
                   </span>
-                  <span className="font-mono-num text-[9px] sm:text-[10px] opacity-75 tabular-nums">
+                  <span className="font-mono-num text-[10px] sm:text-[11px] opacity-80 tabular-nums">
                     {d.gregorianDay}/{d.gregorianMonth}
                   </span>
                 </button>

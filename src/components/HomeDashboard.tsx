@@ -1031,7 +1031,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         {/* 3. Spacious Twilight Mosque Prayer Times Horizon */}
         <section className="emerald-card rounded-[20px] overflow-hidden">
-          <div className="relative px-4 pt-5 pb-4 flex items-center justify-between gap-3 overflow-hidden">
+          <div className="relative px-4 pt-5 pb-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden">
             <img
               src={prayerHorizonImg}
               alt="ئاسۆیا مزگەفتێ د ئێڤارێ دا"

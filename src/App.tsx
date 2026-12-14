@@ -326,13 +326,12 @@ export default function App() {
       .catch(() => null);
   }, [selectedCity]);
 
-  // Unlock HTMLAudioElement on first user tap so scheduled Adhan playback isn't blocked by browser autoplay rules
+  // Unlock HTMLAudioElement on first user tap (including iOS Safari touchend/click) so scheduled Adhan playback works reliably
   useEffect(() => {
     const unlockAudioOnFirstGesture = () => {
       if (adhanAudioUnlockedRef.current) return;
       const el = globalAdhanAudioRef.current;
       if (!el) return;
-      adhanAudioUnlockedRef.current = true;
       try {
         if (!el.src) {
           el.src = '/audio/adhan/dua_after_adhan.mp3';
@@ -341,9 +340,13 @@ export default function App() {
         const p = el.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {
+            adhanAudioUnlockedRef.current = true;
             el.pause();
             el.currentTime = 0;
             el.muted = false;
+            window.removeEventListener('touchend', unlockAudioOnFirstGesture);
+            window.removeEventListener('click', unlockAudioOnFirstGesture);
+            window.removeEventListener('keydown', unlockAudioOnFirstGesture);
           }).catch(() => {
             el.muted = false;
           });
@@ -355,10 +358,12 @@ export default function App() {
       }
     };
 
-    window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { once: true, passive: true });
-    window.addEventListener('keydown', unlockAudioOnFirstGesture, { once: true, passive: true });
+    window.addEventListener('touchend', unlockAudioOnFirstGesture, { passive: true });
+    window.addEventListener('click', unlockAudioOnFirstGesture, { passive: true });
+    window.addEventListener('keydown', unlockAudioOnFirstGesture, { passive: true });
     return () => {
-      window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
+      window.removeEventListener('touchend', unlockAudioOnFirstGesture);
+      window.removeEventListener('click', unlockAudioOnFirstGesture);
       window.removeEventListener('keydown', unlockAudioOnFirstGesture);
     };
   }, []);
@@ -1130,6 +1135,7 @@ export default function App() {
       <audio
         ref={globalAdhanAudioRef}
         preload="none"
+        playsInline
         className="hidden"
         onEnded={() => setAdhanBanner((prev) => (prev ? { ...prev, isPlaying: false } : null))}
         onError={() => {

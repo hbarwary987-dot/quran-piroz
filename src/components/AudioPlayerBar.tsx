@@ -59,7 +59,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   return (
     <div
       dir={lang === 'en' ? 'ltr' : 'rtl'}
-      className="fixed bottom-0 inset-x-0 z-[55] border-t border-[#d7b264]/35 bg-[#061511]/96 backdrop-blur-md shadow-2xl"
+      className="fixed bottom-0 inset-x-0 z-[55] pb-[env(safe-area-inset-bottom)] border-t border-[#d7b264]/35 bg-[#061511]/96 backdrop-blur-md shadow-2xl"
     >
       {/* Semantic hairline progress bar */}
       <progress

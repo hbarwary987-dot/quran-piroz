@@ -77,7 +77,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             key={item.id}
             type="button"
             onClick={() => handleNavClick(item.id)}
-            className={`group relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-[42px] sm:min-h-[38px] px-1 sm:px-4 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer active:scale-95 ${
+            className={`group relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-[44px] sm:min-h-[38px] px-1 sm:px-4 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer active:scale-95 ${
               isActive
                 ? 'bg-gradient-to-b from-[#334627]/95 to-[#15281e]/95 border border-[#fae39c]/85 text-[#fae7a5] shadow-[0_0_20px_rgba(242,210,137,0.34)] font-bold'
                 : 'border border-transparent text-[#d9dfd9] hover:text-[#fae7a5] hover:bg-[#d7b264]/10'
@@ -112,14 +112,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   if (variant === 'hero-floating') {
     return (
-      <div className="sticky top-2 z-30 flex justify-center px-2 sm:px-0">
+      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex justify-center px-2 sm:px-0">
         {navBar}
       </div>
     );
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#d7b264]/28 bg-[#051411]/94 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] border-b border-[#d7b264]/28 bg-[#051411]/94 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
       <div className="max-w-5xl mx-auto px-2.5 sm:px-6 h-14 flex items-center justify-center">
         {navBar}
       </div>

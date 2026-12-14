@@ -359,19 +359,107 @@ function getTajweedColor(ruleStack: string[], isNightPaper: boolean): string | u
   return undefined;
 }
 
-const MUQATTAAT_TOKENS = new Set([
-  'الٓمٓ', 'الٓمٓصٓ', 'الٓمٓر', 'الٓر',
-  'كٓهيعٓصٓ', 'طسٓمٓ', 'طسٓ', 'طٰسٓمٓ', 'طٰسٓ', 'طٰهٰ',
-  'يسٓ', 'يٰسٓ', 'صٓ', 'قٓ', 'نٓ', 'حمٓ', 'حٰمٓ', 'عٓسٓقٓ',
-  'الم', 'المص', 'المر', 'الر', 'كهيعص', 'طسم', 'طس', 'طه', 'يس', 'حم', 'عسق',
+const MUQATTAAT_VERSE_KEYS = new Set([
+  '2:1', '3:1', '7:1', '10:1', '11:1', '12:1', '13:1', '14:1', '15:1',
+  '19:1', '20:1', '26:1', '27:1', '28:1', '29:1', '30:1', '31:1', '32:1',
+  '36:1', '38:1', '40:1', '41:1', '42:1', '42:2', '43:1', '44:1', '45:1',
+  '46:1', '50:1', '68:1',
+]);
+
+const MUQATTAAT_NON_CONNECTING_AFTER = new Set([
+  'ا', 'أ', 'إ', 'آ', 'ٱ', 'د', 'ذ', 'ر', 'ز', 'و', 'ؤ', 'ة', 'ى',
 ]);
 
 const MUQATTAAT_STYLE: React.CSSProperties = {
   fontFamily: 'var(--font-serif-title)',
-  fontFeatureSettings: '"liga" 0, "dlig" 0, "calt" 1, "mark" 1, "mkmk" 1',
+  fontFeatureSettings: '"liga" 0, "dlig" 0, "calt" 0, "mark" 1, "mkmk" 1',
   fontVariantLigatures: 'no-common-ligatures',
-  letterSpacing: '0.02em',
+  letterSpacing: '0px',
 };
+
+function isMuqattaatWordToken(token: WordToken): boolean {
+  return MUQATTAAT_VERSE_KEYS.has(token.verseKey) && token.position === 1;
+}
+
+function formatMuqattaatText(input: string): string {
+  const isMark = (ch: string) => {
+    const c = ch.codePointAt(0) ?? 0;
+    return (c >= 0x064b && c <= 0x065f) || c === 0x0670 || (c >= 0x06d6 && c <= 0x06ed);
+  };
+  const isArabicLetter = (ch: string) => {
+    const c = ch.codePointAt(0) ?? 0;
+    return (c >= 0x0621 && c <= 0x064a && c !== 0x0640) || c === 0x0671;
+  };
+
+  const parts: Array<{ type: 'tag' | 'ch'; val: string }> = [];
+  let i = 0;
+  while (i < input.length) {
+    if (input[i] === '<') {
+      const gt = input.indexOf('>', i);
+      if (gt !== -1) {
+        parts.push({ type: 'tag', val: input.slice(i, gt + 1) });
+        i = gt + 1;
+        continue;
+      }
+    }
+    parts.push({ type: 'ch', val: input[i] });
+    i += 1;
+  }
+
+  const letterIdxs: number[] = [];
+  for (let idx = 0; idx < parts.length; idx++) {
+    if (parts[idx].type === 'ch') {
+      const v = parts[idx].val;
+      if (v === ' ' || v === 'ۚ' || v === '\u200c') break;
+      if (isArabicLetter(v)) letterIdxs.push(idx);
+    }
+  }
+
+  if (letterIdxs.length <= 1) return input;
+
+  const insertAfter = new Set<number>();
+  for (let k = 0; k < letterIdxs.length - 1; k++) {
+    const lIdx = letterIdxs[k];
+    if (MUQATTAAT_NON_CONNECTING_AFTER.has(parts[lIdx].val)) continue;
+    let endIdx = lIdx;
+    let hasTatweel = false;
+    for (let j = lIdx + 1; j < letterIdxs[k + 1]; j++) {
+      if (parts[j].type === 'ch') {
+        if (parts[j].val === 'ـ') {
+          hasTatweel = true;
+          break;
+        }
+        if (isMark(parts[j].val)) endIdx = j;
+        else break;
+      }
+    }
+    if (!hasTatweel) insertAfter.add(endIdx);
+  }
+
+  let out = '';
+  for (let idx = 0; idx < parts.length; idx++) {
+    out += parts[idx].val;
+    if (insertAfter.has(idx)) out += 'ـ';
+  }
+  return out;
+}
+
+function renderPlainAyahWithMuqattaat(ayah: AyahData): React.ReactNode {
+  const key = `${ayah.surahNumber}:${ayah.numberInSurah}`;
+  if (!MUQATTAAT_VERSE_KEYS.has(key)) return ayah.textAr;
+
+  const trimmed = ayah.textAr.trim();
+  const splitIdx = trimmed.search(/[\sۚ]/);
+  const firstWord = splitIdx === -1 ? trimmed : trimmed.slice(0, splitIdx);
+  const rest = splitIdx === -1 ? '' : trimmed.slice(splitIdx);
+
+  return (
+    <>
+      <span style={MUQATTAAT_STYLE}>{formatMuqattaatText(firstWord)}</span>
+      {rest}
+    </>
+  );
+}
 
 function renderTajweedMarkup(markup: string, isNightPaper: boolean): React.ReactNode {
   if (!markup.includes('<rule')) return markup;
@@ -2048,7 +2136,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                           )}
 
                           <p
-                            className={`leading-[2.12] sm:leading-[2.25] ${
+                            className={`leading-[2.34] sm:leading-[2.48] ${
                               slot.isShortCentered
                                 ? 'text-center'
                                 : 'mushaf-line-justify'
@@ -2146,7 +2234,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                       }
                                     }}
                                     style={
-                                      MUQATTAAT_TOKENS.has(token.textUthmani)
+                                      isMuqattaatWordToken(token)
                                         ? MUQATTAAT_STYLE
                                         : undefined
                                     }
@@ -2174,7 +2262,14 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                   >
                                     <span className={isHiddenWord ? 'opacity-0' : undefined}>
                                       {showTajweed && token.textTajweed
-                                        ? renderTajweedMarkup(token.textTajweed, isNightPaper)
+                                        ? renderTajweedMarkup(
+                                            isMuqattaatWordToken(token)
+                                              ? formatMuqattaatText(token.textTajweed)
+                                              : token.textTajweed,
+                                            isNightPaper
+                                          )
+                                        : isMuqattaatWordToken(token)
+                                        ? formatMuqattaatText(token.textUthmani)
                                         : token.textUthmani}
                                     </span>
                                   </span>
@@ -2669,7 +2764,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 </div>
 
                 <p dir="rtl" className="font-quran text-xl text-white leading-loose">
-                  {selectedMushafAyah.textAr}{' '}
+                  {renderPlainAyahWithMuqattaat(selectedMushafAyah)}{' '}
                   <span className="font-amiri text-[#efd077]">
                     ﴿{toArabicIndicNumber(selectedMushafAyah.numberInSurah)}﴾
                   </span>
@@ -2860,7 +2955,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 </div>
 
                 <p dir="rtl" className="font-quran text-xl text-white leading-loose">
-                  {selectedMushafAyah.textAr}{' '}
+                  {renderPlainAyahWithMuqattaat(selectedMushafAyah)}{' '}
                   <span className="font-amiri text-[#efd077]">
                     ﴿{toArabicIndicNumber(selectedMushafAyah.numberInSurah)}﴾
                   </span>
@@ -3207,7 +3302,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                       }
                                     }}
                                     style={
-                                      MUQATTAAT_TOKENS.has(token.textUthmani)
+                                      isMuqattaatWordToken(token)
                                         ? MUQATTAAT_STYLE
                                         : undefined
                                     }
@@ -3223,7 +3318,14 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                   >
                                     <span className={isHidden ? 'opacity-0' : undefined}>
                                       {showTajweed && token.textTajweed
-                                        ? renderTajweedMarkup(token.textTajweed, isNightPaper)
+                                        ? renderTajweedMarkup(
+                                            isMuqattaatWordToken(token)
+                                              ? formatMuqattaatText(token.textTajweed)
+                                              : token.textTajweed,
+                                            isNightPaper
+                                          )
+                                        : isMuqattaatWordToken(token)
+                                        ? formatMuqattaatText(token.textUthmani)
                                         : token.textUthmani}
                                     </span>
                                   </span>{' '}
@@ -3237,6 +3339,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                             .split(/\s+/)
                             .map((word, wIdx) => {
                               const hidden = isVerseWordHidden(ayah, wIdx);
+                              const isMuqWord =
+                                wIdx === 0 &&
+                                MUQATTAAT_VERSE_KEYS.has(
+                                  `${ayah.surahNumber}:${ayah.numberInSurah}`
+                                );
                               return (
                                 <React.Fragment key={wIdx}>
                                   <span
@@ -3251,6 +3358,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                         handleTapMushafAyah(ayah, idx);
                                       }
                                     }}
+                                    style={isMuqWord ? MUQATTAAT_STYLE : undefined}
                                     className={
                                       hidden
                                         ? isNightPaper
@@ -3261,7 +3369,9 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                         : undefined
                                     }
                                   >
-                                    <span className={hidden ? 'opacity-0' : undefined}>{word}</span>
+                                    <span className={hidden ? 'opacity-0' : undefined}>
+                                      {isMuqWord ? formatMuqattaatText(word) : word}
+                                    </span>
                                   </span>{' '}
                                 </React.Fragment>
                               );
@@ -3271,14 +3381,9 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                             onClick={() => {
                               if (penMode === 'ayah') handleTapMushafAyah(ayah, idx);
                             }}
-                            style={
-                              MUQATTAAT_TOKENS.has(ayah.textAr.trim())
-                                ? MUQATTAAT_STYLE
-                                : undefined
-                            }
                             className={penMode === 'ayah' ? 'cursor-pointer' : undefined}
                           >
-                            {ayah.textAr}{' '}
+                            {renderPlainAyahWithMuqattaat(ayah)}{' '}
                           </span>
                         )}
                         <span
