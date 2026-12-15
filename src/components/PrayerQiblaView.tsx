@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
+  CalendarDays,
   Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Loader2,
   MapPin,
@@ -14,14 +17,18 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  SlidersHorizontal,
   Sun,
   Volume2,
 } from 'lucide-react';
 import { CityPreset, PrayerTimesData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import {
+  CALCULATION_METHODS,
   CITY_PRESETS,
   DEFAULT_PRAYER_OFFSETS,
+  DailyPrayerSchedule,
+  PrayerCalculationPrefs,
   PrayerOffsetKey,
   PrayerOffsets,
   applyPrayerOffsets,
@@ -29,7 +36,10 @@ import {
   calculateQiblaBearing,
   fetchPrayerTimesByCity,
   fetchPrayerTimesByCoords,
+  fetchPrayerTimesRangeByCity,
+  getPrayerCalcPrefs,
   getPrayerOffsets,
+  savePrayerCalcPrefs,
   savePrayerOffsets,
 } from '../services/prayerApi';
 
@@ -37,13 +47,23 @@ import {
   DUA_AFTER_ADHAN_AUDIO,
   MUEZZIN_LIST,
   MuezzinOption,
+  PerPrayerMuezzins,
+  PrayerAdhanKey,
   formatTime12h,
+  getMuezzinForPrayer,
+  getPrayerMuezzinMap,
+  savePrayerMuezzinMap,
 } from '../data/muezzins';
 import {
   NativeNotificationDiagnostics,
   getNativeNotificationDiagnostics,
   requestNativeNotificationAndExactAlarmPermissions,
 } from '../services/nativeAdhanScheduler';
+import {
+  ReminderSettings,
+  loadReminderSettings,
+  saveReminderSettings,
+} from '../data/newSections';
 import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
 
 interface PrayerQiblaViewProps {
@@ -102,6 +122,16 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const [compassNote, setCompassNote] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState(false);
   const [offsets, setOffsets] = useState<PrayerOffsets>(() => getPrayerOffsets());
+  const [calcPrefs, setCalcPrefs] = useState<PrayerCalculationPrefs>(() => getPrayerCalcPrefs());
+  const [perPrayerMuezzins, setPerPrayerMuezzins] = useState<PerPrayerMuezzins>(() =>
+    getPrayerMuezzinMap()
+  );
+  const [weeklyOpen, setWeeklyOpen] = useState(true);
+  const [scheduleDays, setScheduleDays] = useState<7 | 15 | 30>(30);
+  const [weeklySchedule, setWeeklySchedule] = useState<DailyPrayerSchedule[]>([]);
+  const [weeklyLoading, setWeeklyLoading] = useState(false);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
 
   const unwrappedHeadingRef = useRef<number | null>(null);
   const compassCleanupRef = useRef<(() => void) | null>(null);
@@ -126,6 +156,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       return true;
     }
   });
+  const [reminderSettings, setReminderSettings] = useState<ReminderSettings>(() =>
+    loadReminderSettings()
+  );
   const [notifStatus, setNotifStatus] = useState<string>(() =>
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
@@ -193,6 +226,24 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     }
   }, [autoAdhanEnabled]);
 
+  useEffect(() => {
+    const syncAll = () => {
+      setReminderSettings(loadReminderSettings());
+      setCalcPrefs(getPrayerCalcPrefs());
+      setPerPrayerMuezzins(getPrayerMuezzinMap());
+    };
+    window.addEventListener('reminder-settings-updated', syncAll);
+    window.addEventListener('prayer-calc-updated', syncAll);
+    window.addEventListener('adhan-settings-updated', syncAll);
+    window.addEventListener('storage', syncAll);
+    return () => {
+      window.removeEventListener('reminder-settings-updated', syncAll);
+      window.removeEventListener('prayer-calc-updated', syncAll);
+      window.removeEventListener('adhan-settings-updated', syncAll);
+      window.removeEventListener('storage', syncAll);
+    };
+  }, []);
+
   const loadByCity = async (preset: CityPreset) => {
     setLoading(true);
     setError(false);
@@ -208,7 +259,26 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
   useEffect(() => {
     loadByCity(selectedCity);
-  }, [selectedCity]);
+  }, [selectedCity, calcPrefs]);
+
+  useEffect(() => {
+    if (!weeklyOpen) return;
+    let cancelled = false;
+    setWeeklyLoading(true);
+    fetchPrayerTimesRangeByCity(selectedCity, scheduleDays)
+      .then((list) => {
+        if (!cancelled) setWeeklySchedule(list);
+      })
+      .catch(() => {
+        if (!cancelled) setWeeklySchedule([]);
+      })
+      .finally(() => {
+        if (!cancelled) setWeeklyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [weeklyOpen, selectedCity, calcPrefs, scheduleDays]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -313,6 +383,23 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     const next = !autoAdhanEnabled;
     setAutoAdhanEnabled(next);
     if (next) {
+      const anyEnabled = (
+        Object.values(reminderSettings.prayerAlerts) as boolean[]
+      ).some(Boolean);
+      if (!anyEnabled) {
+        const allOn: ReminderSettings = {
+          ...reminderSettings,
+          prayerAlerts: {
+            Fajr: true,
+            Dhuhr: true,
+            Asr: true,
+            Maghrib: true,
+            Isha: true,
+          },
+        };
+        setReminderSettings(allOn);
+        saveReminderSettings(allOn);
+      }
       if (nativeDiag?.isNativeAndroid) {
         await handleEnableNativeAndroidAdhan();
       } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
@@ -322,6 +409,68 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         } catch {
           // ignore
         }
+      }
+    }
+  };
+
+  const togglePrayerAdhan = async (prayerKey: keyof ReminderSettings['prayerAlerts']) => {
+    const isCurrentlyActive = autoAdhanEnabled && reminderSettings.prayerAlerts[prayerKey];
+    const nextEnabled = !isCurrentlyActive;
+
+    const nextPrayerAlerts: ReminderSettings['prayerAlerts'] = !autoAdhanEnabled
+      ? {
+          Fajr: prayerKey === 'Fajr',
+          Dhuhr: prayerKey === 'Dhuhr',
+          Asr: prayerKey === 'Asr',
+          Maghrib: prayerKey === 'Maghrib',
+          Isha: prayerKey === 'Isha',
+        }
+      : {
+          ...reminderSettings.prayerAlerts,
+          [prayerKey]: nextEnabled,
+        };
+
+    const nextSettings: ReminderSettings = {
+      ...reminderSettings,
+      prayerAlerts: nextPrayerAlerts,
+    };
+    setReminderSettings(nextSettings);
+    saveReminderSettings(nextSettings);
+
+    if (nextEnabled) {
+      if (!autoAdhanEnabled) {
+        setAutoAdhanEnabled(true);
+      }
+      if (nativeDiag?.isNativeAndroid) {
+        await handleEnableNativeAndroidAdhan();
+      } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        try {
+          const res = await Notification.requestPermission();
+          setNotifStatus(res);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+
+  const setAllPrayersAdhan = async (enabled: boolean) => {
+    const nextSettings: ReminderSettings = {
+      ...reminderSettings,
+      prayerAlerts: {
+        Fajr: enabled,
+        Dhuhr: enabled,
+        Asr: enabled,
+        Maghrib: enabled,
+        Isha: enabled,
+      },
+    };
+    setReminderSettings(nextSettings);
+    saveReminderSettings(nextSettings);
+    if (enabled && !autoAdhanEnabled) {
+      setAutoAdhanEnabled(true);
+      if (nativeDiag?.isNativeAndroid) {
+        await handleEnableNativeAndroidAdhan();
       }
     }
   };
@@ -346,28 +495,55 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     }
   };
 
+  const updateCalcPrefs = (patch: Partial<PrayerCalculationPrefs>) => {
+    const next: PrayerCalculationPrefs = { ...calcPrefs, ...patch };
+    setCalcPrefs(next);
+    savePrayerCalcPrefs(next);
+  };
+
+  const updatePerPrayerMuezzin = (prayerKey: PrayerAdhanKey, muezzinId: string) => {
+    const next: PerPrayerMuezzins = { ...perPrayerMuezzins };
+    if (!muezzinId || muezzinId === 'default') {
+      delete next[prayerKey];
+    } else {
+      next[prayerKey] = muezzinId;
+    }
+    setPerPrayerMuezzins(next);
+    savePrayerMuezzinMap(next);
+  };
+
+  const resetPerPrayerMuezzins = () => {
+    setPerPrayerMuezzins({});
+    savePrayerMuezzinMap({});
+  };
+
   const handleUseGps = () => {
-    if (!navigator.geolocation) return;
-    setLoading(true);
-    setError(false);
+    if (!navigator.geolocation) {
+      setGpsError('ئەڤ ئامیرە پشتەڤانیا GPS ناکەت.');
+      return;
+    }
+    setGpsLoading(true);
+    setGpsError(null);
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const data = await fetchPrayerTimesByCoords(
-            pos.coords.latitude,
-            pos.coords.longitude,
-            'GPS'
-          );
-          setPrayerData(data);
-        } catch {
-          setError(true);
-        } finally {
-          setLoading(false);
-        }
+      (pos) => {
+        setGpsLoading(false);
+        const gpsCity: CityPreset = {
+          id: 'gps',
+          nameKu: 'جهێ من (GPS)',
+          nameAr: 'موقعي (GPS)',
+          nameEn: 'GPS Location',
+          cityQuery: 'GPS',
+          countryQuery: '',
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lng: Number(pos.coords.longitude.toFixed(4)),
+        };
+        onSelectCity(gpsCity);
       },
       () => {
-        setLoading(false);
-      }
+        setGpsLoading(false);
+        setGpsError('ڕێپێدانا جهی (GPS) نەهاتە دان یان بەرەلا نینە.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
@@ -600,10 +776,10 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       navigator.permissions
         ?.query({ name: 'geolocation' as PermissionName })
         .then((status) => {
-          if (status.state === 'granted') {
+          if (status.state === 'granted' && selectedCity.id === 'gps') {
             navigator.geolocation.getCurrentPosition(
               (pos) => {
-                fetchPrayerTimesByCoords(pos.coords.latitude, pos.coords.longitude, 'GPS')
+                fetchPrayerTimesByCoords(pos.coords.latitude, pos.coords.longitude, 'جهێ من (GPS)')
                   .then(setPrayerData)
                   .catch(() => null);
               },
@@ -690,6 +866,11 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     return addMinutesToTime(adjustedTimings.Sunrise, 15);
   }, [adjustedTimings]);
 
+  const imsakTime = useMemo(() => {
+    if (!adjustedTimings) return null;
+    return addMinutesToTime(adjustedTimings.Fajr, -10);
+  }, [adjustedTimings]);
+
   const nextPrayerInfo = useMemo(() => {
     if (!prayerRows.length) return null;
     const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -770,6 +951,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   }, [qiblaBearing]);
 
   const hasAnyOffset = Object.values(offsets).some((v) => v !== 0);
+  const enabledPrayerCount = (
+    Object.values(reminderSettings.prayerAlerts) as boolean[]
+  ).filter(Boolean).length;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
@@ -848,11 +1032,19 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             value={selectedCity.id}
             onChange={(e) => {
               const found = CITY_PRESETS.find((c) => c.id === e.target.value);
-              if (found) onSelectCity(found);
+              if (found) {
+                setGpsError(null);
+                onSelectCity(found);
+              }
             }}
             aria-label={t.selectCity}
             className="min-h-[42px] px-4 py-2 rounded-xl border border-[#c8a951]/35 bg-[#071812] text-xs sm:text-sm font-semibold text-white"
           >
+            {selectedCity.id === 'gps' && (
+              <option value="gps">
+                {lang === 'ku' ? selectedCity.nameKu : lang === 'ar' ? selectedCity.nameAr : selectedCity.nameEn}
+              </option>
+            )}
             {CITY_PRESETS.map((c) => (
               <option key={c.id} value={c.id}>
                 {lang === 'ku' ? c.nameKu : lang === 'ar' ? c.nameAr : c.nameEn}
@@ -863,10 +1055,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={handleUseGps}
-            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap"
+            disabled={gpsLoading}
+            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap disabled:opacity-70"
           >
-            <MapPin className="w-4 h-4" />
-            <span>{t.detectLocation}</span>
+            {gpsLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <MapPin className="w-4 h-4" />
+            )}
+            <span>{gpsLoading ? 'دیتنا جهی...' : t.detectLocation}</span>
           </button>
 
           <button
@@ -896,6 +1093,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           </button>
         </div>
       </div>
+
+      {gpsError && (
+        <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          {gpsError}
+        </div>
+      )}
 
       {nativeDiag?.isNativeAndroid &&
         (nativeDiag.notificationsPermission !== 'granted' ||
@@ -989,80 +1192,186 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               </div>
             ) : (
               <>
-                <div className="space-y-2">
+                <div className="rounded-2xl bg-[#071812]/80 border border-[#c8a951]/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#d6e0d9]">
+                    {autoAdhanEnabled && enabledPrayerCount > 0 ? (
+                      <Bell className="w-3.5 h-3.5 text-[#efd077] shrink-0" />
+                    ) : (
+                      <BellOff className="w-3.5 h-3.5 text-[#9eb2a5] shrink-0" />
+                    )}
+                    <span>
+                      {!autoAdhanEnabled
+                        ? 'بانگێ خودکار گرتی یە (بۆ چالاککرنێ زەنگێ هەر نڤێژەکێ لێبدە)'
+                        : `بانگ بۆ ${enabledPrayerCount} ژ ٥ نڤێژان چالاکە`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {enabledPrayerCount < 5 && (
+                      <button
+                        type="button"
+                        onClick={() => setAllPrayersAdhan(true)}
+                        className="px-3 min-h-[32px] rounded-xl bg-[#0c271d] border border-emerald-400/35 text-[11px] font-bold text-emerald-300 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
+                      >
+                        هەمی چالاک بکە
+                      </button>
+                    )}
+                    {enabledPrayerCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setAllPrayersAdhan(false)}
+                        className="px-3 min-h-[32px] rounded-xl bg-[#05120d] border border-white/15 text-[11px] font-semibold text-[#9eb2a5] hover:text-white cursor-pointer whitespace-nowrap"
+                      >
+                        هەمی بێ دەنگ
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
                   {prayerRows.map((row) => {
                     const isNext = nextPrayerInfo?.label === row.label;
                     const offsetVal = row.adjustable
                       ? offsets[row.key as PrayerOffsetKey] ?? 0
                       : 0;
+                    const prayerAlertKey = row.adjustable
+                      ? (row.key as keyof ReminderSettings['prayerAlerts'])
+                      : null;
+                    const isAdhanOnForPrayer = prayerAlertKey
+                      ? autoAdhanEnabled && reminderSettings.prayerAlerts[prayerAlertKey]
+                      : false;
                     const skyCue =
                       row.key === 'Fajr' || row.key === 'Isha'
                         ? 'text-sky-300'
                         : row.key === 'Sunrise' || row.key === 'Maghrib'
                           ? 'text-amber-300'
                           : 'text-[#efd077]';
+                    const formattedTime = formatTime12h(row.time);
                     return (
                       <div
                         key={row.key}
-                        className={`py-3 px-3.5 rounded-2xl border flex items-center justify-between gap-2 transition-colors ${
+                        className={`py-3 px-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 transition-colors ${
                           isNext
                             ? 'bg-gradient-to-l from-[#e4ba5a]/22 to-[#102a21] border-[#e4ba5a]/65'
                             : 'bg-[#071812]/65 border-[#c8a951]/15'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {row.key === 'Fajr' || row.key === 'Isha' ? (
-                            <Moon className={`w-4 h-4 shrink-0 ${skyCue}`} />
-                          ) : (
-                            <Sun className={`w-4 h-4 shrink-0 ${skyCue}`} />
-                          )}
+                        {/* Top row (mobile) / Start side (desktop): Full prayer name + mobile time */}
+                        <div className="flex items-center justify-between gap-3 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {row.key === 'Fajr' || row.key === 'Isha' ? (
+                              <Moon className={`w-4 h-4 shrink-0 ${skyCue}`} />
+                            ) : (
+                              <Sun className={`w-4 h-4 shrink-0 ${skyCue}`} />
+                            )}
+                            <span
+                              className={`text-[15px] sm:text-sm font-bold whitespace-nowrap ${
+                                isNext ? 'text-[#f3d77f]' : 'text-[#f4f1e8]'
+                              }`}
+                            >
+                              {row.label}
+                            </span>
+                            {offsetVal !== 0 && (
+                              <span className="hidden sm:inline text-[11px] font-bold text-[#efd077] tabular-nums whitespace-nowrap">
+                                ({offsetVal > 0 ? `+${offsetVal}` : offsetVal} خ)
+                              </span>
+                            )}
+                          </div>
+
                           <span
-                            className={`text-sm font-semibold ${
-                              isNext ? 'text-[#f3d77f] font-bold' : 'text-[#e8e4d8]'
+                            dir="ltr"
+                            className={`sm:hidden font-mono-num text-base font-bold tabular-nums whitespace-nowrap ${
+                              isNext ? 'text-[#f4d787]' : 'text-white'
                             }`}
                           >
-                            {row.label}
+                            {formattedTime}
                           </span>
-                          {offsetVal !== 0 && (
-                            <span className="text-[11px] font-bold text-[#efd077] tabular-nums">
-                              ({offsetVal > 0 ? `+${offsetVal}` : offsetVal} خ)
-                            </span>
-                          )}
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          {row.adjustable && (
+                        {/* Bottom controls row (mobile) / End side (desktop) */}
+                        {row.adjustable ? (
+                          <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 border-t border-white/8 sm:pt-0 sm:border-t-0 shrink-0">
+                            {prayerAlertKey && (
+                              <button
+                                type="button"
+                                onClick={() => togglePrayerAdhan(prayerAlertKey)}
+                                aria-pressed={isAdhanOnForPrayer}
+                                aria-label={
+                                  isAdhanOnForPrayer
+                                    ? `بانگێ ${row.label} چالاکە — کلیک بکە بۆ بێدەنگکرنێ`
+                                    : `بانگێ ${row.label} گرتی یە — کلیک بکە بۆ چالاککرنێ`
+                                }
+                                title={
+                                  isAdhanOnForPrayer
+                                    ? 'بانگ دێ هێتە دان (کلیک بکە بۆ گرتنێ)'
+                                    : 'بێ بانگ (کلیک بکە بۆ چالاککرنێ)'
+                                }
+                                className={`min-h-[34px] px-3 sm:px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                                  isAdhanOnForPrayer
+                                    ? 'bg-[#123527] border-emerald-400/50 text-emerald-300 hover:border-emerald-300'
+                                    : 'bg-[#05120d] border-white/15 text-[#8ea095] hover:text-[#c8d4cc] hover:border-white/30'
+                                }`}
+                              >
+                                {isAdhanOnForPrayer ? (
+                                  <Bell className="w-3.5 h-3.5 shrink-0" />
+                                ) : (
+                                  <BellOff className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                                <span className="sm:hidden">
+                                  {isAdhanOnForPrayer ? 'بانگ چالاکە' : 'بێ بانگ'}
+                                </span>
+                                <span className="hidden sm:inline">
+                                  {isAdhanOnForPrayer ? 'بانگ' : 'گرتی'}
+                                </span>
+                              </button>
+                            )}
+
                             <div className="inline-flex items-center rounded-xl border border-[#c8a951]/30 bg-[#05120d] overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => updateOffset(row.key as PrayerOffsetKey, -1)}
                                 aria-label={`کێمکرنا ١ خۆلەک بۆ ${row.label}`}
                                 title="١ خۆلەک کێم بکە"
-                                className="w-8 h-8 flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
+                                className="w-9 sm:w-8 h-[34px] flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
                               >
-                                <Minus className="w-3 h-3" />
+                                <Minus className="w-3.5 h-3.5" />
                               </button>
+                              <span
+                                className={`sm:hidden px-2.5 text-[11px] font-mono-num font-bold tabular-nums whitespace-nowrap border-x border-[#c8a951]/20 ${
+                                  offsetVal !== 0 ? 'text-[#efd077]' : 'text-[#8ea095]'
+                                }`}
+                              >
+                                <span dir="ltr">{offsetVal > 0 ? `+${offsetVal}` : offsetVal}</span> خ
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => updateOffset(row.key as PrayerOffsetKey, 1)}
                                 aria-label={`زێدەکرنا ١ خۆلەک بۆ ${row.label}`}
                                 title="١ خۆلەک زێدە بکە"
-                                className="w-8 h-8 flex items-center justify-center text-[#efd077] hover:bg-white/10 border-s border-[#c8a951]/25 cursor-pointer transition-colors"
+                                className="w-9 sm:w-8 h-[34px] flex items-center justify-center text-[#efd077] hover:bg-white/10 sm:border-s sm:border-[#c8a951]/25 cursor-pointer transition-colors"
                               >
-                                <Plus className="w-3 h-3" />
+                                <Plus className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                          )}
 
+                            <span
+                              dir="ltr"
+                              className={`hidden sm:inline-block font-mono-num text-base font-bold tabular-nums min-w-[78px] text-end ${
+                                isNext ? 'text-[#f4d787]' : 'text-white'
+                              }`}
+                            >
+                              {formattedTime}
+                            </span>
+                          </div>
+                        ) : (
                           <span
                             dir="ltr"
-                            className={`font-mono-num text-base font-bold tabular-nums min-w-[78px] text-end ${
+                            className={`hidden sm:inline-block font-mono-num text-base font-bold tabular-nums min-w-[78px] text-end shrink-0 ${
                               isNext ? 'text-[#f4d787]' : 'text-white'
                             }`}
                           >
-                            {formatTime12h(row.time)}
+                            {formattedTime}
                           </span>
-                        </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1081,17 +1390,76 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   </div>
                 )}
 
-                {/* Duha, Midnight & Last Third of Night (12-Hour Format) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                  {duhaStartTime && (
-                    <div className="p-3.5 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
-                        <Sun className="w-4 h-4 text-amber-300 shrink-0" />
-                        <span>نڤێژا الضحى</span>
+                {/* Calculation Method & Asr School Controls */}
+                <div className="pt-1 border-b border-[#c8a951]/15 pb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#efd077] shrink-0" />
+                    <select
+                      value={calcPrefs.method}
+                      onChange={(e) => updateCalcPrefs({ method: Number(e.target.value) })}
+                      aria-label="شێوازێ هەژمارتنا دەمێن بانگان"
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#c8a951]/30 bg-[#05120d] text-xs font-semibold text-[#e8e4d8] max-w-[230px] sm:max-w-xs truncate"
+                    >
+                      {CALCULATION_METHODS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.shortKu}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                    <button
+                      type="button"
+                      onClick={() => updateCalcPrefs({ school: 0 })}
+                      className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                        calcPrefs.school === 0
+                          ? 'gold-cta'
+                          : 'text-[#c8d4cc] hover:text-white'
+                      }`}
+                    >
+                      عەسر: شافعی
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateCalcPrefs({ school: 1 })}
+                      className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                        calcPrefs.school === 1
+                          ? 'gold-cta'
+                          : 'text-[#c8d4cc] hover:text-white'
+                      }`}
+                    >
+                      عەسر: حەنەفی
+                    </button>
+                  </div>
+                </div>
+
+                {/* Imsak, Duha, Midnight & Last Third of Night (12-Hour Format) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  {imsakTime && (
+                    <div className="p-3 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs text-[#c8d4cc]">
+                        <Moon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                        <span>ئیمساک</span>
                       </div>
                       <span
                         dir="ltr"
-                        className="font-mono-num text-xs sm:text-sm font-bold text-[#efd077] tabular-nums shrink-0"
+                        className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
+                      >
+                        {formatTime12h(imsakTime)}
+                      </span>
+                    </div>
+                  )}
+
+                  {duhaStartTime && (
+                    <div className="p-3 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs text-[#c8d4cc]">
+                        <Sun className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span>الضحى</span>
+                      </div>
+                      <span
+                        dir="ltr"
+                        className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
                       >
                         {formatTime12h(duhaStartTime)}
                       </span>
@@ -1100,31 +1468,145 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
                   {nightMilestones && (
                     <>
-                      <div className="p-3.5 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
-                          <Moon className="w-4 h-4 text-sky-300 shrink-0" />
+                      <div className="p-3 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs text-[#c8d4cc]">
+                          <Moon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
                           <span>نیڤا شەڤێ</span>
                         </div>
                         <span
                           dir="ltr"
-                          className="font-mono-num text-xs sm:text-sm font-bold text-[#efd077] tabular-nums"
+                          className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
                         >
                           {formatTime12h(nightMilestones.midnight)}
                         </span>
                       </div>
-                      <div className="p-3.5 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs text-[#c8d4cc]">
-                          <Moon className="w-4 h-4 text-[#efd077] shrink-0" />
+                      <div className="p-3 rounded-2xl bg-[#071812] border border-[#c8a951]/25 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs text-[#c8d4cc]">
+                          <Moon className="w-3.5 h-3.5 text-[#efd077] shrink-0" />
                           <span>ثلثێ دویماهیێ</span>
                         </div>
                         <span
                           dir="ltr"
-                          className="font-mono-num text-xs sm:text-sm font-bold text-[#efd077] tabular-nums"
+                          className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
                         >
                           {formatTime12h(nightMilestones.lastThird)}
                         </span>
                       </div>
                     </>
+                  )}
+                </div>
+
+                {/* Expandable 7 / 15 / 30-Day Prayer Timetable */}
+                <div className="pt-1 space-y-2.5">
+                  <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setWeeklyOpen((o) => !o)}
+                      className="inline-flex items-center gap-2 text-xs font-bold text-[#efd077] hover:text-[#f7df99] cursor-pointer"
+                    >
+                      <CalendarDays className="w-4 h-4 shrink-0" />
+                      <span>خشتەیا دەمێن بانگان ({scheduleDays} ڕۆژ)</span>
+                      {weeklyOpen ? (
+                        <ChevronUp className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0" />
+                      )}
+                    </button>
+
+                    <div className="inline-flex items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                      {([7, 15, 30] as const).map((daysCount) => (
+                        <button
+                          key={daysCount}
+                          type="button"
+                          onClick={() => {
+                            setScheduleDays(daysCount);
+                            setWeeklyOpen(true);
+                          }}
+                          className={`px-2.5 min-h-[30px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                            scheduleDays === daysCount
+                              ? 'gold-cta'
+                              : 'text-[#c8d4cc] hover:text-white'
+                          }`}
+                        >
+                          {daysCount} ڕۆژ
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {weeklyOpen && (
+                    <div className="rounded-2xl border border-[#c8a951]/25 bg-[#05120d]/90 overflow-auto max-h-[380px]">
+                      {weeklyLoading ? (
+                        <div className="py-8 flex justify-center">
+                          <Loader2 className="w-5 h-5 text-[#efd077] animate-spin" />
+                        </div>
+                      ) : (
+                        <table className="w-full text-xs text-start border-collapse min-w-[590px]">
+                          <thead className="sticky top-0 z-10 bg-[#081b14]">
+                            <tr className="border-b border-[#c8a951]/25 text-[#efd077]">
+                              <th className="py-2.5 px-3 text-start font-bold">ڕۆژ</th>
+                              <th className="py-2.5 px-2 text-center font-bold">ئیمساک</th>
+                              <th className="py-2.5 px-2 text-center font-bold">سپێدە</th>
+                              <th className="py-2.5 px-2 text-center font-bold">ڕۆژهەلاتن</th>
+                              <th className="py-2.5 px-2 text-center font-bold">نیڤرۆ</th>
+                              <th className="py-2.5 px-2 text-center font-bold">ئێڤار</th>
+                              <th className="py-2.5 px-2 text-center font-bold">مەغرەب</th>
+                              <th className="py-2.5 px-2 text-center font-bold">عیشا</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5">
+                            {weeklySchedule.map((day, idx) => {
+                              const adj = applyPrayerOffsets(day.timings, offsets);
+                              const imsakDay = addMinutesToTime(adj.Fajr, -10);
+                              const weekdayKu = [
+                                'ئێکشەمب',
+                                'دوشەمب',
+                                'سێشەمب',
+                                'چارشەمب',
+                                'پێنجشەمب',
+                                'ئەینی',
+                                'شەمبی',
+                              ][day.date.getDay()];
+                              const dayNum = `${day.date.getDate()}/${day.date.getMonth() + 1}`;
+                              return (
+                                <tr
+                                  key={day.dateISO}
+                                  className={idx === 0 ? 'bg-[#102d22]/75 text-white' : 'text-[#d6e0d9]'}
+                                >
+                                  <td className="py-2.5 px-3 font-semibold whitespace-nowrap">
+                                    <span>{idx === 0 ? 'ئەڤرۆ' : weekdayKu}</span>
+                                    <span className="text-[11px] text-[#9eb2a5] ms-1.5 font-mono-num tabular-nums">
+                                      {dayNum}
+                                    </span>
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums text-sky-300/90 whitespace-nowrap">
+                                    {formatTime12h(imsakDay).replace(' AM', '')}
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
+                                    {formatTime12h(adj.Fajr).replace(' AM', '')}
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums text-[#9eb2a5] whitespace-nowrap">
+                                    {formatTime12h(adj.Sunrise).replace(' AM', '')}
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
+                                    {formatTime12h(adj.Dhuhr).replace(' AM', '').replace(' PM', '')}
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
+                                    {formatTime12h(adj.Asr).replace(' PM', '')}
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
+                                    {formatTime12h(adj.Maghrib).replace(' PM', '')}
+                                  </td>
+                                  <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
+                                    {formatTime12h(adj.Isha).replace(' PM', '')}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
                   )}
                 </div>
               </>
@@ -1401,41 +1883,56 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         </div>
       </div>
 
-      {/* Muezzin Selector Section (لیستا بانگ هەڵدێران) */}
+      {/* Unified Clean Muezzin Selector Section */}
       <section className="emerald-card rounded-3xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="font-amiri text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
               <Volume2 className="w-5 h-5 text-[#efd077]" />
-              <span>دەنگێ بانگی و لیستا بانگ هەڵدێران ({MUEZZIN_LIST.length})</span>
+              <span>دەنگێ بانگی و بانگبێژ</span>
             </h2>
             <p className="text-xs text-[#9eb2a5] mt-0.5">
-              دەنگێ بانگ هەڵدێرەکێ هەلبژێرە و گوهداری بکە یان بۆ بانگێ خۆکار دیار بکە
+              دەنگێ سەرەکی یان دەنگێ تایبەت بۆ هەر نڤێژەکێ هەلبژێرە
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleAdhanPreview}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
-              adhanPlaying ? 'gold-cta' : 'bg-[#071812] border border-[#e4ba5a]/50 text-[#efd077]'
-            }`}
-          >
-            {adhanBuffering ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : adhanPlaying ? (
-              <Pause className="w-4 h-4" />
-            ) : (
-              <Play className="w-4 h-4" />
-            )}
-            <span>
-              {adhanBuffering
-                ? 'باردبیت...'
-                : adhanPlaying
-                ? `ڕاوەستاندن (${selectedMuezzin.nameKu})`
-                : 'لێدانا بانگێ هەلبژارتی'}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedMuezzinId}
+              onChange={(e) => setSelectedMuezzinId(e.target.value)}
+              aria-label="دەنگێ بانگبێژێ سەرەکی"
+              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-[#c8a951]/35 bg-[#071812] text-xs sm:text-sm font-semibold text-white max-w-full"
+            >
+              {MUEZZIN_LIST.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nameKu} · {m.locationKu}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={toggleAdhanPreview}
+              className={`min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap ${
+                adhanPlaying ? 'gold-cta' : 'bg-[#071812] border border-[#e4ba5a]/50 text-[#efd077]'
+              }`}
+            >
+              {adhanBuffering ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : adhanPlaying ? (
+                <Pause className="w-4 h-4" />
+              ) : (
+                <Play className="w-4 h-4" />
+              )}
+              <span>
+                {adhanBuffering
+                  ? 'باردبیت...'
+                  : adhanPlaying
+                  ? 'ڕاوەستینە'
+                  : 'گوهداری'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {adhanError && (
@@ -1444,64 +1941,76 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           </p>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {MUEZZIN_LIST.map((m) => {
-            const isSelected = m.id === selectedMuezzinId;
-            const isThisPlaying = isSelected && adhanPlaying;
-
-            return (
-              <div
-                key={m.id}
-                className={`rounded-2xl p-4 border transition-colors flex flex-col justify-between gap-3 ${
-                  isSelected
-                    ? 'bg-[#123527] border-[#efd077]'
-                    : 'bg-[#071812]/80 border-[#c8a951]/20 hover:border-[#c8a951]/55'
-                }`}
+        {/* Per-Prayer Muezzin Assignment (e.g. Dedicated Fajr Adhan) */}
+        <div className="border-t border-[#c8a951]/20 pt-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs sm:text-sm font-bold text-[#f4d787]">
+              بانگبێژێ تایبەت بۆ هەر نڤێژەکێ (وەک بانگێ سپێدێ)
+            </h3>
+            {Object.keys(perPrayerMuezzins).length > 0 && (
+              <button
+                type="button"
+                onClick={resetPerPrayerMuezzins}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0c231a] border border-[#c8a951]/30 text-[11px] font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
               >
-                <div className="space-y-1">
+                <RotateCcw className="w-3 h-3" />
+                <span>هەمی وەک یێ سەرەکی</span>
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {(
+              [
+                { key: 'Fajr', label: 'سپێدە (الفجر · فەجر)' },
+                { key: 'Dhuhr', label: 'نیڤرۆ (الظهر)' },
+                { key: 'Asr', label: 'ئێڤار (العصر)' },
+                { key: 'Maghrib', label: 'مەغرەب (المغرب)' },
+                { key: 'Isha', label: 'عیشا (العشاء)' },
+              ] as Array<{ key: PrayerAdhanKey; label: string }>
+            ).map((item) => {
+              const customVal = perPrayerMuezzins[item.key] || 'default';
+              const resolved = getMuezzinForPrayer(item.key, selectedMuezzinId);
+              return (
+                <div
+                  key={item.key}
+                  className={`p-3 rounded-2xl border flex flex-col gap-2 ${
+                    customVal !== 'default'
+                      ? 'bg-[#0e2a1f] border-[#efd077]/50'
+                      : 'bg-[#071812]/80 border-[#c8a951]/15'
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white leading-snug">{m.nameKu}</span>
-                    {isSelected && (
-                      <Check className="w-4 h-4 text-[#efd077] shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-[11px] text-[#9eb2a5]">{m.locationKu}</p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedMuezzinId(m.id);
-                      if (isThisPlaying) {
-                        stopAdhanAudio();
-                      } else {
-                        playMuezzin(m);
-                      }
-                    }}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
-                      isThisPlaying
-                        ? 'gold-cta'
-                        : 'bg-[#0c231a] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
-                    }`}
-                  >
-                    {isThisPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{isThisPlaying ? 'ڕاوەستینە' : 'گوهداری'}</span>
-                  </button>
-
-                  {!isSelected && (
+                    <span className="text-xs font-bold text-[#e8e4d8]">{item.label}</span>
                     <button
                       type="button"
-                      onClick={() => setSelectedMuezzinId(m.id)}
-                      className="px-3 py-2 rounded-xl bg-[#04110e] border border-[#c8a951]/20 text-[11px] font-semibold text-[#c8d4cc] hover:text-white cursor-pointer whitespace-nowrap"
+                      onClick={() => playMuezzin(resolved)}
+                      title={`گوهداریا بانگێ ${item.label}`}
+                      aria-label={`گوهداریا بانگێ ${item.label}`}
+                      className="w-8 h-8 rounded-lg bg-[#0c231a] border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] inline-flex items-center justify-center cursor-pointer shrink-0"
                     >
-                      هەلبژێرە
+                      <Play className="w-3.5 h-3.5" />
                     </button>
-                  )}
+                  </div>
+                  <select
+                    value={customVal}
+                    onChange={(e) => updatePerPrayerMuezzin(item.key, e.target.value)}
+                    aria-label={`بانگبێژ بۆ ${item.label}`}
+                    className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#c8a951]/25 bg-[#05120d] text-xs text-white"
+                  >
+                    <option value="default">
+                      وەک یێ سەرەکی ({selectedMuezzin.nameKu})
+                    </option>
+                    {MUEZZIN_LIST.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.nameKu}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* Dua After Adhan */}

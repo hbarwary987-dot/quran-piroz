@@ -104,6 +104,7 @@ interface SurahReaderProps {
   playingGlobalAyah: number | null;
   isAudioPlaying: boolean;
   repeatCount?: number;
+  autoAdvancePage?: boolean;
   bookmarks: BookmarkItem[];
   khatma?: KhatmaState;
   hifzBookmark?: HifzBookmark | null;
@@ -115,6 +116,7 @@ interface SurahReaderProps {
   onSelectPage: (pageNumber: number) => void;
   onChangeReciter: (reciterId: string) => void;
   onSelectRepeatCount?: (count: number) => void;
+  onToggleAutoAdvancePage?: () => void;
   onPlayQueue: (ayahs: AyahData[], startIndex: number, autoAdvancePage?: boolean) => void;
   onTogglePlayPause: () => void;
   onPauseAyahAudio: () => void;
@@ -527,6 +529,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   playingGlobalAyah,
   isAudioPlaying,
   repeatCount = 1,
+  autoAdvancePage = true,
   bookmarks,
   khatma,
   hifzBookmark,
@@ -536,6 +539,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   onSelectPage,
   onChangeReciter,
   onSelectRepeatCount,
+  onToggleAutoAdvancePage,
   onPlayQueue,
   onTogglePlayPause,
   onPauseAyahAudio,
@@ -589,10 +593,12 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const mushafPageRef = useRef<number>(mushafPage);
   const surahNumberRef = useRef<number>(surahNumber);
   const targetAyahRef = useRef<number | undefined>(targetAyah);
+  const autoAdvancePageSettingRef = useRef<boolean>(autoAdvancePage);
 
   mushafPageRef.current = mushafPage;
   surahNumberRef.current = surahNumber;
   targetAyahRef.current = targetAyah;
+  autoAdvancePageSettingRef.current = autoAdvancePage;
 
   const showTajweed = true;
   const [showBadini, setShowBadini] = useState(true);
@@ -632,7 +638,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const prevPageNumRef = useRef<number>(mushafPage);
   const pageTurnSoundRef = useRef<boolean>(pageTurnSound);
   const pageSoundCtxRef = useRef<AudioContext | null>(null);
-  const mushafTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const mushafTouchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeAxisLockRef = useRef<'h' | 'v' | null>(null);
 
   const surahMeta = SURAHS.find((s) => s.number === surahNumber) ?? SURAHS[0];
@@ -864,13 +870,44 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     setRevealedVerseWordKeys(new Set());
   }, [mushafPage, hifzHideStyle]);
 
-  // Pre-fetch next page words & text silently for zero-lag page turning
+  // Pre-fetch next & previous page words and text silently for zero-lag page turning
   useEffect(() => {
     if (mushafPage < 604) {
       fetchMushafPage(mushafPage + 1).catch(() => null);
       fetchMushafPageWords(mushafPage + 1).catch(() => null);
     }
+    if (mushafPage > 1) {
+      fetchMushafPage(mushafPage - 1).catch(() => null);
+      fetchMushafPageWords(mushafPage - 1).catch(() => null);
+    }
   }, [mushafPage]);
+
+  // Keyboard arrow navigation for Mushaf pages (RTL: ArrowLeft = Next page, ArrowRight = Prev page)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft' && mushafPageRef.current < 604) {
+        e.preventDefault();
+        onSelectPage(mushafPageRef.current + 1);
+      } else if (e.key === 'ArrowRight' && mushafPageRef.current > 1) {
+        e.preventDefault();
+        onSelectPage(mushafPageRef.current - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Flat ordered list of speakable 'word' tokens across the current Mushaf page
   const orderedPageWords = useMemo(() => {
@@ -929,7 +966,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             : `#ayah-${found.surahNumber}-${found.numberInSurah}`;
         const el = document.querySelector(selector);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }
     }
@@ -985,6 +1022,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     mushafTouchStartRef.current = {
       x: e.touches[0].clientX,
       y: e.touches[0].clientY,
+      time: Date.now(),
     };
   };
 
@@ -1001,8 +1039,12 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       const canTurnRight = dx > 0 && mushafPageRef.current < 604;
       const canTurnLeft = dx < 0 && mushafPageRef.current > 1;
       if (canTurnRight || canTurnLeft) {
-        const clamped = Math.max(-64, Math.min(64, dx * 0.45));
+        const clamped = Math.max(-92, Math.min(92, dx * 0.55));
         setTouchDragX(clamped);
+      } else {
+        // Subtle tactile boundary resistance at page 1 or page 604
+        const resistance = Math.max(-14, Math.min(14, dx * 0.12));
+        setTouchDragX(resistance);
       }
     }
   };
@@ -1016,10 +1058,16 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     }
     const dx = e.changedTouches[0].clientX - mushafTouchStartRef.current.x;
     const dy = e.changedTouches[0].clientY - mushafTouchStartRef.current.y;
+    const elapsedMs = Math.max(1, Date.now() - mushafTouchStartRef.current.time);
+    const velocityX = Math.abs(dx) / elapsedMs;
     mushafTouchStartRef.current = null;
 
-    // Require clear horizontal swipe (> 46px and dominant horizontally)
-    if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    // Flip on clear horizontal drag (> 42px) OR brisk horizontal flick (> 24px & > 0.30 px/ms)
+    const isHorizontalSwipe =
+      (Math.abs(dx) > 42 || (Math.abs(dx) > 24 && velocityX > 0.3)) &&
+      Math.abs(dx) > Math.abs(dy) * 1.2;
+
+    if (isHorizontalSwipe) {
       if (dx > 0 && mushafPageRef.current < 604) {
         onSelectPage(mushafPageRef.current + 1);
       } else if (dx < 0 && mushafPageRef.current > 1) {
@@ -1103,7 +1151,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       const curPage = mushafPageRef.current;
       if (curIdx >= 0 && curIdx + 1 < list.length) {
         playWordAt(list[curIdx + 1]);
-      } else if (curPage < 604) {
+      } else if (autoAdvancePageSettingRef.current && curPage < 604) {
         pendingAutoWordPageRef.current = curPage + 1;
         onSelectPage(curPage + 1);
       } else {
@@ -1716,33 +1764,52 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             </div>
 
             {pageData && pageData.ayahs.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  stopWordPenAudio();
-                  setActiveWord(null);
-                  const list = pageData.ayahs;
-                  const isThisPlaying =
-                    isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
-                  if (isThisPlaying) onTogglePlayPause();
-                  else onPlayQueue(list, getPagePlayStartIndex(list), true);
-                }}
-                title="خواندنا لاپەڕێ"
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
-              >
-                {isAudioPlaying &&
-                pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
-                  <>
-                    <Pause className="w-3.5 h-3.5 shrink-0" />
-                    <span>ڕاوەستان</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5 shrink-0" />
-                    <span>خواندن</span>
-                  </>
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopWordPenAudio();
+                    setActiveWord(null);
+                    const list = pageData.ayahs;
+                    const isThisPlaying =
+                      isAudioPlaying && list.some((a) => a.number === playingGlobalAyah);
+                    if (isThisPlaying) onTogglePlayPause();
+                    else onPlayQueue(list, getPagePlayStartIndex(list), autoAdvancePage);
+                  }}
+                  title="خواندنا لاپەڕێ"
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+                >
+                  {isAudioPlaying &&
+                  pageData.ayahs.some((a) => a.number === playingGlobalAyah) ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5 shrink-0" />
+                      <span>ڕاوەستان</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5 shrink-0" />
+                      <span>خواندن</span>
+                    </>
+                  )}
+                </button>
+
+                {onToggleAutoAdvancePage && (
+                  <button
+                    type="button"
+                    aria-pressed={autoAdvancePage}
+                    onClick={onToggleAutoAdvancePage}
+                    title="خۆکار چوون بۆ لاپەڕێ داهاتی پشتی تەمامبوونا خواندنا ڤی لاپەڕی"
+                    className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                      autoAdvancePage
+                        ? 'gold-cta border-[#fae39c]'
+                        : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>خۆکار لڤین</span>
+                  </button>
                 )}
-              </button>
+              </div>
             )}
           </div>
         </div>
@@ -1978,9 +2045,9 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
               style={
                 touchDragX !== 0
                   ? {
-                      transform: `perspective(1400px) translateX(${(touchDragX * 0.36).toFixed(
+                      transform: `perspective(1400px) translateX(${(touchDragX * 0.42).toFixed(
                         1
-                      )}px) rotateY(${(-touchDragX * 0.16).toFixed(2)}deg)`,
+                      )}px) rotateY(${(-touchDragX * 0.18).toFixed(2)}deg)`,
                       transformOrigin: touchDragX > 0 ? 'right center' : 'left center',
                       transition: 'none',
                     }
@@ -1996,6 +2063,40 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   : ''
               }`}
             >
+              {/* Tactile Page-Curl Edge Shadow & Target Page Preview Pill during Swipe */}
+              {Math.abs(touchDragX) >= 10 &&
+                ((touchDragX > 0 && pageData.pageNumber < 604) ||
+                  (touchDragX < 0 && pageData.pageNumber > 1)) && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-y-0 w-16 z-30 rounded-xl ${
+                        touchDragX > 0 ? 'right-0' : 'left-0'
+                      }`}
+                      style={{
+                        background:
+                          touchDragX > 0
+                            ? 'linear-gradient(270deg, rgba(16, 12, 4, 0.28) 0%, rgba(228, 186, 90, 0.18) 45%, transparent 100%)'
+                            : 'linear-gradient(90deg, rgba(16, 12, 4, 0.28) 0%, rgba(228, 186, 90, 0.18) 45%, transparent 100%)',
+                        opacity: Math.min(1, Math.abs(touchDragX) / 48),
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute top-1/2 -translate-y-1/2 z-40 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg border transition-colors ${
+                        touchDragX > 0 ? 'left-3' : 'right-3'
+                      } ${
+                        Math.abs(touchDragX) >= 24
+                          ? 'gold-cta border-[#fae39c]'
+                          : 'bg-[#071813]/90 border-[#d7b264]/45 text-[#fae7a5]'
+                      }`}
+                    >
+                      {touchDragX > 0
+                        ? `لاپەڕێ ${toArabicIndicNumber(pageData.pageNumber + 1)} ◀`
+                        : `▶ لاپەڕێ ${toArabicIndicNumber(pageData.pageNumber - 1)}`}
+                    </div>
+                  </>
+                )}
               {/* Inner hairline border with subtle corner filigree */}
               <div
                 className={`relative rounded-lg border px-2.5 py-4 sm:px-7 sm:py-6 overflow-hidden ${
@@ -3082,15 +3183,15 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             style={
               touchDragX !== 0
                 ? {
-                    transform: `perspective(1400px) translateX(${(touchDragX * 0.36).toFixed(
+                    transform: `perspective(1400px) translateX(${(touchDragX * 0.42).toFixed(
                       1
-                    )}px) rotateY(${(-touchDragX * 0.16).toFixed(2)}deg)`,
+                    )}px) rotateY(${(-touchDragX * 0.18).toFixed(2)}deg)`,
                     transformOrigin: touchDragX > 0 ? 'right center' : 'left center',
                     transition: 'none',
                   }
                 : undefined
             }
-            className={`touch-pan-y ${paperClass} rounded-2xl border-2 ${
+            className={`relative touch-pan-y ${paperClass} rounded-2xl border-2 ${
               isNightPaper ? 'border-[#b99345]/70' : 'border-[#b38939]/80'
             } p-4 sm:p-8 space-y-6 ${
               touchDragX === 0 && pageTurnDir === 'next'
@@ -3100,6 +3201,24 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 : ''
             }`}
           >
+            {Math.abs(touchDragX) >= 10 &&
+              ((touchDragX > 0 && pageData.pageNumber < 604) ||
+                (touchDragX < 0 && pageData.pageNumber > 1)) && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none fixed top-1/2 -translate-y-1/2 z-40 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg border ${
+                    touchDragX > 0 ? 'left-4' : 'right-4'
+                  } ${
+                    Math.abs(touchDragX) >= 24
+                      ? 'gold-cta border-[#fae39c]'
+                      : 'bg-[#071813]/90 border-[#d7b264]/45 text-[#fae7a5]'
+                  }`}
+                >
+                  {touchDragX > 0
+                    ? `لاپەڕێ ${toArabicIndicNumber(pageData.pageNumber + 1)} ◀`
+                    : `▶ لاپەڕێ ${toArabicIndicNumber(pageData.pageNumber - 1)}`}
+                </div>
+              )}
             {/* Page Running Header */}
             <div
               className={`flex items-center justify-between pb-3 border-b ${

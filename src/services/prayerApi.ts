@@ -7,8 +7,59 @@ export const KAABA_COORDS = {
 
 export type PrayerOffsetKey = 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha';
 export type PrayerOffsets = Record<PrayerOffsetKey, number>;
+export type AsrSchool = 0 | 1; // 0 = Shafi'i / Maliki / Hanbali, 1 = Hanafi
+
+export interface PrayerCalculationPrefs {
+  method: number;
+  school: AsrSchool;
+}
+
+export interface CalculationMethodOption {
+  id: number;
+  labelKu: string;
+  shortKu: string;
+}
+
+export const CALCULATION_METHODS: CalculationMethodOption[] = [
+  { id: 3, labelKu: 'دەستەیا جیهانی یا ئیسلامی (MWL)', shortKu: 'MWL · کوردستان و ئورۆپا' },
+  { id: 4, labelKu: 'ئوممولقورا (مەککەیا پیرۆز)', shortKu: 'أم القرى · مەککە' },
+  { id: 5, labelKu: 'دەستەیا گشتی یا میسرێ', shortKu: 'المصرية · عەرەبی' },
+  { id: 13, labelKu: 'سەرۆکاتیا ئایینی یا تورکیا (Diyanet)', shortKu: 'Diyanet · تورکیا' },
+  { id: 2, labelKu: 'کۆمەڵەیا ئیسلامی یا ئەمریکا (ISNA)', shortKu: 'ISNA · ئەمریکا' },
+  { id: 1, labelKu: 'زانکۆیا زانستێن ئیسلامی (کەراچی)', shortKu: 'Karachi · حەنەفی' },
+];
 
 const PRAYER_OFFSETS_STORAGE_KEY = 'quran_prayer_offsets';
+const PRAYER_CALC_PREFS_KEY = 'quran_prayer_calc_prefs';
+
+export const DEFAULT_PRAYER_CALC_PREFS: PrayerCalculationPrefs = {
+  method: 3,
+  school: 0,
+};
+
+export function getPrayerCalcPrefs(): PrayerCalculationPrefs {
+  try {
+    const raw = localStorage.getItem(PRAYER_CALC_PREFS_KEY);
+    if (!raw) return { ...DEFAULT_PRAYER_CALC_PREFS };
+    const parsed = JSON.parse(raw) as Partial<PrayerCalculationPrefs>;
+    const methodValid = CALCULATION_METHODS.some((m) => m.id === Number(parsed.method));
+    return {
+      method: methodValid ? Number(parsed.method) : DEFAULT_PRAYER_CALC_PREFS.method,
+      school: parsed.school === 1 ? 1 : 0,
+    };
+  } catch {
+    return { ...DEFAULT_PRAYER_CALC_PREFS };
+  }
+}
+
+export function savePrayerCalcPrefs(prefs: PrayerCalculationPrefs): void {
+  try {
+    localStorage.setItem(PRAYER_CALC_PREFS_KEY, JSON.stringify(prefs));
+    window.dispatchEvent(new Event('prayer-calc-updated'));
+  } catch {
+    // ignore
+  }
+}
 
 export const DEFAULT_PRAYER_OFFSETS: PrayerOffsets = {
   Fajr: 0,
@@ -177,7 +228,8 @@ function toHHMM(hoursFloat: number): string {
 function calculateOfflinePrayerTimings(
   lat: number,
   lng: number,
-  date: Date
+  date: Date,
+  school: AsrSchool = 0
 ): PrayerTimesData['timings'] {
   const start = new Date(date.getFullYear(), 0, 0);
   const dayOfYear = Math.floor(
@@ -215,8 +267,9 @@ function calculateOfflinePrayerTimings(
     return (Math.acos(clamped) * 180) / Math.PI / 15;
   };
 
+  const shadowFactor = school === 1 ? 2 : 1;
   const asrAngle =
-    90 - (Math.atan(1 / (1 + Math.tan(Math.abs(latRad - decl)))) * 180) / Math.PI;
+    90 - (Math.atan(1 / (shadowFactor + Math.tan(Math.abs(latRad - decl)))) * 180) / Math.PI;
 
   const fajr = solarNoon - hourAngle(108); // 18 deg below horizon
   const sunrise = solarNoon - hourAngle(90.833);
@@ -264,12 +317,16 @@ export function calculateDistanceToKaabaKm(lat: number, lng: number): number {
 }
 
 export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<PrayerTimesData> {
-  const cacheKey = `quran_prayer_cache_${preset.id}`;
+  const prefs = getPrayerCalcPrefs();
+  if (preset.id === 'gps') {
+    return fetchPrayerTimesByCoords(preset.lat, preset.lng, preset.nameKu);
+  }
+  const cacheKey = `quran_prayer_cache_${preset.id}_m${prefs.method}_s${prefs.school}`;
   try {
     const res = await fetch(
       `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(
         preset.cityQuery
-      )}&country=${encodeURIComponent(preset.countryQuery)}&method=3`
+      )}&country=${encodeURIComponent(preset.countryQuery)}&method=${prefs.method}&school=${prefs.school}`
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
@@ -317,7 +374,7 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
       hijriMonthAr: h.monthAr,
       hijriMonthEn: h.monthAr,
       hijriYear: String(h.year),
-      timings: calculateOfflinePrayerTimings(preset.lat, preset.lng, now),
+      timings: calculateOfflinePrayerTimings(preset.lat, preset.lng, now, prefs.school),
       latitude: preset.lat,
       longitude: preset.lng,
     };
@@ -335,13 +392,20 @@ async function fetchMonthCalendarTimings(
   year: number,
   month: number
 ): Promise<Record<string, PrayerTimesData['timings']>> {
-  const cacheKey = `quran_prayer_month_${preset.id}_${year}_${month}`;
+  const prefs = getPrayerCalcPrefs();
+  const locKey =
+    preset.id === 'gps'
+      ? `gps_${preset.lat.toFixed(2)}_${preset.lng.toFixed(2)}`
+      : preset.id;
+  const cacheKey = `quran_prayer_month_${locKey}_${year}_${month}_m${prefs.method}_s${prefs.school}`;
   try {
-    const res = await fetch(
-      `https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=${encodeURIComponent(
-        preset.cityQuery
-      )}&country=${encodeURIComponent(preset.countryQuery)}&method=3`
-    );
+    const endpoint =
+      preset.id === 'gps'
+        ? `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${preset.lat}&longitude=${preset.lng}&method=${prefs.method}&school=${prefs.school}`
+        : `https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=${encodeURIComponent(
+            preset.cityQuery
+          )}&country=${encodeURIComponent(preset.countryQuery)}&method=${prefs.method}&school=${prefs.school}`;
+    const res = await fetch(endpoint);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const map: Record<string, PrayerTimesData['timings']> = {};
@@ -382,6 +446,7 @@ export async function fetchPrayerTimesRangeByCity(
   preset: CityPreset,
   days = 7
 ): Promise<DailyPrayerSchedule[]> {
+  const prefs = getPrayerCalcPrefs();
   const now = new Date();
   const targetDates: Date[] = [];
   const monthPairs = new Set<string>();
@@ -405,7 +470,8 @@ export async function fetchPrayerTimesRangeByCity(
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
       d.getDate()
     ).padStart(2, '0')}`;
-    const timings = mergedMap[iso] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, d);
+    const timings =
+      mergedMap[iso] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, d, prefs.school);
     return { dateISO: iso, date: d, timings };
   });
 }
@@ -415,15 +481,17 @@ export async function fetchPrayerTimesByCoords(
   lng: number,
   label = 'GPS Location'
 ): Promise<PrayerTimesData> {
+  const prefs = getPrayerCalcPrefs();
+  const cacheKey = `quran_prayer_gps_${lat.toFixed(2)}_${lng.toFixed(2)}_m${prefs.method}_s${prefs.school}`;
   const timestamp = Math.floor(Date.now() / 1000);
   try {
     const res = await fetch(
-      `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=3`
+      `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=${prefs.method}&school=${prefs.school}`
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const d = json.data;
-    return {
+    const result: PrayerTimesData = {
       city: label,
       country: '',
       dateReadable: d.date.readable,
@@ -442,7 +510,19 @@ export async function fetchPrayerTimesByCoords(
       latitude: lat,
       longitude: lng,
     };
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(result));
+    } catch {
+      // ignore
+    }
+    return result;
   } catch {
+    try {
+      const cachedRaw = localStorage.getItem(cacheKey);
+      if (cachedRaw) return JSON.parse(cachedRaw) as PrayerTimesData;
+    } catch {
+      // ignore
+    }
     const now = new Date();
     const h = getLocalHijriParts(now);
     return {
@@ -453,7 +533,7 @@ export async function fetchPrayerTimesByCoords(
       hijriMonthAr: h.monthAr,
       hijriMonthEn: h.monthAr,
       hijriYear: String(h.year),
-      timings: calculateOfflinePrayerTimings(lat, lng, now),
+      timings: calculateOfflinePrayerTimings(lat, lng, now, prefs.school),
       latitude: lat,
       longitude: lng,
     };

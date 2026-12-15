@@ -14,11 +14,17 @@ import {
 } from './types/quran';
 import { I18N } from './data/i18n';
 import { JUZ_LIST, SURAHS } from './data/surahs';
-import { MUEZZIN_LIST, formatTime12h } from './data/muezzins';
+import {
+  MUEZZIN_LIST,
+  formatTime12h,
+  getMuezzinForPrayer,
+  getPrayerMuezzinMap,
+} from './data/muezzins';
 import {
   CITY_PRESETS,
   applyPrayerOffsets,
   fetchPrayerTimesByCity,
+  getPrayerCalcPrefs,
   getPrayerOffsets,
   shiftTimeHHMM,
 } from './services/prayerApi';
@@ -74,7 +80,11 @@ import {
 function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as T;
+    if (parsed === null || parsed === undefined) return fallback;
+    if (Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+    return parsed;
   } catch {
     return fallback;
   }
@@ -192,6 +202,16 @@ export default function App() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeAudioSourceKeyRef = useRef<string>('');
   const autoAdvancePageRef = useRef<boolean>(true);
+  const [autoAdvancePage, setAutoAdvancePage] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('quran_auto_advance_page');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const autoAdvanceSettingRef = useRef<boolean>(autoAdvancePage);
+  autoAdvanceSettingRef.current = autoAdvancePage;
   const audioRetryRef = useRef<number>(0);
   const [audioQueue, setAudioQueue] = useState<AyahData[]>([]);
   const [queueIndex, setQueueIndex] = useState(0);
@@ -204,6 +224,8 @@ export default function App() {
   // Global Adhan Notification & Auto-Playback State
   const [globalPrayerData, setGlobalPrayerData] = useState<PrayerTimesData | null>(null);
   const [globalPrayerOffsets, setGlobalPrayerOffsets] = useState(() => getPrayerOffsets());
+  const [prayerCalcPrefs, setPrayerCalcPrefs] = useState(() => getPrayerCalcPrefs());
+  const [prayerMuezzinMap, setPrayerMuezzinMap] = useState(() => getPrayerMuezzinMap());
   const [autoAdhanEnabled, setAutoAdhanEnabled] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('quran_auto_adhan');
@@ -324,7 +346,7 @@ export default function App() {
     fetchPrayerTimesByCity(selectedCity)
       .then(setGlobalPrayerData)
       .catch(() => null);
-  }, [selectedCity]);
+  }, [selectedCity, prayerCalcPrefs]);
 
   // Unlock HTMLAudioElement on first user tap (including iOS Safari touchend/click) so scheduled Adhan playback works reliably
   useEffect(() => {
@@ -395,8 +417,10 @@ export default function App() {
   }, [
     selectedCity,
     globalPrayerOffsets,
+    prayerCalcPrefs,
     autoAdhanEnabled,
     adhanMuezzinId,
+    prayerMuezzinMap,
     reminderSettings,
   ]);
 
@@ -480,7 +504,9 @@ export default function App() {
         setAutoAdhanEnabled(autoSaved === null ? true : autoSaved === 'true');
         const muezzinSaved = localStorage.getItem('quran_muezzin');
         if (muezzinSaved) setAdhanMuezzinId(muezzinSaved);
+        setPrayerMuezzinMap(getPrayerMuezzinMap());
         setGlobalPrayerOffsets(getPrayerOffsets());
+        setPrayerCalcPrefs(getPrayerCalcPrefs());
         setReminderSettings(loadReminderSettings());
       } catch {
         // ignore
@@ -488,11 +514,13 @@ export default function App() {
     };
     window.addEventListener('adhan-settings-updated', syncAdhanPrefs);
     window.addEventListener('prayer-offsets-updated', syncAdhanPrefs);
+    window.addEventListener('prayer-calc-updated', syncAdhanPrefs);
     window.addEventListener('reminder-settings-updated', syncAdhanPrefs);
     window.addEventListener('storage', syncAdhanPrefs);
     return () => {
       window.removeEventListener('adhan-settings-updated', syncAdhanPrefs);
       window.removeEventListener('prayer-offsets-updated', syncAdhanPrefs);
+      window.removeEventListener('prayer-calc-updated', syncAdhanPrefs);
       window.removeEventListener('reminder-settings-updated', syncAdhanPrefs);
       window.removeEventListener('storage', syncAdhanPrefs);
     };
@@ -697,7 +725,8 @@ export default function App() {
               () => null
             );
           }
-          triggerAdhanAlert(p.label, adhanMuezzinId, p.time);
+          const prayerMuezzin = getMuezzinForPrayer(p.key, adhanMuezzinId);
+          triggerAdhanAlert(p.label, prayerMuezzin.id, p.time);
           break;
         }
 
@@ -791,13 +820,23 @@ export default function App() {
     globalPrayerData,
     globalPrayerOffsets,
     adhanMuezzinId,
+    prayerMuezzinMap,
     selectedCity.nameKu,
     reminderSettings,
   ]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('quran_auto_advance_page', String(autoAdvancePage));
+    } catch {
+      // ignore
+    }
+  }, [autoAdvancePage]);
+
   const advanceNextPageOrSurah = async () => {
     if (
       autoAdvancePageRef.current &&
+      autoAdvanceSettingRef.current &&
       activeTab === 'quran' &&
       mushafPage < 604
     ) {
@@ -812,6 +851,7 @@ export default function App() {
           setQueueIndex(0);
           setRepeatRemaining(repeatCount);
           setIsPlaying(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
       } catch {
@@ -827,6 +867,7 @@ export default function App() {
     if (
       activeTab === 'quran' &&
       isPlaying &&
+      autoAdvancePage &&
       mushafPage < 604 &&
       audioQueue.length > 0 &&
       (audioQueue.length <= 7 || queueIndex >= audioQueue.length - 3)
@@ -846,7 +887,7 @@ export default function App() {
         })
         .catch(() => null);
     }
-  }, [activeTab, isPlaying, mushafPage, audioQueue.length, queueIndex, reciterId]);
+  }, [activeTab, isPlaying, autoAdvancePage, mushafPage, audioQueue.length, queueIndex, reciterId]);
 
   const handleEndedRef = useRef<() => void>(() => {});
   handleEndedRef.current = () => {
@@ -1115,7 +1156,9 @@ export default function App() {
     } catch {
       // ignore
     }
+    setPrayerMuezzinMap(getPrayerMuezzinMap());
     setGlobalPrayerOffsets(getPrayerOffsets());
+    setPrayerCalcPrefs(getPrayerCalcPrefs());
     setReminderSettings(loadReminderSettings());
   };
 
@@ -1348,6 +1391,7 @@ export default function App() {
             playingGlobalAyah={currentPlayingAyah?.number ?? null}
             isAudioPlaying={isPlaying}
             repeatCount={repeatCount}
+            autoAdvancePage={autoAdvancePage}
             bookmarks={bookmarks}
             khatma={khatma}
             hifzBookmark={hifzBookmark}
@@ -1359,6 +1403,7 @@ export default function App() {
             onSelectPage={(pg) => handleOpenPage(pg)}
             onChangeReciter={setReciterId}
             onSelectRepeatCount={handleSelectRepeatCount}
+            onToggleAutoAdvancePage={() => setAutoAdvancePage((v) => !v)}
             onPlayQueue={handlePlayQueue}
             onTogglePlayPause={() => setIsPlaying((p) => !p)}
             onPauseAyahAudio={() => {

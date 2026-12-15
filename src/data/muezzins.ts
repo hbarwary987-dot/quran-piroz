@@ -154,6 +154,56 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
 
 export const DUA_AFTER_ADHAN_AUDIO = '/audio/adhan/dua_after_adhan.mp3';
 
+export type PrayerAdhanKey = 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha';
+export type PerPrayerMuezzins = Partial<Record<PrayerAdhanKey, string>>;
+
+const PRAYER_MUEZZIN_MAP_KEY = 'quran_prayer_muezzins';
+
+export function getPrayerMuezzinMap(): PerPrayerMuezzins {
+  try {
+    const raw = localStorage.getItem(PRAYER_MUEZZIN_MAP_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const clean: PerPrayerMuezzins = {};
+    (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const).forEach((k) => {
+      const val = parsed[k];
+      if (typeof val === 'string' && MUEZZIN_LIST.some((m) => m.id === val)) {
+        clean[k] = val;
+      }
+    });
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function savePrayerMuezzinMap(map: PerPrayerMuezzins): void {
+  try {
+    localStorage.setItem(PRAYER_MUEZZIN_MAP_KEY, JSON.stringify(map));
+    window.dispatchEvent(new Event('adhan-settings-updated'));
+  } catch {
+    // ignore
+  }
+}
+
+export function getMuezzinForPrayer(
+  prayerKey: PrayerAdhanKey,
+  defaultMuezzinId?: string
+): MuezzinOption {
+  const customMap = getPrayerMuezzinMap();
+  let primaryId = defaultMuezzinId;
+  if (!primaryId) {
+    try {
+      primaryId = localStorage.getItem('quran_muezzin') || MUEZZIN_LIST[0].id;
+    } catch {
+      primaryId = MUEZZIN_LIST[0].id;
+    }
+  }
+  const resolvedId = customMap[prayerKey] || primaryId;
+  return MUEZZIN_LIST.find((m) => m.id === resolvedId) ?? MUEZZIN_LIST[0];
+}
+
 export function formatTime12h(hhmm: string): string {
   const parts = hhmm.split(':');
   if (parts.length < 2) return hhmm;

@@ -676,12 +676,19 @@ export const NotificationsSettingsView: React.FC<{
         })
         .catch(() => null);
     };
+    const syncSettings = () => {
+      setSettings(loadReminderSettings());
+    };
     refreshDiag();
     window.addEventListener('native-schedule-synced', refreshDiag);
     window.addEventListener('focus', refreshDiag);
+    window.addEventListener('reminder-settings-updated', syncSettings);
+    window.addEventListener('storage', syncSettings);
     return () => {
       window.removeEventListener('native-schedule-synced', refreshDiag);
       window.removeEventListener('focus', refreshDiag);
+      window.removeEventListener('reminder-settings-updated', syncSettings);
+      window.removeEventListener('storage', syncSettings);
     };
   }, []);
 

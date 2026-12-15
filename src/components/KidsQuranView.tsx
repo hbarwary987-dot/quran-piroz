@@ -135,41 +135,29 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   const [playingDuaId, setPlayingDuaId] = useState<string | null>(null);
 
   // Persistent kid academy progress
-  const [memorized, setMemorized] = useState<number[]>(() => {
+  const readIdArray = <T,>(key: string): T[] => {
     try {
-      return JSON.parse(localStorage.getItem('quran_kids_memorized') || '[]');
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
     } catch {
       return [];
     }
-  });
-  const [practicedLetters, setPracticedLetters] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('quran_kids_letters') || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [masteredWords, setMasteredWords] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('quran_kids_words') || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [completedDuas, setCompletedDuas] = useState<string[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('quran_kids_duas') || '[]');
-    } catch {
-      return [];
-    }
-  });
-  const [quizCorrectIds, setQuizCorrectIds] = useState<number[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('quran_kids_quiz_ids') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  };
+  const [memorized, setMemorized] = useState<number[]>(() =>
+    readIdArray<number>('quran_kids_memorized')
+  );
+  const [practicedLetters, setPracticedLetters] = useState<string[]>(() =>
+    readIdArray<string>('quran_kids_letters')
+  );
+  const [masteredWords, setMasteredWords] = useState<string[]>(() =>
+    readIdArray<string>('quran_kids_words')
+  );
+  const [completedDuas, setCompletedDuas] = useState<string[]>(() =>
+    readIdArray<string>('quran_kids_duas')
+  );
+  const [quizCorrectIds, setQuizCorrectIds] = useState<number[]>(() =>
+    readIdArray<number>('quran_kids_quiz_ids')
+  );
 
   // Alphabet & Makhraj Studio state
   const [alphabetSubTab, setAlphabetSubTab] = useState<AlphabetSubTab>('explore');
@@ -698,9 +686,13 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       if (activeModeType === 'harakat') {
         const targetLetter =
           ARABIC_LETTERS[Math.floor(Math.random() * ARABIC_LETTERS.length)];
-        const modesPool: HarakatMode[] = ['fatha', 'kasra', 'damma', 'madd'];
-        const targetH = modesPool[Math.floor(Math.random() * modesPool.length)];
-        const opts: GameOption[] = modesPool
+        const allModes: HarakatMode[] = ['fatha', 'kasra', 'damma', 'sukun', 'shadda', 'madd'];
+        const targetH = allModes[Math.floor(Math.random() * allModes.length)];
+        const distractors = allModes
+          .filter((m) => m !== targetH)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+        const opts: GameOption[] = [targetH, ...distractors]
           .map((m) => ({ letterItem: targetLetter, mode: m }))
           .sort(() => Math.random() - 0.5);
         setGameTarget({ letterItem: targetLetter, mode: targetH });
@@ -1131,6 +1123,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       chip: 'bg-violet-500/20 text-violet-200 border-violet-400/60',
       glow: 'text-violet-300',
     },
+    shadda: {
+      chip: 'bg-orange-500/20 text-orange-200 border-orange-400/60',
+      glow: 'text-orange-300',
+    },
     tanwin: {
       chip: 'bg-rose-500/20 text-rose-200 border-rose-400/60',
       glow: 'text-rose-300',
@@ -1536,26 +1532,26 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Interactive 6-Harakat Audio Tiles + Play All 3 Sequence */}
-                  <div className="flex flex-col gap-2.5 lg:w-64 shrink-0">
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(['fatha', 'kasra', 'damma', 'sukun', 'tanwin', 'madd'] as const).map((m) => {
+                  {/* Interactive 8-Mode Harakat Audio Tiles + Play All 3 Sequence */}
+                  <div className="flex flex-col gap-2.5 lg:w-80 shrink-0">
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {(['plain', 'fatha', 'kasra', 'damma', 'sukun', 'shadda', 'tanwin', 'madd'] as const).map((m) => {
                         const isActive = harakatMode === m || playingSeqMode === m;
                         return (
                           <button
                             key={m}
                             type="button"
                             onClick={() => handleHarakatSelect(m)}
-                            className={`py-2 px-1.5 rounded-2xl border text-center cursor-pointer transition-all ${
+                            className={`py-2 px-1 rounded-2xl border text-center cursor-pointer transition-all ${
                               isActive
                                 ? `${harakatColors[m].chip} ${playingSeqMode === m ? 'ring-2 ring-[#fae39c] scale-[1.03]' : ''}`
                                 : 'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]'
                             }`}
                           >
-                            <span dir="rtl" className="block font-amiri text-2xl font-bold leading-tight">
+                            <span dir="rtl" className="block font-amiri text-xl sm:text-2xl font-bold leading-tight">
                               {formatLetterWithHarakat(selectedLetter.letter, m)}
                             </span>
-                            <span className="block text-[10px] opacity-85 font-semibold mt-0.5">
+                            <span className="block text-[10px] opacity-85 font-semibold mt-0.5 truncate">
                               {getHarakatPhoneticKu(selectedLetter, m)}
                             </span>
                           </button>
@@ -1964,7 +1960,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               <div className="flex items-center justify-center gap-2">
                 {(
                   [
-                    { id: 'harakat', label: 'تاقیکرنا حەرەکاتان (ـَ ـِ ـُ ـَا)' },
+                    { id: 'harakat', label: 'تاقیکرنا حەرەکاتان (ـَ ـِ ـُ ـْ ـّ)' },
                     { id: 'letters', label: 'ناڤێ پیتان (٢٨ پیت)' },
                   ] as const
                 ).map((gm) => (

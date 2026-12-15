@@ -1,4 +1,4 @@
-export type HarakatMode = 'plain' | 'fatha' | 'kasra' | 'damma' | 'sukun' | 'tanwin' | 'madd';
+export type HarakatMode = 'plain' | 'fatha' | 'kasra' | 'damma' | 'sukun' | 'shadda' | 'tanwin' | 'madd';
 
 export type MakhrajRegionId =
   | 'halq'
@@ -76,17 +76,17 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     index: 1,
     letter: 'أ',
     name: 'ئەلف',
-    soundHint: 'ئە / ئي / ئو',
-    makhrajKu: 'ژ گەروویێ خوارێ (ئەلفا قوڕگێ)',
+    soundHint: 'ئە / ئی / ئو',
+    makhrajKu: 'هەمزە ژ بنێ گەروویێ خوارێ، و ئەلفا مەدێ ژ بۆشاییا دەڤی',
     makhrajRegion: 'halq',
-    tajweedTraitsKu: ['نەرم (ترقيق)', 'جوداکەر'],
+    tajweedTraitsKu: ['ب هێز و ڕوون (جهر و شدة)', 'نەرم (ترقيق)'],
     isHeavy: false,
     joinsNext: false,
     exampleWord: 'أَحَدٌ',
     exampleSurah: 'الإخلاص',
     initialSample: 'أَحَدٌ',
     medialSample: 'يَأْكُلُ',
-    finalSample: 'قَرَأَ',
+    finalSample: 'نَبَأٌ',
     syllableKu: 'ئـ',
   },
   {
@@ -102,8 +102,8 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleWord: 'بِسْمِ',
     exampleSurah: 'الفاتحة',
     initialSample: 'بِسْمِ',
-    medialSample: 'تَبَّتْ',
-    finalSample: 'رَبِّ',
+    medialSample: 'نَعْبُدُ',
+    finalSample: 'كَسَبَ',
     syllableKu: 'ب',
   },
   {
@@ -127,7 +127,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     index: 4,
     letter: 'ث',
     name: 'ثا',
-    soundHint: 'سە (زمان د ناڤ ددانان دا)',
+    soundHint: 'ثە / ثی / ثو (زمان د ناڤ ددانان دا)',
     makhrajKu: 'سەرێ زمانی د ناڤبەرا ددانێن سەری و خوارێ',
     makhrajRegion: 'taraf_lisan',
     tajweedTraitsKu: ['پیتا د ناڤ ددانان (لثوية)', 'نەرم'],
@@ -136,7 +136,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleWord: 'ثُمَّ',
     exampleSurah: 'التكاثر',
     initialSample: 'ثُمَّ',
-    medialSample: 'كَوْثَرَ',
+    medialSample: 'كَثِيرًا',
     finalSample: 'بَعَثَ',
     syllableKu: 'ث',
   },
@@ -161,7 +161,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     index: 6,
     letter: 'ح',
     name: 'حا',
-    soundHint: 'حە (پاقژ ژ ناڤەڕاستا گەروویێ)',
+    soundHint: 'حە / حی / حو (پاقژ ژ گەروویێ)',
     makhrajKu: 'ژ ناڤەڕاستا گەروویێ (بێ خشەخش)',
     makhrajRegion: 'halq',
     tajweedTraitsKu: ['پاقژ ژ گەروویێ', 'نەرم'],
@@ -169,9 +169,9 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     joinsNext: true,
     exampleWord: 'حَامِيَةٌ',
     exampleSurah: 'القارعة',
-    initialSample: 'حَمْدُ',
-    medialSample: 'رَحِيمِ',
-    finalSample: 'فَتْحُ',
+    initialSample: 'حَامِيَةٌ',
+    medialSample: 'يَحْسَبُ',
+    finalSample: 'فَسَبِّحْ',
     syllableKu: 'ح',
   },
   {
@@ -188,7 +188,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'العلق',
     initialSample: 'خَلَقَ',
     medialSample: 'يَخْشَىٰ',
-    finalSample: 'تَنْسَخُ',
+    finalSample: 'نَنْسَخْ',
     syllableKu: 'خ',
   },
   {
@@ -212,7 +212,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     index: 9,
     letter: 'ذ',
     name: 'ذال',
-    soundHint: 'زە (زمان د ناڤ ددانان دا)',
+    soundHint: 'ذە / ذی / ذو (زمان د ناڤ ددانان دا)',
     makhrajKu: 'سەرێ زمانی د ناڤبەرا ددانێن سەری و خوارێ',
     makhrajRegion: 'taraf_lisan',
     tajweedTraitsKu: ['پیتا د ناڤ ددانان (لثوية)', 'نەرم'],
@@ -222,14 +222,14 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الشرح',
     initialSample: 'ذِكْرَ',
     medialSample: 'يَذْكُرُ',
-    finalSample: 'أَعُوذُ',
+    finalSample: 'أَخَذَ',
     syllableKu: 'ذ',
   },
   {
     index: 10,
     letter: 'ر',
     name: 'را',
-    soundHint: 'ڕە / ڕی / ڕو',
+    soundHint: 'ڕە / ری / ڕو',
     makhrajKu: 'سەرێ زمانی ل ئەزمانێ ددانێن سەری',
     makhrajRegion: 'taraf_lisan',
     tajweedTraitsKu: ['د فەتحە و زەممێ دا قەڵەوە', 'د کەسرێ دا نەرمە'],
@@ -256,7 +256,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الزلزلة',
     initialSample: 'زُلْزِلَتِ',
     medialSample: 'يَزِيدُ',
-    finalSample: 'فَازَ',
+    finalSample: 'عَزِيزٌ',
     syllableKu: 'ز',
   },
   {
@@ -273,7 +273,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'القدر',
     initialSample: 'سَلَامٌ',
     medialSample: 'بِسْمِ',
-    finalSample: 'النَّاسِ',
+    finalSample: 'عَبَسَ',
     syllableKu: 'س',
   },
   {
@@ -290,14 +290,14 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الفلق',
     initialSample: 'شَرِّ',
     medialSample: 'يَشْهَدُ',
-    finalSample: 'عَرْشِ',
+    finalSample: 'قُرَيْشٍ',
     syllableKu: 'ش',
   },
   {
     index: 14,
     letter: 'ص',
     name: 'صاد',
-    soundHint: 'سە (قەڵەو)',
+    soundHint: 'صە / صی / صو (قەڵەو)',
     makhrajKu: 'سەرێ زمانی دگەل ددانێن خوارێ ب قەڵەوی',
     makhrajRegion: 'taraf_lisan',
     tajweedTraitsKu: ['قەڵەو (تفخيم)', 'فیتە (صفير)'],
@@ -307,14 +307,14 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الإخلاص',
     initialSample: 'صَمَدُ',
     medialSample: 'نَصْرُ',
-    finalSample: 'عَصْرِ',
+    finalSample: 'نَقْصٍ',
     syllableKu: 'ص',
   },
   {
     index: 15,
     letter: 'ض',
     name: 'ضاد',
-    soundHint: 'دە (قەڵەو)',
+    soundHint: 'ضە / ضی / ضو (قەڵەو)',
     makhrajKu: 'تەنشتێ زمانی ل گەل ددانێن کورسی یێن سەری',
     makhrajRegion: 'wasat_lisan',
     tajweedTraitsKu: ['قەڵەو (تفخيم)', 'درێژبوونا مەخرەجی'],
@@ -324,14 +324,14 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الفاتحة',
     initialSample: 'ضُحَىٰ',
     medialSample: 'يَضْرِبُ',
-    finalSample: 'الْأَرْضَ',
+    finalSample: 'بَعْضٍ',
     syllableKu: 'ض',
   },
   {
     index: 16,
     letter: 'ط',
     name: 'طا',
-    soundHint: 'تە (قەڵەو)',
+    soundHint: 'طە / طی / طو (قەڵەو)',
     makhrajKu: 'سەرێ زمانی ل بنیێ ددانێن سەری ب قەڵەوی',
     makhrajRegion: 'taraf_lisan',
     tajweedTraitsKu: ['قەڵەو (تفخيم)', 'قەلقەلە (قطب جد)'],
@@ -340,22 +340,22 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleWord: 'طَيْرًا',
     exampleSurah: 'الفيل',
     initialSample: 'طَيْرًا',
-    medialSample: 'أَطْعَمَ',
-    finalSample: 'صِرَاطَ',
+    medialSample: 'يَطْغَىٰ',
+    finalSample: 'مُحِيطٌ',
     syllableKu: 'ط',
   },
   {
     index: 17,
     letter: 'ظ',
     name: 'ظا',
-    soundHint: 'زە (قەڵەو)',
+    soundHint: 'ظە / ظی / ظو (قەڵەو د ناڤ ددانان دا)',
     makhrajKu: 'سەرێ زمانی د ناڤ ددانان دا ب قەڵەوی',
     makhrajRegion: 'taraf_lisan',
     tajweedTraitsKu: ['قەڵەو (تفخيم)', 'پیتا د ناڤ ددانان'],
     isHeavy: true,
     joinsNext: true,
     exampleWord: 'ظَلَمَ',
-    exampleSurah: 'القرآن',
+    exampleSurah: 'الكهف',
     initialSample: 'ظَلَمَ',
     medialSample: 'يَنْظُرُ',
     finalSample: 'حَفِظَ',
@@ -365,7 +365,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     index: 18,
     letter: 'ع',
     name: 'عەین',
-    soundHint: 'عە (ژ ناڤەڕاستا گەروویێ)',
+    soundHint: 'عە / عی / عو (ژ ناڤەڕاستا گەروویێ)',
     makhrajKu: 'ژ ناڤەڕاستا گەروویێ ب ڕوونی',
     makhrajRegion: 'halq',
     tajweedTraitsKu: ['ناڤەڕاستا گەروویێ', 'نەرم (ترقيق)'],
@@ -375,7 +375,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'العلق',
     initialSample: 'عَلَقٍ',
     medialSample: 'نَعْبُدُ',
-    finalSample: 'رَكَعَ',
+    finalSample: 'جَمَعَ',
     syllableKu: 'ع',
   },
   {
@@ -409,14 +409,14 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الفلق',
     initialSample: 'فَلَقِ',
     medialSample: 'يَفْعَلُ',
-    finalSample: 'خَوْفٍ',
+    finalSample: 'صَيْفِ',
     syllableKu: 'ف',
   },
   {
     index: 21,
     letter: 'ق',
     name: 'قاف',
-    soundHint: 'قە (قەڵەو)',
+    soundHint: 'قە / قی / قو (قەڵەو)',
     makhrajKu: 'پشتا زمانی دگەل مەڵاشۆکا نەرم (قەڵەو)',
     makhrajRegion: 'aqsa_lisan',
     tajweedTraitsKu: ['قەڵەو (تفخيم)', 'قەلقەلە (قطب جد)'],
@@ -459,7 +459,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleWord: 'لَيْلَةِ',
     exampleSurah: 'القدر',
     initialSample: 'لَيْلَةِ',
-    medialSample: 'عَلَمَ',
+    medialSample: 'خَلَقَ',
     finalSample: 'قُلْ',
     syllableKu: 'ل',
   },
@@ -477,7 +477,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleSurah: 'الفاتحة',
     initialSample: 'مَالِكِ',
     medialSample: 'الْحَمْدُ',
-    finalSample: 'سَلَامٌ',
+    finalSample: 'رَحِيمِ',
     syllableKu: 'م',
   },
   {
@@ -544,8 +544,8 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleWord: 'يَوْمِ',
     exampleSurah: 'الفاتحة',
     initialSample: 'يَوْمِ',
-    medialSample: 'دِينِ',
-    finalSample: 'الَّذِي',
+    medialSample: 'رَحِيمِ',
+    finalSample: 'فِي',
     syllableKu: 'ی',
   },
 ];
@@ -561,6 +561,7 @@ export const HARAKAT_META: Array<{
   { id: 'kasra', label: 'کەسرە (بِ)', shortLabel: 'کەسرە ـِ', descKu: 'دەنگ بەرەڤ خوارێ دچیت (ـی)' },
   { id: 'damma', label: 'زەممە (بُ)', shortLabel: 'زەممە ـُ', descKu: 'لێڤ خڕ دبنەڤە (ـو)' },
   { id: 'sukun', label: 'سوکوون (أَبْ)', shortLabel: 'سوکوون ـْ', descKu: 'پیتێ ل سەر جهێ وێ رادگریت' },
+  { id: 'shadda', label: 'شەددە (أَبَّ)', shortLabel: 'شەددە ـّ', descKu: 'پیتێ د شدینیت و دوو جاران دهێتە خواندن' },
   { id: 'tanwin', label: 'تەنوین (بًا)', shortLabel: 'تەنوین ـً', descKu: 'دەنگێ نوونەکا سڤک ل دوماهیێ' },
   { id: 'madd', label: 'مەد (بَا)', shortLabel: 'مەد ا', descKu: 'دەنگ دوو حرەکەتان دهێتە کێشان' },
 ];
@@ -570,6 +571,7 @@ export function formatLetterWithHarakat(letter: string, mode: HarakatMode): stri
   if (mode === 'kasra') return letter === 'أ' ? 'إِ' : `${letter}\u0650`;
   if (mode === 'damma') return `${letter}\u064F`;
   if (mode === 'sukun') return letter === 'أ' ? 'بَأْ' : `أَ${letter}\u0652`;
+  if (mode === 'shadda') return letter === 'أ' ? 'بَأَّ' : `أَ${letter}\u0651\u064E`;
   if (mode === 'tanwin') return letter === 'أ' ? 'أً' : `${letter}\u064B\u0627`;
   if (mode === 'madd') return letter === 'أ' ? 'آ' : `${letter}\u064E\u0627`;
   return letter;
@@ -582,6 +584,7 @@ export function getHarakatPhoneticKu(item: ArabicLetterItem, mode: HarakatMode):
   if (mode === 'kasra') return item.letter === 'أ' ? 'ئی' : `${base}ی`;
   if (mode === 'damma') return item.letter === 'أ' ? 'ئو' : `${base}و`;
   if (mode === 'sukun') return item.letter === 'أ' ? 'بەئـ' : `ئە${base}`;
+  if (mode === 'shadda') return item.letter === 'أ' ? 'بەئئە' : `ئە${base}${base}ە`;
   if (mode === 'tanwin') return item.letter === 'أ' ? 'ئەن' : `${base}ەن`;
   if (mode === 'madd') return item.letter === 'أ' ? 'ئاا' : `${base}اا`;
   return item.name;
@@ -665,7 +668,7 @@ export const QAIDA_LESSONS: QaidaLessonGroup[] = [
         surahRef: 'البقرة',
         audioUrl: '/audio/qaida/dhahaba.mp3',
         syllables: [
-          { text: 'ذَ', hintKu: 'زە', audioUrl: hAudio('ذ', 'fatha') },
+          { text: 'ذَ', hintKu: 'ذە', audioUrl: hAudio('ذ', 'fatha') },
           { text: 'هَ', hintKu: 'هە', audioUrl: hAudio('ه', 'fatha') },
           { text: 'بَ', hintKu: 'بە', audioUrl: hAudio('ب', 'fatha') },
         ],
@@ -874,7 +877,8 @@ export const QAIDA_LESSONS: QaidaLessonGroup[] = [
         surahRef: 'الفاتحة',
         audioUrl: '/audio/qaida/rabbi.mp3',
         syllables: [
-          { text: 'رَبِّ', hintKu: 'ڕەبـ + بی', audioUrl: '/audio/qaida/syl_rab.mp3' },
+          { text: 'رَبْ', hintKu: 'ڕەبـ', audioUrl: '/audio/qaida/syl_rab.mp3' },
+          { text: 'بِ', hintKu: 'بی', audioUrl: hAudio('ب', 'kasra') },
         ],
       },
       {

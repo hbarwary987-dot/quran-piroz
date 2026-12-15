@@ -1,5 +1,5 @@
 import { LocalNotifications, LocalNotificationSchema } from '@capacitor/local-notifications';
-import { MUEZZIN_LIST, formatTime12h } from '../data/muezzins';
+import { MUEZZIN_LIST, formatTime12h, getMuezzinForPrayer } from '../data/muezzins';
 import { ReminderSettings } from '../data/newSections';
 import { CityPreset } from '../types/quran';
 import {
@@ -255,7 +255,6 @@ export async function syncNativePrayerAndReminderSchedules(params: {
       await LocalNotifications.cancel({ notifications: oldIds }).catch(() => null);
     }
 
-    const muezzin = MUEZZIN_LIST.find((m) => m.id === params.muezzinId) ?? MUEZZIN_LIST[0];
     const weekSchedule = await fetchPrayerTimesRangeByCity(params.city, 7);
     const nowMs = Date.now();
     const toSchedule: LocalNotificationSchema[] = [];
@@ -269,15 +268,18 @@ export async function syncNativePrayerAndReminderSchedules(params: {
         const hhmm = adjusted[p.key];
         const prayerDate = buildDateFromISOAndHHMM(day.dateISO, hhmm);
         if (!prayerDate) continue;
+        const prayerMuezzin = getMuezzinForPrayer(p.key, params.muezzinId);
 
         if (prayerDate.getTime() > nowMs + 5000) {
           const timeLabel = formatTime12h(hhmm);
           toSchedule.push({
             id: computePrayerNotificationId(day.dateISO, p.key, 'adhan'),
             title: `دەمێ بانگێ ${p.label} هات`,
-            body: `${params.city.nameKu} (${timeLabel}) · ${muezzin.nameKu}`,
-            channelId: params.autoAdhanEnabled ? muezzin.androidChannelId : SILENT_ADHAN_CHANNEL_ID,
-            sound: params.autoAdhanEnabled ? muezzin.androidSound : undefined,
+            body: `${params.city.nameKu} (${timeLabel}) · ${prayerMuezzin.nameKu}`,
+            channelId: params.autoAdhanEnabled
+              ? prayerMuezzin.androidChannelId
+              : SILENT_ADHAN_CHANNEL_ID,
+            sound: params.autoAdhanEnabled ? prayerMuezzin.androidSound : undefined,
             foreground: true,
             autoCancel: true,
             isExactNotification: canUseExact,
@@ -290,7 +292,7 @@ export async function syncNativePrayerAndReminderSchedules(params: {
               prayerKey: p.key,
               prayerLabel: p.label,
               timeHHMM: hhmm,
-              muezzinId: muezzin.id,
+              muezzinId: prayerMuezzin.id,
               actionTab: 'prayer',
             },
           });

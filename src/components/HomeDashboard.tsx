@@ -443,9 +443,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   }, [autoRotate, zikrPlaying, dailyMode, quoteIdx, zikrIdx]);
 
   useEffect(() => {
-    fetchPrayerTimesByCity(selectedCity)
-      .then(setPrayerData)
-      .catch(() => null);
+    const load = () => {
+      fetchPrayerTimesByCity(selectedCity)
+        .then(setPrayerData)
+        .catch(() => null);
+    };
+    load();
+    window.addEventListener('prayer-calc-updated', load);
+    window.addEventListener('storage', load);
+    return () => {
+      window.removeEventListener('prayer-calc-updated', load);
+      window.removeEventListener('storage', load);
+    };
   }, [selectedCity]);
 
   useEffect(() => {
