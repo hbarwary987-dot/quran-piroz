@@ -4,6 +4,8 @@ import {
   BookOpen,
   Check,
   CheckCheck,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Moon,
   Plus,
@@ -14,6 +16,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { Tasbih3DHeroCard } from './Tasbih3DHeroCard';
 import { UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import {
@@ -74,11 +77,15 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
 
   const [count, setCount] = useState(0);
   const [rounds, setRounds] = useState(0);
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [isAdvancing, setIsAdvancing] = useState(false);
+  const [tapSignal, setTapSignal] = useState(0);
   const [dhikrCounts, setDhikrCounts] = useState<Record<string, number>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [badiniLines, setBadiniLines] = useState<string[] | null>(null);
   const [playingDhikrId, setPlayingDhikrId] = useState<string | null>(null);
   const dhikrAudioRef = useRef<HTMLAudioElement | null>(null);
+  const advanceTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +98,9 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
       active = false;
       if (dhikrAudioRef.current) {
         dhikrAudioRef.current.pause();
+      }
+      if (advanceTimeoutRef.current !== null) {
+        window.clearTimeout(advanceTimeoutRef.current);
       }
     };
   }, []);
@@ -129,28 +139,85 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   const activeText = usingCustom && customText.trim() ? customText.trim() : selectedPreset.arabic;
   const activeTarget = usingCustom ? Math.max(1, customTarget) : selectedPreset.target;
 
+  const clearPendingAdvance = () => {
+    if (advanceTimeoutRef.current !== null) {
+      window.clearTimeout(advanceTimeoutRef.current);
+      advanceTimeoutRef.current = null;
+    }
+    setIsAdvancing(false);
+  };
+
+  const handleSelectPreset = (preset: (typeof TASBIH_PRESETS)[number]) => {
+    clearPendingAdvance();
+    setUsingCustom(false);
+    setSelectedPreset(preset);
+    setCount(0);
+  };
+
+  const handleStepPreset = (delta: -1 | 1) => {
+    clearPendingAdvance();
+    const len = TASBIH_PRESETS.length;
+    if (usingCustom) {
+      setUsingCustom(false);
+      setSelectedPreset(TASBIH_PRESETS[delta > 0 ? 0 : len - 1]);
+      setCount(0);
+      return;
+    }
+    const idx = TASBIH_PRESETS.findIndex((p) => p.id === selectedPreset.id);
+    const baseIdx = idx >= 0 ? idx : 0;
+    const targetIdx = (baseIdx + delta + len) % len;
+    setSelectedPreset(TASBIH_PRESETS[targetIdx]);
+    setCount(0);
+  };
+
+  const handleResetTasbih = () => {
+    clearPendingAdvance();
+    setCount(0);
+  };
+
   const handleTap = () => {
+    if (isAdvancing) return;
+
     const next = count + 1;
+    setTapSignal((s) => s + 1);
+    onIncrementLifetimeTasbih();
+
     if (next >= activeTarget) {
-      setCount(next);
-      if (next === activeTarget) {
+      if (next === activeTarget || autoAdvance) {
         setRounds((r) => r + 1);
       }
-      if (soundEnabled) playSubtleClickChime(next === activeTarget);
+      if (soundEnabled) playSubtleClickChime(true);
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate([25, 35, 25]);
+      }
+
+      if (autoAdvance) {
+        setCount(activeTarget);
+        setIsAdvancing(true);
+        if (advanceTimeoutRef.current !== null) {
+          window.clearTimeout(advanceTimeoutRef.current);
+        }
+        advanceTimeoutRef.current = window.setTimeout(() => {
+          advanceTimeoutRef.current = null;
+          if (!usingCustom) {
+            const idx = TASBIH_PRESETS.findIndex((p) => p.id === selectedPreset.id);
+            const nextIdx = idx >= 0 ? (idx + 1) % TASBIH_PRESETS.length : 0;
+            setSelectedPreset(TASBIH_PRESETS[nextIdx]);
+          }
+          setCount(0);
+          setIsAdvancing(false);
+        }, 520);
+      } else {
+        setCount(next);
+      }
     } else {
       setCount(next);
       if (soundEnabled) playSubtleClickChime(false);
-    }
-    onIncrementLifetimeTasbih();
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate(next === activeTarget ? [25, 35, 25] : 16);
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(16);
+      }
     }
   };
-
-  const progress = Math.min(100, Math.round((count / activeTarget) * 100));
-  const ringRadius = 98;
-  const ringCirc = 2 * Math.PI * ringRadius;
-  const strokeDashoffset = ringCirc - (progress / 100) * ringCirc;
 
   const renderDhikrList = (
     items: DhikrItem[],
@@ -419,11 +486,72 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         </button>
       </div>
 
-      {/* 1. ALL TASBIHS + DIGITAL PRAYER BEAD SANCTUARY */}
+      {/* 1. ALL TASBIHS + PRO 3D DIGITAL PRAYER BEAD SANCTUARY */}
       {subTab === 'tasbih' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* PRO 3D Hero Counter Card + Quick Controls */}
+          <div className="lg:col-span-7 order-1 lg:order-2 space-y-3 lg:sticky lg:top-24">
+            <Tasbih3DHeroCard
+              arabicText={activeText}
+              meaningText={
+                !usingCustom
+                  ? lang === 'en'
+                    ? selectedPreset.english
+                    : selectedPreset.kurdish
+                  : undefined
+              }
+              virtueText={!usingCustom ? selectedPreset.virtueKu : undefined}
+              count={count}
+              target={activeTarget}
+              rounds={rounds}
+              tapSignal={tapSignal}
+              tapLabel={t.tapToCount}
+              autoAdvance={autoAdvance}
+              isAdvancing={isAdvancing}
+              isCustom={usingCustom}
+              onToggleAutoAdvance={() => {
+                setAutoAdvance((prev) => {
+                  const next = !prev;
+                  if (!next) clearPendingAdvance();
+                  return next;
+                });
+              }}
+              onTap={handleTap}
+            />
+
+            {/* Previous / Reset / Next Quick Controls under the Hero */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleStepPreset(-1)}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ChevronRight className="w-4 h-4 shrink-0" />
+                <span>پێشتر</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleResetTasbih}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#dce5df] hover:text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span>{t.resetCounter}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleStepPreset(1)}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+              >
+                <span>یا دیڤدا</span>
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+          </div>
+
           {/* Complete 16-item Tasbih List & Custom Input */}
-          <div className="lg:col-span-6 emerald-card rounded-3xl overflow-hidden flex flex-col max-h-[620px]">
+          <div className="lg:col-span-5 order-2 lg:order-1 emerald-card rounded-3xl overflow-hidden flex flex-col max-h-[640px]">
             <div className="p-4 border-b border-[#c8a951]/20 bg-[#071812] flex items-center justify-between">
               <span className="text-xs font-bold text-[#efd077]">
                 زیکر و تەسبیحێن سوننەت ({TASBIH_PRESETS.length})
@@ -438,11 +566,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => {
-                      setUsingCustom(false);
-                      setSelectedPreset(preset);
-                      setCount(0);
-                    }}
+                    onClick={() => handleSelectPreset(preset)}
                     className={`w-full text-start p-4 transition-colors cursor-pointer ${
                       active ? 'bg-[#e4ba5a]/16' : 'hover:bg-white/5'
                     }`}
@@ -484,6 +608,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                   type="text"
                   value={customText}
                   onChange={(e) => {
+                    clearPendingAdvance();
                     setCustomText(e.target.value);
                     setUsingCustom(true);
                   }}
@@ -499,66 +624,6 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                   className="w-18 px-2 py-2.5 rounded-xl bg-[#04110d] border border-[#c8a951]/30 text-xs text-center text-white tabular-nums focus:outline-none focus:border-[#efd077]"
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Circular Tactile Brass/Emerald Ring + Tap Counter */}
-          <div className="lg:col-span-6 emerald-card-featured rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center space-y-6 lg:sticky lg:top-24">
-            <div className="space-y-2">
-              <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#f3d77f] leading-relaxed">
-                {activeText}
-              </p>
-              {!usingCustom && (
-                <>
-                  <p className="text-xs sm:text-sm text-[#dce5df]">
-                    {lang === 'en' ? selectedPreset.english : selectedPreset.kurdish}
-                  </p>
-                  <p className="text-[11px] text-[#efd077]/85">{selectedPreset.virtueKu}</p>
-                </>
-              )}
-            </div>
-
-            <div className="relative w-60 h-60 flex items-center justify-center">
-              <svg viewBox="0 0 220 220" className="w-full h-full -rotate-90 pointer-events-none">
-                <circle cx="110" cy="110" r={ringRadius} fill="none" stroke="#103023" strokeWidth="9" />
-                <circle
-                  cx="110"
-                  cy="110"
-                  r={ringRadius}
-                  fill="none"
-                  stroke="#f2d289"
-                  strokeWidth="9"
-                  strokeLinecap="round"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={strokeDashoffset}
-                  style={{ transition: 'stroke-dashoffset 180ms ease' }}
-                />
-              </svg>
-
-              <button
-                type="button"
-                onClick={handleTap}
-                className="absolute inset-4 rounded-full bg-gradient-to-b from-[#174131] to-[#081a14] border border-[#c8a951]/50 hover:border-[#efd077] active:scale-[0.97] text-white flex flex-col items-center justify-center shadow-2xl transition-transform cursor-pointer select-none"
-              >
-                <span className="font-mono-num text-5xl font-bold tabular-nums text-[#f3d77f]">
-                  {count}
-                </span>
-                <span className="text-xs text-[#c8d4cc] mt-2 tabular-nums">
-                  / {activeTarget} · {t.tapToCount}
-                </span>
-              </button>
-            </div>
-
-            <div className="w-full max-w-sm flex items-center justify-between text-xs text-[#c8d4cc] pt-3 border-t border-[#c8a951]/20 tabular-nums">
-              <span>ڕێژە: {progress}% · گەڕ: {rounds}</span>
-              <button
-                type="button"
-                onClick={() => setCount(0)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl emerald-card text-[#efd077] hover:border-[#efd077] cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{t.resetCounter}</span>
-              </button>
             </div>
           </div>
         </div>

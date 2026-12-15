@@ -576,6 +576,53 @@ button:active svg {
   animation: royalCandleFlicker 2.4s ease-in-out infinite;
 }
 
+@keyframes tasbihLiquidWave {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes tasbihLiquidWaveSlow {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tasbihBubbleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.75);
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -48px, 0) scale(1.1);
+  }
+}
+
+.tasbih-wave-track {
+  animation: tasbihLiquidWave 3.6s linear infinite;
+  will-change: transform;
+}
+
+.tasbih-wave-track-slow {
+  animation: tasbihLiquidWaveSlow 5.4s linear infinite;
+  will-change: transform;
+}
+
+.tasbih-bubble {
+  animation: tasbihBubbleRise 2.8s ease-in infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
