@@ -17,15 +17,21 @@ import { JUZ_LIST, SURAHS } from './data/surahs';
 import {
   MUEZZIN_LIST,
   formatTime12h,
+  getMuezzinById,
   getMuezzinForPrayer,
   getPrayerMuezzinMap,
+  normalizeMuezzinId,
 } from './data/muezzins';
 import {
   CITY_PRESETS,
   applyPrayerOffsets,
+  detectUserLocationCity,
   fetchPrayerTimesByCity,
+  getAutoLocationEnabled,
   getPrayerCalcPrefs,
   getPrayerOffsets,
+  haversineDistanceKm,
+  setAutoLocationEnabled,
   shiftTimeHHMM,
 } from './services/prayerApi';
 import {
@@ -236,7 +242,7 @@ export default function App() {
   });
   const [adhanMuezzinId, setAdhanMuezzinId] = useState<string>(() => {
     try {
-      return localStorage.getItem('quran_muezzin') || MUEZZIN_LIST[0].id;
+      return normalizeMuezzinId(localStorage.getItem('quran_muezzin'), MUEZZIN_LIST[0].id);
     } catch {
       return MUEZZIN_LIST[0].id;
     }
@@ -337,6 +343,71 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('quran_reciter', JSON.stringify(reciterId));
   }, [reciterId]);
+
+  const handleSelectCity = (city: CityPreset) => {
+    setSelectedCity(city);
+    setAutoLocationEnabled(city.id === 'gps');
+  };
+
+  const selectedCityRef = useRef<CityPreset>(selectedCity);
+  selectedCityRef.current = selectedCity;
+  const lastAutoLocCheckRef = useRef<number>(0);
+  const autoLocBusyRef = useRef<boolean>(false);
+
+  const refreshAutoLocation = async (force = false) => {
+    if (autoLocBusyRef.current) return;
+    if (!getAutoLocationEnabled()) return;
+    const current = selectedCityRef.current;
+    const hasPlaceholder = current.id === 'gps' && current.nameKu === 'جهێ من (GPS)';
+    const nowMs = Date.now();
+    if (!force && !hasPlaceholder && nowMs - lastAutoLocCheckRef.current < 4 * 60 * 1000) {
+      return;
+    }
+    autoLocBusyRef.current = true;
+    lastAutoLocCheckRef.current = nowMs;
+    try {
+      const detected = await detectUserLocationCity({
+        allowIpFallback: true,
+        highAccuracy: false,
+      });
+      const prev = selectedCityRef.current;
+      const movedKm = haversineDistanceKm(prev.lat, prev.lng, detected.city.lat, detected.city.lng);
+      const needsUpdate =
+        prev.id !== 'gps' ||
+        prev.nameKu === 'جهێ من (GPS)' ||
+        prev.nameKu !== detected.city.nameKu ||
+        movedKm > 2;
+      if (needsUpdate && getAutoLocationEnabled()) {
+        setSelectedCity(detected.city);
+      }
+    } catch {
+      // keep existing city if both GPS and IP lookup fail (e.g. offline)
+    } finally {
+      autoLocBusyRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    refreshAutoLocation(true);
+    const onResume = () => {
+      if (document.visibilityState === 'visible') {
+        refreshAutoLocation(false);
+      }
+    };
+    const onFocus = () => refreshAutoLocation(false);
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'prayer') {
+      refreshAutoLocation(false);
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     const now = new Date();
@@ -442,7 +513,7 @@ export default function App() {
               }
             | undefined;
           if (extra?.type === 'adhan' && extra.prayerLabel) {
-            const m = MUEZZIN_LIST.find((x) => x.id === extra.muezzinId) ?? MUEZZIN_LIST[0];
+            const m = getMuezzinById(extra.muezzinId);
             setAdhanBanner({
               prayerLabel: extra.prayerLabel,
               timeLabel: formatTime12h(extra.timeHHMM || ''),
@@ -465,7 +536,7 @@ export default function App() {
               }
             | undefined;
           if (extra?.type === 'adhan' && extra.prayerLabel) {
-            const m = MUEZZIN_LIST.find((x) => x.id === extra.muezzinId) ?? MUEZZIN_LIST[0];
+            const m = getMuezzinById(extra.muezzinId);
             setAdhanBanner({
               prayerLabel: extra.prayerLabel,
               timeLabel: formatTime12h(extra.timeHHMM || ''),
@@ -503,7 +574,7 @@ export default function App() {
         const autoSaved = localStorage.getItem('quran_auto_adhan');
         setAutoAdhanEnabled(autoSaved === null ? true : autoSaved === 'true');
         const muezzinSaved = localStorage.getItem('quran_muezzin');
-        if (muezzinSaved) setAdhanMuezzinId(muezzinSaved);
+        if (muezzinSaved) setAdhanMuezzinId(normalizeMuezzinId(muezzinSaved));
         setPrayerMuezzinMap(getPrayerMuezzinMap());
         setGlobalPrayerOffsets(getPrayerOffsets());
         setPrayerCalcPrefs(getPrayerCalcPrefs());
@@ -527,11 +598,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const muezzin = MUEZZIN_LIST.find((m) => m.id === adhanMuezzinId);
+    const muezzin = getMuezzinById(adhanMuezzinId);
     if (muezzin?.url) {
       cacheSingleAudioInBackground(muezzin.url).catch(() => null);
     }
-  }, [adhanMuezzinId]);
+    const fajrMuezzin = getMuezzinForPrayer('Fajr', adhanMuezzinId);
+    if (fajrMuezzin?.url) {
+      cacheSingleAudioInBackground(fajrMuezzin.url).catch(() => null);
+    }
+  }, [adhanMuezzinId, prayerMuezzinMap]);
 
   const stopGlobalAdhan = () => {
     const el = globalAdhanAudioRef.current;
@@ -551,7 +626,7 @@ export default function App() {
     timeHHMM?: string,
     options?: { skipOsNotification?: boolean }
   ) => {
-    const muezzin = MUEZZIN_LIST.find((m) => m.id === muezzinId) ?? MUEZZIN_LIST[0];
+    const muezzin = getMuezzinById(muezzinId);
     const now = new Date();
     const fallbackTime = `${String(now.getHours()).padStart(2, '0')}:${String(
       now.getMinutes()
@@ -1184,7 +1259,7 @@ export default function App() {
         onError={() => {
           const el = globalAdhanAudioRef.current;
           if (!el || !adhanBanner) return;
-          const m = MUEZZIN_LIST.find((x) => x.id === adhanBanner.muezzinId);
+          const m = getMuezzinById(adhanBanner.muezzinId);
           if (!m) return;
           if (adhanFallbackStageRef.current === 0 && m.fallbackUrl) {
             adhanFallbackStageRef.current = 1;
@@ -1344,7 +1419,7 @@ export default function App() {
             hifzBookmark={hifzBookmark}
             lifetimeTasbih={lifetimeTasbih}
             selectedCity={selectedCity}
-            onSelectCity={setSelectedCity}
+            onSelectCity={handleSelectCity}
             onNavigate={navigateTab}
             onOpenMushafPage={(pg) => handleOpenPage(pg, 'mushaf')}
             onOpenSurah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
@@ -1491,7 +1566,7 @@ export default function App() {
             lang={lang}
             t={t}
             selectedCity={selectedCity}
-            onSelectCity={setSelectedCity}
+            onSelectCity={handleSelectCity}
             onTriggerTestAdhan={(prayerLabel, muezzinId) =>
               triggerAdhanAlert(prayerLabel, muezzinId)
             }

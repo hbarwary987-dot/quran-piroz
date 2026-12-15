@@ -733,3 +733,339 @@ export async function convertHijriToGregorian(
     return '';
   }
 }
+
+const AUTO_LOCATION_STORAGE_KEY = 'quran_auto_location';
+
+export function getAutoLocationEnabled(): boolean {
+  try {
+    const saved = localStorage.getItem(AUTO_LOCATION_STORAGE_KEY);
+    return saved === null ? true : saved === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoLocationEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(AUTO_LOCATION_STORAGE_KEY, String(enabled));
+    window.dispatchEvent(new Event('auto-location-updated'));
+  } catch {
+    // ignore
+  }
+}
+
+export function haversineDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function findNearestPreset(lat: number, lng: number): { preset: CityPreset; distanceKm: number } {
+  let best = CITY_PRESETS[0];
+  let bestDist = Infinity;
+  for (const preset of CITY_PRESETS) {
+    const d = haversineDistanceKm(lat, lng, preset.lat, preset.lng);
+    if (d < bestDist) {
+      bestDist = d;
+      best = preset;
+    }
+  }
+  return { preset: best, distanceKm: bestDist };
+}
+
+function matchPresetNameIfSameCity(
+  rawName: string,
+  lat: number,
+  lng: number
+): { nameKu: string; nameAr: string; nameEn: string } | null {
+  const clean = rawName.trim().toLowerCase();
+  const { preset, distanceKm } = findNearestPreset(lat, lng);
+  if (distanceKm > 25) return null;
+  const candidates = [
+    preset.nameKu.toLowerCase(),
+    preset.nameAr.toLowerCase(),
+    preset.nameEn.toLowerCase(),
+    preset.cityQuery.toLowerCase(),
+    'dihok',
+    'hewler',
+    'slemani',
+  ];
+  if (candidates.some((c) => clean === c || clean.includes(c))) {
+    return { nameKu: preset.nameKu, nameAr: preset.nameAr, nameEn: preset.nameEn };
+  }
+  return null;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = 5000): Promise<Response> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, controller ? { signal: controller.signal } : undefined);
+  } finally {
+    if (timer !== null) window.clearTimeout(timer);
+  }
+}
+
+export async function reverseGeocodeCoords(
+  lat: number,
+  lng: number,
+  fallbackCity?: string,
+  fallbackCountry?: string
+): Promise<{ nameKu: string; nameAr: string; nameEn: string; country: string }> {
+  // 1) Photon (OpenStreetMap multilingual — returns Kurdish/Arabic names natively)
+  try {
+    const res = await fetchWithTimeout(
+      `https://photon.komoot.io/reverse?lon=${lng}&lat=${lat}`,
+      4500
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        features?: Array<{
+          properties?: {
+            city?: string;
+            town?: string;
+            village?: string;
+            district?: string;
+            suburb?: string;
+            county?: string;
+            state?: string;
+            country?: string;
+            name?: string;
+          };
+        }>;
+      };
+      const props = json.features?.[0]?.properties;
+      const rawPlace =
+        props?.city ||
+        props?.town ||
+        props?.village ||
+        props?.county ||
+        props?.state ||
+        props?.district ||
+        props?.suburb ||
+        props?.name;
+      if (rawPlace) {
+        const matched = matchPresetNameIfSameCity(rawPlace, lat, lng);
+        if (matched) {
+          return { ...matched, country: props?.country || fallbackCountry || '' };
+        }
+        return {
+          nameKu: rawPlace,
+          nameAr: rawPlace,
+          nameEn: rawPlace,
+          country: props?.country || fallbackCountry || '',
+        };
+      }
+    }
+  } catch {
+    // try next provider
+  }
+
+  // 2) Nominatim fallback
+  try {
+    const res = await fetchWithTimeout(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ku,ar,en`,
+      4500
+    );
+    if (res.ok) {
+      const json = (await res.json()) as {
+        address?: {
+          city?: string;
+          town?: string;
+          village?: string;
+          municipality?: string;
+          county?: string;
+          state?: string;
+          suburb?: string;
+          country?: string;
+        };
+      };
+      const addr = json.address;
+      const rawPlace =
+        addr?.city ||
+        addr?.town ||
+        addr?.village ||
+        addr?.municipality ||
+        addr?.county ||
+        addr?.state ||
+        addr?.suburb;
+      if (rawPlace) {
+        const matched = matchPresetNameIfSameCity(rawPlace, lat, lng);
+        if (matched) {
+          return { ...matched, country: addr?.country || fallbackCountry || '' };
+        }
+        return {
+          nameKu: rawPlace,
+          nameAr: rawPlace,
+          nameEn: rawPlace,
+          country: addr?.country || fallbackCountry || '',
+        };
+      }
+    }
+  } catch {
+    // use fallback city or nearest preset
+  }
+
+  if (fallbackCity) {
+    const matched = matchPresetNameIfSameCity(fallbackCity, lat, lng);
+    if (matched) {
+      return { ...matched, country: fallbackCountry || '' };
+    }
+    return {
+      nameKu: fallbackCity,
+      nameAr: fallbackCity,
+      nameEn: fallbackCity,
+      country: fallbackCountry || '',
+    };
+  }
+
+  const { preset, distanceKm } = findNearestPreset(lat, lng);
+  if (distanceKm <= 45) {
+    return {
+      nameKu: preset.nameKu,
+      nameAr: preset.nameAr,
+      nameEn: preset.nameEn,
+      country: preset.countryQuery,
+    };
+  }
+
+  const coordLabel = `${lat.toFixed(2)}°, ${lng.toFixed(2)}°`;
+  return { nameKu: coordLabel, nameAr: coordLabel, nameEn: coordLabel, country: '' };
+}
+
+async function detectIpLocationCoords(): Promise<{
+  lat: number;
+  lng: number;
+  city?: string;
+  country?: string;
+} | null> {
+  try {
+    const res = await fetchWithTimeout('https://ipwho.is/', 4500);
+    if (res.ok) {
+      const data = (await res.json()) as {
+        success?: boolean;
+        latitude?: number;
+        longitude?: number;
+        city?: string;
+        country?: string;
+      };
+      if (
+        data.success !== false &&
+        Number.isFinite(Number(data.latitude)) &&
+        Number.isFinite(Number(data.longitude))
+      ) {
+        return {
+          lat: Number(data.latitude),
+          lng: Number(data.longitude),
+          city: data.city,
+          country: data.country,
+        };
+      }
+    }
+  } catch {
+    // try backup IP lookup
+  }
+
+  try {
+    const res = await fetchWithTimeout('https://get.geojs.io/v1/ip/geo.json', 4500);
+    if (res.ok) {
+      const data = (await res.json()) as {
+        latitude?: string | number;
+        longitude?: string | number;
+        city?: string;
+        country?: string;
+      };
+      const lat = Number(data.latitude);
+      const lng = Number(data.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        return { lat, lng, city: data.city, country: data.country };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export interface DetectedLocationResult {
+  city: CityPreset;
+  source: 'gps' | 'ip';
+}
+
+export async function detectUserLocationCity(options?: {
+  allowIpFallback?: boolean;
+  highAccuracy?: boolean;
+}): Promise<DetectedLocationResult> {
+  const allowIpFallback = options?.allowIpFallback ?? true;
+  const highAccuracy = options?.highAccuracy ?? true;
+
+  let coords: { lat: number; lng: number; source: 'gps' | 'ip'; ipCity?: string; ipCountry?: string } | null =
+    null;
+
+  if (typeof navigator !== 'undefined' && navigator.geolocation) {
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: highAccuracy,
+          timeout: highAccuracy ? 8500 : 6000,
+          maximumAge: 60000,
+        });
+      });
+      coords = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        source: 'gps',
+      };
+    } catch {
+      coords = null;
+    }
+  }
+
+  if (!coords && allowIpFallback) {
+    const ipLoc = await detectIpLocationCoords();
+    if (ipLoc) {
+      coords = {
+        lat: ipLoc.lat,
+        lng: ipLoc.lng,
+        source: 'ip',
+        ipCity: ipLoc.city,
+        ipCountry: ipLoc.country,
+      };
+    }
+  }
+
+  if (!coords) {
+    throw new Error('LOCATION_UNAVAILABLE');
+  }
+
+  const place = await reverseGeocodeCoords(
+    coords.lat,
+    coords.lng,
+    coords.ipCity,
+    coords.ipCountry
+  );
+
+  return {
+    source: coords.source,
+    city: {
+      id: 'gps',
+      nameKu: place.nameKu,
+      nameAr: place.nameAr,
+      nameEn: place.nameEn,
+      cityQuery: place.nameEn,
+      countryQuery: place.country,
+      lat: Number(coords.lat.toFixed(4)),
+      lng: Number(coords.lng.toFixed(4)),
+    },
+  };
+}
+

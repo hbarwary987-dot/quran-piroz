@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Copy,
   ListOrdered,
+  Loader2,
   MapPin,
   Mic,
   Pause,
@@ -32,6 +33,7 @@ import { DAILY_AYAH_QUOTES, DAILY_ZIKR_QUOTES } from '../data/islamicModules';
 import {
   CITY_PRESETS,
   applyPrayerOffsets,
+  detectUserLocationCity,
   fetchPrayerTimesByCity,
   getPrayerOffsets,
 } from '../services/prayerApi';
@@ -408,6 +410,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [prayerData, setPrayerData] = useState<PrayerTimesData | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
+  const [gpsDetecting, setGpsDetecting] = useState(false);
   const [zikrPlaying, setZikrPlaying] = useState(false);
   const [ignitedCard, setIgnitedCard] = useState<string | null>(null);
   const [ignitedAction, setIgnitedAction] = useState<string | null>(null);
@@ -832,6 +835,44 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </button>
                   </div>
 
+                  <button
+                    type="button"
+                    disabled={gpsDetecting}
+                    onClick={async () => {
+                      setGpsDetecting(true);
+                      try {
+                        const detected = await detectUserLocationCity({
+                          allowIpFallback: true,
+                          highAccuracy: true,
+                        });
+                        onSelectCity(detected.city);
+                        setCityPickerOpen(false);
+                      } catch {
+                        // ignore and keep modal open
+                      } finally {
+                        setGpsDetecting(false);
+                      }
+                    }}
+                    className={`w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer border transition-colors ${
+                      selectedCity.id === 'gps'
+                        ? 'gold-cta border-transparent'
+                        : 'bg-[#0e2d23] border-[#d7b264]/45 text-[#fae7a5] hover:border-[#f5d27b]'
+                    }`}
+                  >
+                    {gpsDetecting ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    ) : (
+                      <MapPin className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>
+                      {gpsDetecting
+                        ? 'دیارکرنا جهی...'
+                        : selectedCity.id === 'gps' && selectedCity.nameKu !== 'جهێ من (GPS)'
+                        ? `ئۆتۆماتیک چالاکە · ${selectedCity.nameKu}`
+                        : 'جهێ من ب ئۆتۆماتیک دیاربکە'}
+                    </span>
+                  </button>
+
                   <div className="grid grid-cols-2 gap-2">
                     {CITY_PRESETS.map((city) => {
                       const active = city.id === selectedCity.id;
@@ -1065,7 +1106,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#071814]/85 border border-[#d7b264]/45 hover:border-[#fae7a5] text-xs font-bold text-[#fff3c4] cursor-pointer"
                   >
                     <MapPin className="w-3 h-3 text-[#f5d27b]" />
-                    <span>{selectedCity.nameKu}</span>
+                    <span>
+                      {selectedCity.nameKu === 'جهێ من (GPS)'
+                        ? 'دیارکرنا جهی...'
+                        : selectedCity.nameKu}
+                    </span>
                     <ChevronDown className="w-3 h-3 text-[#f2d289]" />
                   </button>
                 </div>
