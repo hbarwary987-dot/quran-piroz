@@ -325,43 +325,81 @@ export async function downloadFullMushafOffline(
     // ignore
   }
 
-  onProgress(4, 'بارکرنا تەفسیرا بادینی...');
+  onProgress(4, 'بارکرنا تەفسیرا بادینی و عەرەبی...');
   const badiniLines = await loadBadiniTafsirLines();
   await saveBadiniTafsirToIDB(badiniLines);
 
   const existingPages = await getAllKeysFromStore(STORE_PAGES);
   const existingWords = await getAllKeysFromStore(STORE_WORDS);
 
-  // Check if any already-cached pages are missing Badini Tafsir (e.g. from older caches) and repair them
+  let needsBadiniRepair = false;
+  let needsArabicTafsirRepair = false;
   if (existingPages.size > 0) {
     const samplePage = await getMushafPageFromIDB(Array.from(existingPages)[0]);
-    if (samplePage && samplePage.ayahs.some((a) => !a.textKu || !a.textKu.trim())) {
-      const allPages = await getAllCachedMushafPagesFromIDB();
-      const dbRepair = await openOfflineDb();
-      await new Promise<void>((resolve, reject) => {
-        const tx = dbRepair.transaction(STORE_PAGES, 'readwrite');
-        const store = tx.objectStore(STORE_PAGES);
-        for (const pg of allPages) {
-          if (pg.ayahs.some((a) => !a.textKu || !a.textKu.trim())) {
-            store.put({
-              ...pg,
-              ayahs: pg.ayahs.map((a) => ({
-                ...a,
-                textKu:
-                  a.textKu && a.textKu.trim()
-                    ? a.textKu
-                    : getBadiniTafsirForAyah(badiniLines, a.surahNumber, a.numberInSurah, a.number),
-              })),
-            } satisfies MushafPageData);
-          }
-        }
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
+    if (samplePage) {
+      needsBadiniRepair = samplePage.ayahs.some((a) => !a.textKu || !a.textKu.trim());
+      needsArabicTafsirRepair = samplePage.ayahs.some((a) => !a.tafsirAr || !a.tafsirAr.trim());
     }
   }
 
   let hasAllTextPages = existingPages.size >= 604;
+
+  // Fetch Arabic Tafsir (التفسير الميسر) once if needed for fresh download or repair
+  const arTafsirByGlobal = new Map<number, string>();
+  if (!hasAllTextPages || needsArabicTafsirRepair) {
+    try {
+      const arTafsirJson = await fetchJsonWithRetry<{
+        data?: {
+          surahs?: Array<{
+            ayahs?: Array<{
+              number: number;
+              text: string;
+            }>;
+          }>;
+        };
+      }>('https://api.alquran.cloud/v1/quran/ar.muyassar', signal, 2, 25000);
+      for (const s of arTafsirJson.data?.surahs ?? []) {
+        for (const a of s.ayahs ?? []) {
+          if (a.number && a.text) {
+            arTafsirByGlobal.set(a.number, a.text);
+          }
+        }
+      }
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      // Non-fatal: continue with Badini Tafsir & Quran text if Arabic Tafsir CDN fails
+    }
+  }
+
+  // Repair already-cached pages missing Badini or Arabic Tafsir
+  if (existingPages.size > 0 && (needsBadiniRepair || (needsArabicTafsirRepair && arTafsirByGlobal.size > 0))) {
+    const allPages = await getAllCachedMushafPagesFromIDB();
+    const dbRepair = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = dbRepair.transaction(STORE_PAGES, 'readwrite');
+      const store = tx.objectStore(STORE_PAGES);
+      for (const pg of allPages) {
+        if (pg.ayahs.some((a) => !a.textKu?.trim() || !a.tafsirAr?.trim())) {
+          store.put({
+            ...pg,
+            ayahs: pg.ayahs.map((a) => ({
+              ...a,
+              textKu:
+                a.textKu && a.textKu.trim()
+                  ? a.textKu
+                  : getBadiniTafsirForAyah(badiniLines, a.surahNumber, a.numberInSurah, a.number),
+              tafsirAr:
+                a.tafsirAr && a.tafsirAr.trim()
+                  ? a.tafsirAr
+                  : arTafsirByGlobal.get(a.number) ?? '',
+            })),
+          } satisfies MushafPageData);
+        }
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
 
   if (!hasAllTextPages) {
     onProgress(12, 'دابەزاندنا دەقێ ھەمی ٦٠٤ لاپەڕێن قورئانێ...');
@@ -401,7 +439,7 @@ export async function downloadFullMushafOffline(
             textAr: cleanAr || a.text,
             textKu: getBadiniTafsirForAyah(badiniLines, sNum, a.numberInSurah, a.number),
             textEn: '',
-            tafsirAr: '',
+            tafsirAr: arTafsirByGlobal.get(a.number) ?? '',
             page: pageNum,
             juz: a.juz,
             hizbQuarter: a.hizbQuarter,
@@ -525,7 +563,7 @@ export async function downloadFullMushafOffline(
             textAr: verseTextParts.join(' '),
             textKu: getBadiniTafsirForAyah(badiniLines, sNum, aNum, globalNum),
             textEn: '',
-            tafsirAr: '',
+            tafsirAr: arTafsirByGlobal.get(globalNum) ?? '',
             page: versePage,
             juz: v.juz_number ?? juz,
             hizbQuarter: v.rub_el_hizb_number ?? 1,

@@ -35,6 +35,7 @@ import {
   getAudioUrl,
   toArabicIndicNumber,
 } from '../services/quranApi';
+import { resolvePlayableAudioUrl } from '../services/offlineStorage';
 import {
   ARABIC_LETTERS,
   ArabicLetterItem,
@@ -464,9 +465,14 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     repeatCounterRef.current = { ayah: ayah.number, current: 1, max: repeatTarget };
     setRepeatingAyahNum(ayah.number);
     setRepeatProgress(1);
-    el.src = url;
-    el.load();
-    el.play().catch(() => stopHifzRepeat());
+    resolvePlayableAudioUrl(url)
+      .then((playableUrl) => {
+        if (repeatCounterRef.current.ayah !== ayah.number) return;
+        el.src = playableUrl;
+        el.load();
+        return el.play();
+      })
+      .catch(() => stopHifzRepeat());
   };
 
   const handleHifzAudioEnded = () => {
@@ -504,18 +510,27 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     const el = wordAudioRef.current;
     if (!word.audioUrl || !el) return;
 
+    const rawUrl = word.audioUrl;
     let triedFallback = false;
     el.onerror = () => {
       if (!triedFallback && word.fallbackAudioUrl) {
         triedFallback = true;
-        el.src = word.fallbackAudioUrl;
-        el.load();
-        el.play().catch(() => null);
+        resolvePlayableAudioUrl(word.fallbackAudioUrl)
+          .then((fbPlayable) => {
+            el.src = fbPlayable;
+            el.load();
+            return el.play();
+          })
+          .catch(() => null);
       }
     };
-    el.src = word.audioUrl;
-    el.load();
-    el.play().catch(() => null);
+    resolvePlayableAudioUrl(rawUrl)
+      .then((playableUrl) => {
+        el.src = playableUrl;
+        el.load();
+        return el.play();
+      })
+      .catch(() => null);
   };
 
   const getLetterForms = (item: ArabicLetterItem) => {

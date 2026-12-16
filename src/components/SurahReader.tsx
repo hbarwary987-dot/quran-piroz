@@ -5,6 +5,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
@@ -534,6 +535,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   khatma,
   hifzBookmark,
   t,
+  onOpenIndex,
   onChangeMode,
   onSelectSurah,
   onSelectPage,
@@ -2126,9 +2128,23 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 isNightPaper ? 'text-[#f3d77f]' : 'text-[#6c4f1d]'
               }`}
             >
-              <span className="font-bold truncate">
-                {t.juzLabel} {toArabicIndicNumber(activeMushafJuz)} · {activeMushafHizbInfo.shortLabelAr}
-              </span>
+              {onOpenIndex ? (
+                <button
+                  type="button"
+                  onClick={onOpenIndex}
+                  title="فەهرەسا ٣٠ جوزئـ و سورەتان"
+                  className="inline-flex items-center gap-1 font-bold truncate hover:underline cursor-pointer"
+                >
+                  <span>
+                    {t.juzLabel} {toArabicIndicNumber(activeMushafJuz)} · {activeMushafHizbInfo.shortLabelAr}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                </button>
+              ) : (
+                <span className="font-bold truncate">
+                  {t.juzLabel} {toArabicIndicNumber(activeMushafJuz)} · {activeMushafHizbInfo.shortLabelAr}
+                </span>
+              )}
 
               <span className="inline-flex items-center gap-1.5 text-[11px] opacity-90 shrink-0">
                 <HizbStarSeal title={activeMushafHizbInfo.labelAr} isNightPaper={isNightPaper} />
@@ -3332,9 +3348,23 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   : 'border-[#c8ac71]/45 text-[#6c4f1d]'
               } font-amiri text-xs sm:text-sm tabular-nums`}
             >
-              <span className="font-bold">
-                {t.juzLabel} {toArabicIndicNumber(activeMushafJuz)} · {activeMushafHizbInfo.shortLabelAr}
-              </span>
+              {onOpenIndex ? (
+                <button
+                  type="button"
+                  onClick={onOpenIndex}
+                  title="فەهرەسا ٣٠ جوزئـ و سورەتان"
+                  className="inline-flex items-center gap-1 font-bold hover:underline cursor-pointer"
+                >
+                  <span>
+                    {t.juzLabel} {toArabicIndicNumber(activeMushafJuz)} · {activeMushafHizbInfo.shortLabelAr}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                </button>
+              ) : (
+                <span className="font-bold">
+                  {t.juzLabel} {toArabicIndicNumber(activeMushafJuz)} · {activeMushafHizbInfo.shortLabelAr}
+                </span>
+              )}
               <span className="font-bold text-sm sm:text-base">
                 سُورَةُ {pageSurahsDisplay}
               </span>

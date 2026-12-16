@@ -343,7 +343,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
                   </h3>
                 </div>
                 <p className="text-[11px] sm:text-xs text-[#c7d3cb] leading-relaxed">
-                  قورئان (٦٠٤ لاپەڕ) · تەفسیرا بادینی · تەجوید و حفظ · دەنگێ قاری (١١٤ سورەت)
+                  قورئان (٦٠٤ لاپەڕ) · تەفسیرا بادینی و عەرەبی · تەجوید و حفظ · دەنگێ قاری (١١٤ سورەت)
                   {includeWordPen ? ' · قەلەمێ پەیڤ ب پەیڤ' : ''}
                 </p>
               </div>
