@@ -666,6 +666,70 @@ button:active svg {
   will-change: transform;
 }
 
+@keyframes prayerStarTwinkle {
+  0% {
+    opacity: 0.34;
+    transform: scale(0.84);
+  }
+  30% {
+    opacity: 0.96;
+    transform: scale(1.12);
+  }
+  58% {
+    opacity: 0.56;
+    transform: scale(0.92);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  100% {
+    opacity: 0.34;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes twilightDustShimmer {
+  0%, 100% {
+    opacity: 0.14;
+    transform: translate3d(0, 3px, 0) scale(0.75);
+  }
+  45% {
+    opacity: 0.88;
+    transform: translate3d(1px, -3px, 0) scale(1.15);
+  }
+  75% {
+    opacity: 0.48;
+    transform: translate3d(-1px, -6px, 0) scale(0.92);
+  }
+}
+
+@keyframes mosqueWallLampGlow {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.prayer-star-twinkle {
+  animation: prayerStarTwinkle 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.twilight-dust-shimmer {
+  animation: twilightDustShimmer 5.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.mosque-wall-lamp {
+  animation: mosqueWallLampGlow 3.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

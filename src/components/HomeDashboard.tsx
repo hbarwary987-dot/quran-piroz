@@ -499,7 +499,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <div className="relative aspect-[1376/768] sm:aspect-auto sm:h-[290px] lg:h-[340px] w-full overflow-hidden">
                 {/* Exact Aspect-Locked Artwork + Wall-Lantern Illumination Stage */}
                 <div className="relative w-full h-full sm:absolute sm:left-0 sm:top-1/2 sm:-translate-y-1/2 sm:aspect-[1376/768] sm:h-auto">
-                  <div className="hero-3d-artwork-breath relative w-full h-full">
+                  <div className="relative w-full h-full">
                     <img
                       src={royalHeroImg}
                       alt="میحرابا شاهانە و مصحەفا رۆناک"
@@ -765,58 +765,262 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </section>
         )}
 
-        {/* 3. Spacious Twilight Mosque Prayer Times Horizon */}
-        <section className="emerald-card rounded-[20px] overflow-hidden">
-          <div className="relative px-4 pt-5 pb-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden">
-            <img
-              src={prayerHorizonImg}
-              alt="ئاسۆیا مزگەفتێ د ئێڤارێ دا"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-[50%_38%] opacity-85 pointer-events-none select-none"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-[#04110e]/25 via-[#04110e]/45 to-[#061813]/96 pointer-events-none"
-            />
+        {/* 3. Illuminated Twilight Mosque & Twinkling Starlight Prayer Times Card */}
+        <section className="relative rounded-[24px] overflow-hidden border border-[#fae39c]/42 ring-1 ring-[#fff8dc]/10 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,248,214,0.22)] bg-[#04120e]">
+          {/* Crystal-Clear Unobstructed Twilight Mosque, Crescent Moon, Twinkling Stars & Lit Mosque Walls */}
+          <div className="relative aspect-[1376/768] sm:aspect-auto sm:h-[245px] lg:h-[310px] w-full overflow-hidden">
+            <div className="relative w-full h-full sm:absolute sm:left-0 sm:top-1/2 sm:-translate-y-1/2 sm:aspect-[1376/768] sm:h-auto">
+              <div className="relative w-full h-full">
+                <img
+                  src={prayerHorizonImg}
+                  alt="ئاسۆیا مزگەفتێ د ئێڤارێ دا"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover opacity-100 select-none contrast-[1.05] saturate-[1.08]"
+                />
 
-            <div className="relative z-10 flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#071814]/85 border border-[#f2d289]/45 flex items-center justify-center shrink-0">
-                <SectionEmblem id="prayer" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h2 className="text-sm sm:text-base font-bold text-[#fae7a5]">دەمێن بانگان ·</h2>
-                  <button
-                    type="button"
-                    onClick={() => setCityPickerOpen(true)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#071814]/85 border border-[#d7b264]/45 hover:border-[#fae7a5] text-xs font-bold text-[#fff3c4] cursor-pointer"
+                {/* Soft Radiant Crescent Moon Aura */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    left: '80.4%',
+                    top: '28%',
+                    background:
+                      'radial-gradient(circle, rgba(255,244,196,0.42) 0%, rgba(250,204,21,0.16) 45%, transparent 74%)',
+                  }}
+                  className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-36 sm:h-36 rounded-full blur-xl"
+                />
+
+                {/* Realistic Astronomical Pinpoint Sky Stars with Soft Airy Coronae */}
+                {[
+                  { left: '28.0%', top: '24.5%', bright: true, delay: '0s', dur: '4.1s' },
+                  { left: '34.4%', top: '31.2%', bright: true, delay: '-1.4s', dur: '4.6s' },
+                  { left: '11.2%', top: '37.8%', bright: false, delay: '-0.6s', dur: '3.7s' },
+                  { left: '35.0%', top: '50.8%', bright: true, delay: '-2.3s', dur: '4.4s' },
+                  { left: '45.8%', top: '40.5%', bright: false, delay: '-0.9s', dur: '4.8s' },
+                  { left: '49.6%', top: '29.8%', bright: false, delay: '-1.9s', dur: '3.9s' },
+                  { left: '59.8%', top: '43.2%', bright: false, delay: '-2.7s', dur: '4.5s' },
+                  { left: '61.1%', top: '52.6%', bright: false, delay: '-0.4s', dur: '3.6s' },
+                  { left: '64.2%', top: '47.0%', bright: false, delay: '-1.6s', dur: '4.9s' },
+                  { left: '67.1%', top: '42.1%', bright: true, delay: '-3.1s', dur: '4.3s' },
+                  { left: '71.2%', top: '38.4%', bright: false, delay: '-1.0s', dur: '3.8s' },
+                  { left: '21.8%', top: '28.8%', bright: false, delay: '-2.2s', dur: '4.7s' },
+                  { left: '54.5%', top: '21.5%', bright: false, delay: '-0.7s', dur: '4.2s' },
+                  { left: '88.5%', top: '44.5%', bright: false, delay: '-2.5s', dur: '3.9s' },
+                  { left: '19.4%', top: '20.2%', bright: false, delay: '-1.3s', dur: '4.5s' },
+                  { left: '42.2%', top: '22.8%', bright: false, delay: '-2.9s', dur: '4.0s' },
+                ].map((star, idx) => (
+                  <div
+                    key={`sky-star-${idx}`}
+                    aria-hidden="true"
+                    style={{
+                      left: star.left,
+                      top: star.top,
+                      animationDelay: star.delay,
+                      animationDuration: star.dur,
+                    }}
+                    className="prayer-star-twinkle mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
                   >
-                    <MapPin className="w-3 h-3 text-[#f5d27b]" />
-                    <span>
-                      {selectedCity.nameKu === 'جهێ من (GPS)'
-                        ? 'دیارکرنا جهی...'
-                        : selectedCity.nameKu}
-                    </span>
-                    <ChevronDown className="w-3 h-3 text-[#f2d289]" />
-                  </button>
-                </div>
-                <p className="text-[11px] text-[#d5d0c4] mt-0.5">بۆ قیبله‌نما و زەنگێ بانگان لێبدە</p>
+                    {/* Soft Atmospheric Optical Corona */}
+                    <div
+                      className={`rounded-full blur-[2px] ${
+                        star.bright ? 'w-3.5 h-3.5 sm:w-5 sm:h-5' : 'w-2 h-2 sm:w-3 sm:h-3'
+                      }`}
+                      style={{
+                        background: star.bright
+                          ? 'radial-gradient(circle, rgba(255,252,235,0.88) 0%, rgba(255,232,160,0.34) 42%, transparent 76%)'
+                          : 'radial-gradient(circle, rgba(255,250,228,0.75) 0%, rgba(250,224,140,0.22) 48%, transparent 76%)',
+                      }}
+                    />
+                    {/* Fine Hairline Optical Glint on Brightest Stars */}
+                    {star.bright && (
+                      <>
+                        <span className="absolute h-px w-3 sm:w-4 bg-gradient-to-r from-transparent via-[#fffbe8]/75 to-transparent" />
+                        <span className="absolute w-px h-3 sm:h-4 bg-gradient-to-b from-transparent via-[#fffbe8]/75 to-transparent" />
+                      </>
+                    )}
+                    {/* True Pinpoint Starlight Core */}
+                    <span
+                      className={`absolute rounded-full bg-[#fffef8] ${
+                        star.bright
+                          ? 'w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] shadow-[0_0_6px_rgba(255,248,214,0.95)]'
+                          : 'w-[1.5px] h-[1.5px] sm:w-[2px] sm:h-[2px] shadow-[0_0_4px_rgba(255,244,196,0.8)]'
+                      }`}
+                    />
+                  </div>
+                ))}
+
+                {/* Shimmering Golden Twilight Stardust Particles Above Horizon */}
+                {[
+                  { left: '24%', top: '44%', size: 'w-[2px] h-[2px]', delay: '0s', dur: '5.2s' },
+                  { left: '31%', top: '38%', size: 'w-[1.5px] h-[1.5px]', delay: '-1.4s', dur: '6.1s' },
+                  { left: '38%', top: '48%', size: 'w-[2.5px] h-[2.5px]', delay: '-2.6s', dur: '5.5s' },
+                  { left: '44%', top: '53%', size: 'w-[2px] h-[2px]', delay: '-0.8s', dur: '6.4s' },
+                  { left: '49%', top: '46%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.2s', dur: '5.8s' },
+                  { left: '53%', top: '55%', size: 'w-[2.5px] h-[2.5px]', delay: '-1.9s', dur: '5.1s' },
+                  { left: '57%', top: '49%', size: 'w-[2px] h-[2px]', delay: '-4.0s', dur: '6.2s' },
+                  { left: '62%', top: '58%', size: 'w-[2px] h-[2px]', delay: '-0.5s', dur: '5.7s' },
+                  { left: '66%', top: '52%', size: 'w-[1.5px] h-[1.5px]', delay: '-2.3s', dur: '6.0s' },
+                  { left: '52%', top: '39%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.6s', dur: '5.4s' },
+                  { left: '33%', top: '57%', size: 'w-[2px] h-[2px]', delay: '-1.1s', dur: '5.9s' },
+                  { left: '69%', top: '56%', size: 'w-[2px] h-[2px]', delay: '-2.8s', dur: '5.3s' },
+                ].map((dust, idx) => (
+                  <span
+                    key={`twilight-dust-${idx}`}
+                    aria-hidden="true"
+                    style={{
+                      left: dust.left,
+                      top: dust.top,
+                      animationDelay: dust.delay,
+                      animationDuration: dust.dur,
+                    }}
+                    className={`twilight-dust-shimmer mix-blend-screen pointer-events-none absolute ${dust.size} rounded-full bg-[#ffe89e] shadow-[0_0_8px_rgba(255,224,130,0.85)]`}
+                  />
+                ))}
+
+                {/* Distant Grand Mosque Central Portal Sanctuary Light */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    left: '29.8%',
+                    top: '68.8%',
+                    background:
+                      'radial-gradient(ellipse, rgba(255,224,130,0.68) 0%, rgba(245,158,11,0.34) 45%, transparent 76%)',
+                  }}
+                  className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-8 h-10 sm:w-14 sm:h-16 rounded-full blur-[4px]"
+                />
+
+                {/* Distant Illuminated Wall Lanterns Along Mosque Facade & Colonnade Arches */}
+                {[
+                  // Left colonnade arches & wall sconces
+                  { left: '6.2%', top: '70.2%', delay: '0s', size: 'sm' },
+                  { left: '10.4%', top: '70.2%', delay: '-0.8s', size: 'sm' },
+                  { left: '13.8%', top: '70.0%', delay: '-1.5s', size: 'sm' },
+                  { left: '19.6%', top: '70.2%', delay: '-0.4s', size: 'md' },
+                  { left: '23.0%', top: '70.0%', delay: '-1.9s', size: 'md' },
+                  { left: '25.8%', top: '69.8%', delay: '-1.1s', size: 'md' },
+                  // Flanking grand central portal pillars
+                  { left: '27.9%', top: '67.2%', delay: '-0.2s', size: 'lg' },
+                  { left: '31.7%', top: '67.2%', delay: '-1.4s', size: 'lg' },
+                  // Right colonnade arches & side courtyard pavilion
+                  { left: '34.4%', top: '70.2%', delay: '-0.9s', size: 'md' },
+                  { left: '36.8%', top: '70.4%', delay: '-2.2s', size: 'sm' },
+                  { left: '38.9%', top: '70.6%', delay: '-0.5s', size: 'sm' },
+                  { left: '44.3%', top: '72.2%', delay: '-1.6s', size: 'sm' },
+                  { left: '46.5%', top: '72.2%', delay: '-0.3s', size: 'sm' },
+                  { left: '48.8%', top: '72.2%', delay: '-1.3s', size: 'sm' },
+                  { left: '51.6%', top: '72.2%', delay: '-2.0s', size: 'sm' },
+                  { left: '53.6%', top: '72.0%', delay: '-0.7s', size: 'sm' },
+                  // Minaret balcony crown lights (afar)
+                  { left: '3.6%', top: '39.2%', delay: '-0.5s', size: 'xs' },
+                  { left: '3.6%', top: '48.2%', delay: '-1.7s', size: 'xs' },
+                  { left: '16.5%', top: '27.8%', delay: '-0.9s', size: 'sm' },
+                  { left: '16.5%', top: '38.8%', delay: '-2.1s', size: 'sm' },
+                  { left: '28.0%', top: '43.2%', delay: '-1.2s', size: 'xs' },
+                  { left: '41.4%', top: '39.2%', delay: '-0.3s', size: 'sm' },
+                  { left: '41.4%', top: '48.6%', delay: '-1.8s', size: 'sm' },
+                ].map((lamp, idx) => (
+                  <div
+                    key={`mosque-lamp-${idx}`}
+                    aria-hidden="true"
+                    style={{ left: lamp.left, top: lamp.top, animationDelay: lamp.delay }}
+                    className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                  >
+                    {/* Warm Amber Bloom on Stone Wall */}
+                    <div
+                      className={`rounded-full blur-[3px] ${
+                        lamp.size === 'lg'
+                          ? 'w-4 h-5 sm:w-6 sm:h-7'
+                          : lamp.size === 'md'
+                          ? 'w-3 h-4 sm:w-5 sm:h-6'
+                          : 'w-2.5 h-3 sm:w-4 sm:h-4.5'
+                      }`}
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(255,232,145,0.82) 0%, rgba(245,172,54,0.42) 48%, transparent 78%)',
+                      }}
+                    />
+                    {/* Pinpoint Glowing Lantern Filament */}
+                    <span
+                      className={`absolute rounded-full bg-[#fff9dc] shadow-[0_0_6px_#fde047] ${
+                        lamp.size === 'lg'
+                          ? 'w-1 h-1.5 sm:w-1.5 sm:h-2'
+                          : 'w-[3px] h-[3px] sm:w-1 sm:h-1'
+                      }`}
+                    />
+                  </div>
+                ))}
+
+                {/* Soft Warm Mosque Light Reflection Shimmer on River Surface */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    left: '31%',
+                    top: '80%',
+                    background:
+                      'radial-gradient(ellipse, rgba(250,204,88,0.28) 0%, rgba(217,119,6,0.1) 50%, transparent 76%)',
+                  }}
+                  className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-36 h-7 sm:w-60 sm:h-10 rounded-full blur-md"
+                />
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => igniteAndNavigate('prayer-cta', 'prayer')}
-              className="relative z-10 inline-flex items-center gap-2 min-h-[44px] px-4 py-1.5 rounded-xl gold-cta text-xs sm:text-sm font-bold cursor-pointer active:scale-95 transition-transform shrink-0"
-            >
-              <span>{nextPrayerInfo.label}</span>
-              <span className="font-mono-num tabular-nums" dir="ltr">
-                {nextPrayerInfo.countdown}
-              </span>
-            </button>
+            {/* Whisper-Soft Bottom Horizon Seam Melting Into Emerald Prayer Deck */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#04120e] via-[#04120e]/70 to-transparent"
+            />
           </div>
 
-          <div className="px-3 sm:px-4 pb-4 pt-2 bg-[#061813]/94">
+          {/* Sleek Prayer Header & 5-Prayer Tactile Grid Deck */}
+          <div className="px-3.5 sm:px-5 pt-2 pb-4 sm:pb-5 bg-gradient-to-b from-[#04120e] via-[#061813] to-[#030e0b] space-y-3">
+            {/* Carved Gold Hairline Horizon Divider */}
+            <div className="flex items-center justify-center gap-2.5 w-full max-w-xs mx-auto" aria-hidden="true">
+              <span className="h-px flex-1 bg-gradient-to-l from-[#f2d289]/65 via-[#d7b264]/25 to-transparent" />
+              <svg className="w-3 h-3 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
+              </svg>
+              <span className="h-px flex-1 bg-gradient-to-r from-[#f2d289]/65 via-[#d7b264]/25 to-transparent" />
+            </div>
+
+            {/* Header Row: Title + City Selector + Next Prayer Countdown CTA */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#071914] border border-[#f2d289]/45 shadow-[inset_0_1px_0_rgba(255,248,214,0.16)] flex items-center justify-center shrink-0">
+                  <SectionEmblem id="prayer" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h2 className="text-sm sm:text-base font-bold text-[#fae7a5]">دەمێن بانگان ·</h2>
+                    <button
+                      type="button"
+                      onClick={() => setCityPickerOpen(true)}
+                      className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[38px] px-3 py-1 rounded-lg bg-[#082019] border border-[#d7b264]/45 hover:border-[#fae7a5] text-xs font-bold text-[#fff3c4] cursor-pointer transition-colors"
+                    >
+                      <MapPin className="w-3 h-3 text-[#f5d27b]" />
+                      <span>
+                        {selectedCity.nameKu === 'جهێ من (GPS)'
+                          ? 'دیارکرنا جهی...'
+                          : selectedCity.nameKu}
+                      </span>
+                      <ChevronDown className="w-3 h-3 text-[#f2d289]" />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-[#c9c3b6] mt-0.5">بۆ قیبله‌نما و زەنگێ بانگان لێبدە</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => igniteAndNavigate('prayer-cta', 'prayer')}
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-1.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.68),0_8px_22px_rgba(227,182,90,0.3)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all shrink-0"
+              >
+                <span>{nextPrayerInfo.label}</span>
+                <span className="font-mono-num tabular-nums" dir="ltr">
+                  {nextPrayerInfo.countdown}
+                </span>
+              </button>
+            </div>
+
             {/* Mobile-Spacious Layout: Featured Active Prayer + 4 Breathing Tiles; Desktop: 5 Columns */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <button
