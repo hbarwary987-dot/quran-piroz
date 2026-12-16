@@ -38,6 +38,7 @@ import {
 import { PWAInstallButton } from './PWAInstallButton';
 import { ApkUpdateFooterAction } from './ApkUpdateBanner';
 import { SectionEmblem } from './SectionEmblem';
+import { SectionCardArt } from './SectionCardArt';
 
 interface HomeDashboardProps {
   khatma: KhatmaState;
@@ -743,12 +744,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
         {/* 2. Friday-Only Smart Surah Al-Kahf Jewel Ribbon */}
         {isFriday && (
-          <section className="rounded-[16px] bg-gradient-to-l from-[#0c2720] to-[#153e33] border border-[#f2d289]/45 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-            <div className="flex items-center gap-3 text-xs sm:text-sm text-[#f5f1e8]">
-              <div className="w-9 h-9 rounded-xl bg-[#071814] border border-[#f2d289]/50 flex items-center justify-center shrink-0">
-                <MinaretIcon className="w-4 h-4 text-[#fae7a5]" />
+          <section className="rounded-[20px] bg-gradient-to-l from-[#0a231c] via-[#0e2d24] to-[#143b30] border border-[#fae39c]/42 ring-1 ring-[#fff8dc]/10 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,248,214,0.18)]">
+            <div className="flex items-center gap-3 text-xs sm:text-sm text-[#f7f2e7]">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#1a493b] to-[#071814] border border-[#f2d289]/50 shadow-[inset_0_1px_0_rgba(255,248,214,0.22)] flex items-center justify-center shrink-0">
+                <MinaretIcon className="w-4.5 h-4.5 text-[#fae7a5]" />
               </div>
-              <span className="font-medium">ئەڤرۆ ئەینی یە، سورەتا الکهف ژبیر نەکە</span>
+              <span className="font-semibold">ئەڤرۆ ئەینی یە، سورەتا الکهف ژبیر نەکە</span>
             </div>
             <button
               type="button"
@@ -757,7 +758,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   onOpenSurah ? onOpenSurah(18, 1) : onOpenMushafPage(293)
                 )
               }
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl gold-cta text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer shadow-[inset_0_1px_0_rgba(255,252,235,0.68),0_6px_18px_rgba(227,182,90,0.3)] active:translate-y-[1px] active:scale-[0.98] transition-all"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>بخوینە</span>
@@ -1056,10 +1057,32 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </section>
 
-        {/* 4. Illuminated Manuscript Daily Ayah & Zikr Cartouche */}
-        <section className="relative pt-5">
-          <div className="absolute top-0 inset-x-0 flex justify-center z-20">
-            <div className="inline-flex items-center p-1 rounded-2xl bg-[#071814] border border-[#d7b264]/65 shadow-[0_8px_22px_rgba(0,0,0,0.75)] gap-1">
+        {/* 4. Royal Illuminated Manuscript Daily Ayah & Zikr Sanctuary */}
+        <section className="relative rounded-[24px] overflow-hidden border border-[#fae39c]/42 ring-1 ring-[#fff8dc]/10 shadow-[0_24px_56px_-18px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,248,214,0.2)] bg-gradient-to-b from-[#071f18] via-[#051611] to-[#030e0b] px-4 sm:px-10 pt-5 pb-6 space-y-4">
+          {/* Warm Manuscript Halo & 4 Corner Arabesque Flourishes */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-12 top-10 bottom-8 rounded-full blur-2xl opacity-35"
+            style={{
+              background: 'radial-gradient(ellipse at center, rgba(242,210,137,0.24) 0%, transparent 72%)',
+            }}
+          />
+          <svg aria-hidden="true" className="pointer-events-none absolute top-3 start-3 w-5 h-5 text-[#fae39c]/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
+            <path d="M2 12V2H12M5 9V5H9" />
+          </svg>
+          <svg aria-hidden="true" className="pointer-events-none absolute top-3 end-3 w-5 h-5 text-[#fae39c]/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
+            <path d="M12 2H22V12M15 5H19V9" />
+          </svg>
+          <svg aria-hidden="true" className="pointer-events-none absolute bottom-3 start-3 w-5 h-5 text-[#fae39c]/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
+            <path d="M2 12V22H12M5 15V19H9" />
+          </svg>
+          <svg aria-hidden="true" className="pointer-events-none absolute bottom-3 end-3 w-5 h-5 text-[#fae39c]/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
+            <path d="M22 12V22H12M19 15V19H15" />
+          </svg>
+
+          {/* Integrated Royal Segmented Mode Switcher */}
+          <div className="relative z-10 flex justify-center">
+            <div className="inline-flex items-center p-1 rounded-2xl bg-[#03100c] border border-[#d7b264]/45 shadow-[inset_0_2px_6px_rgba(0,0,0,0.75)] gap-1">
               <button
                 type="button"
                 onClick={() =>
@@ -1068,282 +1091,346 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     setDailyMode('ayah');
                   })
                 }
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  dailyMode === 'ayah' ? 'gold-cta shadow-[0_0_14px_rgba(242,210,137,0.45)]' : 'text-[#cfd9d2] hover:text-white'
+                className={`inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  dailyMode === 'ayah'
+                    ? 'gold-cta border-b-2 border-[#8b5e16] shadow-[0_2px_12px_rgba(242,210,137,0.35)]'
+                    : 'text-[#cfd9d2] hover:text-[#fff7d6]'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>ئایەتا ڕۆژانە ({DAILY_AYAH_QUOTES.length})</span>
+                <span className="tabular-nums">ئایەتا ڕۆژانە ({DAILY_AYAH_QUOTES.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => pulseActionGlow('tab-zikr', () => setDailyMode('zikr'))}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  dailyMode === 'zikr' ? 'gold-cta shadow-[0_0_14px_rgba(242,210,137,0.45)]' : 'text-[#cfd9d2] hover:text-white'
+                className={`inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  dailyMode === 'zikr'
+                    ? 'gold-cta border-b-2 border-[#8b5e16] shadow-[0_2px_12px_rgba(242,210,137,0.35)]'
+                    : 'text-[#cfd9d2] hover:text-[#fff7d6]'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>زکرێ ڕۆژانە ({DAILY_ZIKR_QUOTES.length})</span>
+                <span className="tabular-nums">زکرێ ڕۆژانە ({DAILY_ZIKR_QUOTES.length})</span>
               </button>
             </div>
           </div>
 
-          <div className="emerald-card rounded-[20px] pt-10 pb-6 px-5 sm:px-12 relative overflow-hidden space-y-4">
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-10 top-6 bottom-6 rounded-full pointer-events-none blur-2xl opacity-35"
-              style={{
-                background: 'radial-gradient(ellipse at center, rgba(242,210,137,0.22) 0%, transparent 72%)',
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-1.5 rounded-[15px] border border-[#d7b264]/28 pointer-events-none"
-            />
-            <svg aria-hidden="true" className="absolute top-3 start-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-              <path d="M2 12V2H12M5 9V5H9" />
+          {/* Illuminated Hairline Divider */}
+          <div className="flex items-center justify-center gap-2.5 w-full max-w-xs mx-auto opacity-85" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-l from-[#f2d289]/65 via-[#d7b264]/25 to-transparent" />
+            <svg className="w-2.5 h-2.5 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
             </svg>
-            <svg aria-hidden="true" className="absolute top-3 end-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-              <path d="M12 2H22V12M15 5H19V9" />
-            </svg>
-            <svg aria-hidden="true" className="absolute bottom-3 start-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-              <path d="M2 12V22H12M5 15V19H9" />
-            </svg>
-            <svg aria-hidden="true" className="absolute bottom-3 end-3 w-5 h-5 text-[#fae39c]/45 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
-              <path d="M22 12V22H12M19 15V19H15" />
-            </svg>
-            <svg
-              aria-hidden="true"
-              className="hidden sm:block absolute start-2 inset-y-3 h-[calc(100%-1.5rem)] w-5 text-[#d7b264]/35 pointer-events-none"
-              viewBox="0 0 24 120"
-              preserveAspectRatio="none"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            >
-              <path d="M21 0V120M12 0L21 15L12 30L21 45L12 60L21 75L12 90L21 105L12 120M12 0L3 15L12 30L3 45L12 60L3 75L12 90L3 105L12 120" />
-            </svg>
-            <svg
-              aria-hidden="true"
-              className="hidden sm:block absolute end-2 inset-y-3 h-[calc(100%-1.5rem)] w-5 text-[#d7b264]/35 pointer-events-none"
-              viewBox="0 0 24 120"
-              preserveAspectRatio="none"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            >
-              <path d="M3 0V120M12 0L3 15L12 30L3 45L12 60L3 75L12 90L3 105L12 120M12 0L21 15L12 30L21 45L12 60L21 75L12 90L21 105L12 120" />
-            </svg>
+            <span className="h-px flex-1 bg-gradient-to-r from-[#f2d289]/65 via-[#d7b264]/25 to-transparent" />
+          </div>
 
-            {dailyMode === 'ayah' ? (
-              <div className="space-y-2.5 relative z-10 text-center">
-                <p
-                  dir="rtl"
-                  className="font-quran text-2xl sm:text-[31px] text-[#fff2c8] leading-[2.05] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+          {dailyMode === 'ayah' ? (
+            <div className="space-y-3 relative z-10 text-center">
+              <p
+                dir="rtl"
+                className="font-quran text-2xl sm:text-[32px] text-[#fff6d6] leading-[2.05] drop-shadow-[0_3px_14px_rgba(0,0,0,0.65)]"
+              >
+                {quote.arabic}
+              </p>
+              <p className="text-xs sm:text-sm text-[#efeae0]/95 leading-relaxed max-w-2xl mx-auto">
+                {quote.badini}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#d7b264]">
+                <span className="tabular-nums">
+                  ئایەت {quoteIdx + 1} ژ {DAILY_AYAH_QUOTES.length}
+                </span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    igniteAndRun('daily-mushaf-link', () =>
+                      onOpenSurah ? onOpenSurah(quote.surah, quote.ayah) : onOpenMushafPage(1)
+                    )
+                  }
+                  className="underline decoration-[#d7b264]/60 underline-offset-4 hover:text-[#fae7a5] cursor-pointer py-1 transition-colors"
                 >
-                  {quote.arabic}
-                </p>
-                <p className="text-xs sm:text-sm text-[#efeae0] leading-relaxed max-w-2xl mx-auto">
-                  {quote.badini}
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#d7b264]">
-                  <span className="tabular-nums">
-                    ئایەت {quoteIdx + 1} ژ {DAILY_AYAH_QUOTES.length}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      igniteAndRun('daily-mushaf-link', () =>
-                        onOpenSurah ? onOpenSurah(quote.surah, quote.ayah) : onOpenMushafPage(1)
-                      )
-                    }
-                    className="underline hover:text-[#fae7a5] cursor-pointer py-1"
-                  >
-                    ڤەکرنا د موسحەفێ دا ({quote.refKu})
-                  </button>
-                </div>
+                  ڤەکرنا د موسحەفێ دا ({quote.refKu})
+                </button>
               </div>
-            ) : (
-              <div className="space-y-2 relative z-10 text-center">
-                <div className="flex items-center justify-center gap-2 text-xs text-[#d7b264]">
-                  <span>{dailyZikr.titleKu}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    زکر {zikrIdx + 1} ژ {DAILY_ZIKR_QUOTES.length}
-                  </span>
-                </div>
-                <p
-                  dir="rtl"
-                  className="font-quran text-xl sm:text-2xl text-[#faecc1] leading-relaxed"
-                >
-                  {dailyZikr.arabic}
-                </p>
-                <p className="text-xs sm:text-sm text-[#ebe6da] leading-relaxed max-w-2xl mx-auto">
-                  {dailyZikr.badini}
-                </p>
-                <p className="text-xs text-[#d7b264]/90 leading-relaxed">
-                  {dailyZikr.virtueKu} · <span className="text-[#b7afa2]">ب دەنگێ {dailyZikr.reciterKu}</span>
-                </p>
-              </div>
-            )}
-
-            {/* Click-Glowing Manuscript Controls */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1 relative z-10">
-              <button
-                type="button"
-                onClick={() => pulseActionGlow('auto', () => setAutoRotate((prev) => !prev))}
-                title={
-                  autoRotate
-                    ? 'گوهۆڕینا ئۆتۆ چالاکە — لێبدە بۆ ڕاگرتنێ'
-                    : 'گوهۆڕینا ئۆتۆ ڕاگرتیە — لێبدە بۆ دەستپێکرنێ'
-                }
-                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
-                  autoRotate
-                    ? 'bg-[#d7b264]/22 border-[#f2d289]/65 text-[#fae7a5]'
-                    : 'bg-[#d7b264]/10 border-[#d7b264]/30 text-[#b7afa2] hover:text-white'
-                }`}
-              >
-                {autoRotate ? (
-                  <Pause className={`w-3.5 h-3.5 ${ignitedAction === 'auto' ? 'royal-icon-ignited' : ''}`} />
-                ) : (
-                  <Play className={`w-3.5 h-3.5 ${ignitedAction === 'auto' ? 'royal-icon-ignited' : ''}`} />
-                )}
-                <span>ئۆتۆ</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  pulseActionGlow('next', () => {
-                    if (dailyMode === 'ayah') {
-                      stopZikrAudio();
-                      setQuoteIdx((i) => (i + 1) % DAILY_AYAH_QUOTES.length);
-                    } else {
-                      stopZikrAudio();
-                      setZikrIdx((i) => (i + 1) % DAILY_ZIKR_QUOTES.length);
-                    }
-                  })
-                }
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[#d7b264]/14 border border-[#d7b264]/38 text-xs font-semibold text-[#fae7a5] hover:border-[#fff3c4] hover:shadow-[0_0_16px_rgba(242,210,137,0.3)] cursor-pointer active:scale-95 transition-all"
-              >
-                <span>بهێت</span>
-                <SkipForward className={`w-3.5 h-3.5 ${ignitedAction === 'next' ? 'royal-icon-ignited' : ''}`} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => pulseActionGlow('copy', handleCopyQuote)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[#d7b264]/14 border border-[#d7b264]/38 text-xs font-semibold text-[#fae7a5] hover:border-[#fff3c4] hover:shadow-[0_0_16px_rgba(242,210,137,0.3)] cursor-pointer active:scale-95 transition-all"
-              >
-                <span>{copiedQuote ? 'کۆپی بوو' : 'کۆپی'}</span>
-                {copiedQuote ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-300 royal-icon-ignited" />
-                ) : (
-                  <Copy className={`w-3.5 h-3.5 ${ignitedAction === 'copy' ? 'royal-icon-ignited' : ''}`} />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  pulseActionGlow('listen', () => {
-                    if (dailyMode === 'ayah') {
-                      stopZikrAudio();
-                      onPlayGlobalAyah(
-                        quote.globalNumber,
-                        quote.surah,
-                        quote.ayah,
-                        quote.arabic,
-                        quote.badini
-                      );
-                    } else {
-                      handleToggleZikrAudio(dailyZikr.audioUrl);
-                    }
-                  })
-                }
-                title="گوهداری بکە"
-                className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer active:scale-95 transition-all ${
-                  dailyMode === 'zikr' && zikrPlaying
-                    ? 'gold-cta border-[#fff3c4] font-bold shadow-[0_0_18px_rgba(250,227,156,0.45)]'
-                    : 'bg-[#d7b264]/16 border-[#d7b264]/42 text-[#fae7a5] hover:border-[#fff3c4] hover:shadow-[0_0_16px_rgba(242,210,137,0.3)]'
-                }`}
-              >
-                {dailyMode === 'zikr' && zikrPlaying ? (
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                ) : (
-                  <Volume2 className={`w-3.5 h-3.5 ${ignitedAction === 'listen' ? 'royal-icon-ignited' : ''}`} />
-                )}
-                <span>ببهیسە</span>
-              </button>
             </div>
+          ) : (
+            <div className="space-y-2.5 relative z-10 text-center">
+              <div className="flex items-center justify-center gap-2 text-xs text-[#d7b264]">
+                <span className="font-semibold text-[#fae7a5]">{dailyZikr.titleKu}</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">
+                  زکر {zikrIdx + 1} ژ {DAILY_ZIKR_QUOTES.length}
+                </span>
+              </div>
+              <p
+                dir="rtl"
+                className="font-quran text-xl sm:text-[26px] text-[#fff3ca] leading-[1.9] drop-shadow-[0_3px_12px_rgba(0,0,0,0.6)]"
+              >
+                {dailyZikr.arabic}
+              </p>
+              <p className="text-xs sm:text-sm text-[#ebe6da]/95 leading-relaxed max-w-2xl mx-auto">
+                {dailyZikr.badini}
+              </p>
+              <p className="text-xs text-[#d7b264]/90 leading-relaxed">
+                {dailyZikr.virtueKu} <span aria-hidden="true">·</span>{' '}
+                <span className="text-[#b7afa2]">ب دەنگێ {dailyZikr.reciterKu}</span>
+              </p>
+            </div>
+          )}
+
+          {/* Tactile 3D Manuscript Action Bar */}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1 relative z-10">
+            <button
+              type="button"
+              onClick={() => pulseActionGlow('auto', () => setAutoRotate((prev) => !prev))}
+              title={
+                autoRotate
+                  ? 'گوهۆڕینا ئۆتۆ چالاکە — لێبدە بۆ ڕاگرتنێ'
+                  : 'گوهۆڕینا ئۆتۆ ڕاگرتیە — لێبدە بۆ دەستپێکرنێ'
+              }
+              className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl border border-b-[2px] text-xs font-semibold transition-all cursor-pointer active:translate-y-[1px] active:scale-[0.98] whitespace-nowrap shrink-0 ${
+                autoRotate
+                  ? 'bg-[#d7b264]/20 border-[#f2d289]/60 border-b-[#8b5e16] text-[#fae7a5]'
+                  : 'bg-[#092019] border-[#d7b264]/28 border-b-[#040e0b] text-[#b7afa2] hover:text-white'
+              }`}
+            >
+              {autoRotate ? (
+                <Pause className={`w-3.5 h-3.5 ${ignitedAction === 'auto' ? 'royal-icon-ignited' : ''}`} />
+              ) : (
+                <Play className={`w-3.5 h-3.5 ${ignitedAction === 'auto' ? 'royal-icon-ignited' : ''}`} />
+              )}
+              <span>ئۆتۆ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                pulseActionGlow('next', () => {
+                  if (dailyMode === 'ayah') {
+                    stopZikrAudio();
+                    setQuoteIdx((i) => (i + 1) % DAILY_AYAH_QUOTES.length);
+                  } else {
+                    stopZikrAudio();
+                    setZikrIdx((i) => (i + 1) % DAILY_ZIKR_QUOTES.length);
+                  }
+                })
+              }
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[#0a231c] border border-[#d7b264]/38 border-b-[2px] border-b-[#5a461b] text-xs font-semibold text-[#fae7a5] hover:border-[#fff3c4] hover:shadow-[0_0_16px_rgba(242,210,137,0.28)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            >
+              <span>بهێت</span>
+              <SkipForward className={`w-3.5 h-3.5 ${ignitedAction === 'next' ? 'royal-icon-ignited' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => pulseActionGlow('copy', handleCopyQuote)}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[#0a231c] border border-[#d7b264]/38 border-b-[2px] border-b-[#5a461b] text-xs font-semibold text-[#fae7a5] hover:border-[#fff3c4] hover:shadow-[0_0_16px_rgba(242,210,137,0.28)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+            >
+              <span>{copiedQuote ? 'کۆپی بوو' : 'کۆپی'}</span>
+              {copiedQuote ? (
+                <Check className="w-3.5 h-3.5 text-emerald-300 royal-icon-ignited" />
+              ) : (
+                <Copy className={`w-3.5 h-3.5 ${ignitedAction === 'copy' ? 'royal-icon-ignited' : ''}`} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                pulseActionGlow('listen', () => {
+                  if (dailyMode === 'ayah') {
+                    stopZikrAudio();
+                    onPlayGlobalAyah(
+                      quote.globalNumber,
+                      quote.surah,
+                      quote.ayah,
+                      quote.arabic,
+                      quote.badini
+                    );
+                  } else {
+                    handleToggleZikrAudio(dailyZikr.audioUrl);
+                  }
+                })
+              }
+              title="گوهداری بکە"
+              className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl border border-b-[3px] text-xs font-semibold cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 ${
+                dailyMode === 'zikr' && zikrPlaying
+                  ? 'gold-cta border-[#fff3c4] border-b-[#8b5e16] font-bold shadow-[0_0_18px_rgba(250,227,156,0.45)]'
+                  : 'bg-[#0c2920] border-[#d7b264]/45 border-b-[#695220] text-[#fae7a5] hover:border-[#fff3c4] hover:shadow-[0_0_16px_rgba(242,210,137,0.3)]'
+              }`}
+            >
+              {dailyMode === 'zikr' && zikrPlaying ? (
+                <Square className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Volume2 className={`w-3.5 h-3.5 ${ignitedAction === 'listen' ? 'royal-icon-ignited' : ''}`} />
+              )}
+              <span>ببهیسە</span>
+            </button>
           </div>
         </section>
 
-        {/* 5. Three Curated Royal Sanctuary Sections with Living & Click-Glowing Medallions */}
-        <div className="space-y-6 pt-1">
+        {/* 5. Three Curated Royal Sanctuary Sections with Sculpted Jewel Medallions */}
+        <div className="space-y-7 pt-2">
           {sectionGroups.map((group) => (
-            <section key={group.id} className="space-y-3">
+            <section key={group.id} className="space-y-3.5">
+              {/* Architectural Section Heading with Octagram Jewel & Filigree Hairline */}
               <div className="flex items-center gap-2.5 px-1">
-                <svg
-                  aria-hidden="true"
-                  className="w-4 h-4 text-[#f2d289] shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                >
-                  <rect x="5" y="5" width="14" height="14" />
-                  <rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" />
-                  <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-                </svg>
-                <h2 className="font-amiri text-lg sm:text-xl font-bold text-[#fae7a5] whitespace-nowrap">
+                <div className="w-6 h-6 rounded-lg bg-[#09211b] border border-[#f2d289]/45 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(242,210,137,0.2)]">
+                  <svg
+                    aria-hidden="true"
+                    className="w-3.5 h-3.5 text-[#fae39c]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                  >
+                    <rect x="5" y="5" width="14" height="14" />
+                    <rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" />
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                  </svg>
+                </div>
+                <h2 className="font-amiri text-[20px] sm:text-[23px] font-bold bg-gradient-to-b from-[#fff7d6] to-[#d9a742] bg-clip-text text-transparent whitespace-nowrap">
                   {group.heading}
                 </h2>
                 <div
                   aria-hidden="true"
                   className="h-px flex-1 bg-gradient-to-l from-transparent via-[#e3b659]/55 to-[#e3b659]/20"
                 />
-                <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[#e3b659]/55 shrink-0" />
+                <span className="text-[11px] font-mono-num tabular-nums text-[#d7b264]/75 shrink-0">
+                  {group.cards.length} بەش
+                </span>
+                <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[#fae39c]/65 shrink-0" />
               </div>
 
               <div className={group.gridClass}>
                 {group.cards.map((card) => {
                   const isIgnited = ignitedCard === card.id;
+
+                  if (card.featuredWide) {
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => igniteAndNavigate(card.id, card.id)}
+                        data-ignited={isIgnited ? 'true' : undefined}
+                        className={`group royal-medallion-btn royal-card-interactive col-span-full relative overflow-hidden rounded-[22px] flex flex-col sm:flex-row items-stretch text-start transition-all duration-200 cursor-pointer border border-b-[3px] shadow-[inset_0_1px_0_rgba(255,248,214,0.24),0_18px_38px_-16px_rgba(0,0,0,0.88)] active:translate-y-[1px] active:scale-[0.99] ${
+                          isIgnited
+                            ? 'bg-[#143d31] border-[#fff3c4] border-b-[#9e6c1a] shadow-[0_0_32px_rgba(255,243,196,0.55)]'
+                            : 'bg-gradient-to-l from-[#0c2d23] via-[#082019] to-[#051410] border-[#fae39c]/50 border-b-[#6b5320] hover:border-[#fff3c4]'
+                        }`}
+                      >
+                        {/* Topic Artwork Stage */}
+                        <div className="relative aspect-[16/9] sm:aspect-auto sm:w-56 md:w-64 shrink-0 overflow-hidden bg-[#04120e]">
+                          <SectionCardArt
+                            id={card.id}
+                            title={card.title}
+                            ignited={isIgnited}
+                            className="w-full h-full"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#071c16] via-transparent to-transparent sm:bg-gradient-to-r sm:from-[#071c16] sm:via-[#071c16]/15 sm:to-transparent"
+                          />
+                        </div>
+
+                        {/* Content & Sculpted Medallion Panel */}
+                        <div className="relative flex-1 p-4 sm:p-5 flex items-center justify-between gap-3.5 min-w-0 bg-gradient-to-l from-[#071c16] via-[#061813] to-[#04110d]">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-10 start-6 w-48 h-28 rounded-full blur-2xl opacity-35"
+                            style={{
+                              background:
+                                'radial-gradient(circle, rgba(250,224,140,0.45) 0%, transparent 72%)',
+                            }}
+                          />
+                          <svg aria-hidden="true" className="pointer-events-none absolute bottom-2.5 end-2.5 w-4 h-4 text-[#fae39c]/45" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3">
+                            <path d="M18 10V18H10" />
+                          </svg>
+
+                          <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
+                            <div className="royal-medallion-box relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-b from-[#205747] via-[#0e2f26] to-[#071914] border border-[#fae39c]/55 shadow-[inset_0_1px_0_rgba(255,248,214,0.34),0_8px_18px_rgba(0,0,0,0.65)] flex items-center justify-center shrink-0">
+                              {isIgnited && (
+                                <span
+                                  aria-hidden="true"
+                                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-2xl border-2 border-[#fff3c4]"
+                                />
+                              )}
+                              <SectionEmblem id={card.id} ignited={isIgnited} />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="font-amiri text-lg sm:text-xl font-bold text-[#fff4ce] leading-snug">
+                                {card.title}
+                              </p>
+                              <p className="text-xs sm:text-[13px] text-[#d9d0be] mt-0.5 leading-snug">
+                                {card.subtitle}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span className="relative z-10 inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#d7b264]/16 border border-[#f2d289]/45 group-hover:border-[#fff3c4] group-hover:bg-[#d7b264]/26 text-xs font-bold text-[#fae7a5] transition-all whitespace-nowrap shrink-0">
+                            <span className="hidden sm:inline">ڤەکرن</span>
+                            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  }
+
                   return (
                     <button
                       key={card.id}
                       type="button"
                       onClick={() => igniteAndNavigate(card.id, card.id)}
                       data-ignited={isIgnited ? 'true' : undefined}
-                      className={`royal-medallion-btn royal-card-interactive rounded-[16px] px-3 py-3 flex items-center gap-3 text-start transition-all duration-200 cursor-pointer min-h-[72px] active:scale-[0.97] ${
-                        card.featuredWide ? 'col-span-full' : 'col-span-1'
-                      } ${
-                        card.featuredGlow
-                          ? 'emerald-card-featured border-[#fae39c]/55 hover:border-[#fff3c4] shadow-[0_14px_30px_-14px_rgba(242,210,137,0.38)]'
-                          : 'emerald-card hover:border-[#fae7a5]/80 hover:shadow-[0_14px_30px_-12px_rgba(215,178,100,0.34)]'
-                      } ${
+                      className={`group royal-medallion-btn royal-card-interactive col-span-1 relative overflow-hidden rounded-[20px] flex flex-col text-start transition-all duration-200 cursor-pointer border border-b-[3px] shadow-[inset_0_1px_0_rgba(255,248,214,0.16),0_12px_28px_-14px_rgba(0,0,0,0.85)] active:translate-y-[1px] active:scale-[0.97] ${
                         isIgnited
-                          ? 'border-[#fff3c4]! shadow-[0_0_32px_rgba(255,243,196,0.58)]! bg-[#143d31]!'
-                          : ''
+                          ? 'bg-[#143d31] border-[#fff3c4] border-b-[#9e6c1a] shadow-[0_0_30px_rgba(255,243,196,0.55)]'
+                          : card.featuredGlow
+                          ? 'bg-[#071b15] border-[#fae39c]/55 border-b-[#695220] hover:border-[#fff3c4] hover:shadow-[0_14px_30px_-12px_rgba(242,210,137,0.34)]'
+                          : 'bg-[#061813] border-[#d7b264]/35 border-b-[#030c09] hover:border-[#fae7a5]/75 hover:shadow-[0_14px_28px_-12px_rgba(215,178,100,0.28)]'
                       }`}
                     >
-                      <div className="royal-medallion-box relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-b from-[#1a4a3c] to-[#081a15] border border-[#d7b264]/45 shadow-[inset_0_1px_0_rgba(255,243,196,0.22)] flex items-center justify-center shrink-0">
-                        {isIgnited && (
-                          <span
-                            aria-hidden="true"
-                            className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-xl border-2 border-[#fff3c4]"
-                          />
+                      {/* Topic Artwork Scene */}
+                      <div className="relative w-full aspect-[16/9] overflow-hidden shrink-0 bg-[#04120e]">
+                        <SectionCardArt
+                          id={card.id}
+                          title={card.title}
+                          ignited={isIgnited}
+                          className="w-full h-full"
+                        />
+
+                        {card.featuredGlow && (
+                          <svg aria-hidden="true" className="pointer-events-none absolute top-2 start-2 z-30 w-3.5 h-3.5 text-[#fff3c4]/75 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3">
+                            <path d="M2 9V2H9" />
+                          </svg>
                         )}
-                        <SectionEmblem id={card.id} ignited={isIgnited} />
+
+                        {/* Compact Tucked Jewel Crest */}
+                        <div className="royal-medallion-box absolute bottom-1.5 end-2 z-30 w-8 h-8 rounded-xl bg-[#051611]/90 border border-[#f2d289]/55 shadow-[0_4px_12px_rgba(0,0,0,0.8)] flex items-center justify-center">
+                          {isIgnited && (
+                            <span
+                              aria-hidden="true"
+                              className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-xl border-2 border-[#fff3c4]"
+                            />
+                          )}
+                          <SectionEmblem id={card.id} ignited={isIgnited} sizeClassName="w-5 h-5" />
+                        </div>
                       </div>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs sm:text-[13.5px] font-bold text-[#f5f1e8] leading-snug">
+                      {/* Carved Gold Seam */}
+                      <div
+                        aria-hidden="true"
+                        className="h-px w-full bg-gradient-to-r from-transparent via-[#e3b659]/45 to-transparent shrink-0"
+                      />
+
+                      {/* Emerald Deck Typography */}
+                      <div className="relative z-10 w-full flex-1 px-3 py-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-center bg-gradient-to-b from-[#071c16] to-[#04110d]">
+                        <p className="text-[13px] sm:text-sm font-bold text-[#f8f4eb] leading-snug truncate">
                           {card.title}
                         </p>
-                        <p className="text-[11px] text-[#c2bab0] mt-0.5 leading-snug">
+                        <p className="text-[11px] text-[#c7bfb2] mt-0.5 leading-snug line-clamp-1 sm:line-clamp-2">
                           {card.subtitle}
                         </p>
                       </div>
@@ -1355,8 +1442,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           ))}
         </div>
 
-        <footer className="pt-6 pb-2 text-center text-xs text-[#9eb3a6] space-y-1">
-          <p>قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
+        {/* Illuminated Royal Sanctuary Footer */}
+        <footer className="pt-8 pb-3 text-center text-xs text-[#9eb3a6] space-y-2">
+          <div className="flex items-center justify-center gap-2.5 max-w-xs mx-auto opacity-75" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-l from-[#d7b264]/55 to-transparent" />
+            <svg className="w-2.5 h-2.5 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
+            </svg>
+            <span className="h-px flex-1 bg-gradient-to-r from-[#d7b264]/55 to-transparent" />
+          </div>
+          <p className="text-[#cfc9bc]">قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
           <p className="text-[#d7b264] font-semibold" dir="ltr">
             copyright © hejarhelweyi
           </p>
