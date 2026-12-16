@@ -100,18 +100,6 @@ const SECTION_THEMES: Record<AppTab, SectionThemeConfig> = {
     secondaryHex: '#34d399',
     entranceVariant: 'ripple',
   },
-  tracker: {
-    glowClass: 'from-emerald-300/36 via-lime-300/18 to-transparent',
-    accentHex: '#6ee7b7',
-    secondaryHex: '#bef264',
-    entranceVariant: 'scale',
-  },
-  notifications: {
-    glowClass: 'from-amber-300/38 via-yellow-400/22 to-transparent',
-    accentHex: '#fcd34d',
-    secondaryHex: '#fef08a',
-    entranceVariant: 'ripple',
-  },
   fiqh_qa: {
     glowClass: 'from-[#f5d37f]/36 via-teal-400/22 to-transparent',
     accentHex: '#f5d37f',
@@ -243,8 +231,7 @@ const TopicEffectBackdrop: React.FC<{
     case 'adhkar':
     case 'wudu_prayer':
     case 'tajweed':
-    case 'notifications':
-      // Luminous Concentric Breathing / Water / Soundwave / Chime Ripples
+      // Luminous Concentric Breathing / Water / Soundwave Ripples
       return (
         <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-72 h-48 flex items-center justify-center overflow-hidden">
           <motion.div
@@ -287,11 +274,6 @@ const TopicEffectBackdrop: React.FC<{
                 <path d="M10 32Q18 18 26 32T42 32T54 32" />
                 <path d="M14 32Q20 22 26 32T38 32T50 32" stroke={secondaryHex} strokeOpacity="0.85" />
               </>
-            ) : tab === 'notifications' ? (
-              <>
-                <path d="M22 38V28A10 10 0 0 1 42 28V38L46 44H18L22 38Z" fill={`${accentHex}22`} />
-                <circle cx="32" cy="48" r="3" fill={accentHex} />
-              </>
             ) : (
               <>
                 <circle cx="32" cy="32" r="20" strokeDasharray="4 4" />
@@ -303,7 +285,6 @@ const TopicEffectBackdrop: React.FC<{
       );
 
     case 'khatma':
-    case 'tracker':
     case 'calendar':
       // Luminous Orbital / Lunar Ring Sweep
       return (

@@ -20,8 +20,6 @@ export type AppTab =
   | 'scholar'
   | 'hadith'
   | 'wudu_prayer'
-  | 'tracker'
-  | 'notifications'
   | 'fiqh_qa'
   | 'quiz';
 

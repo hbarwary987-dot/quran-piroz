@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
-  BookOpen,
   Check,
   CheckCheck,
   ChevronLeft,
@@ -24,21 +22,17 @@ import {
   DhikrItem,
   EVENING_ADHKAR,
   MORNING_ADHKAR,
-  QURAN_DUAS,
   TASBIH_PRESETS,
 } from '../data/adhkar';
-import { SURAHS } from '../data/surahs';
-import { getBadiniTafsirForAyah, loadBadiniTafsirLines } from '../services/badiniTafsir';
 
 interface AdhkarTasbihViewProps {
   lang: UILanguage;
   t: Translations;
   lifetimeTasbih: number;
   onIncrementLifetimeTasbih: () => void;
-  onJumpToAyah: (surahNumber: number, ayahNumber: number) => void;
 }
 
-type AdhkarSubTab = 'tasbih' | 'morning' | 'evening' | 'prayer_sleep' | 'duas';
+type AdhkarSubTab = 'tasbih' | 'morning' | 'evening' | 'prayer_sleep';
 
 function playSubtleClickChime(completed = false) {
   try {
@@ -66,7 +60,6 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   t,
   lifetimeTasbih,
   onIncrementLifetimeTasbih,
-  onJumpToAyah,
 }) => {
   const [subTab, setSubTab] = useState<AdhkarSubTab>('tasbih');
   const [selectedPreset, setSelectedPreset] = useState(TASBIH_PRESETS[0]);
@@ -82,23 +75,13 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   const [tapSignal, setTapSignal] = useState(0);
   const [dhikrCounts, setDhikrCounts] = useState<Record<string, number>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [badiniLines, setBadiniLines] = useState<string[] | null>(null);
   const [playingDhikrId, setPlayingDhikrId] = useState<string | null>(null);
   const dhikrAudioRef = useRef<HTMLAudioElement | null>(null);
   const advanceTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    let active = true;
-    loadBadiniTafsirLines()
-      .then((lines) => {
-        if (active) setBadiniLines(lines);
-      })
-      .catch(() => null);
     return () => {
-      active = false;
-      if (dhikrAudioRef.current) {
-        dhikrAudioRef.current.pause();
-      }
+      dhikrAudioRef.current?.pause();
       if (advanceTimeoutRef.current !== null) {
         window.clearTimeout(advanceTimeoutRef.current);
       }
@@ -410,7 +393,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
             {t.adhkarTitle}
           </h1>
           <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
-            تەسبیحا دەستی · زکرێ سپێدە و ئێڤاران · پشتی نڤێژان · دوعایێن قورئانی
+            تەسبیحا دەستی · زکرێ سپێدە و ئێڤاران · پشتی نڤێژان و خەو
           </p>
         </div>
 
@@ -430,8 +413,8 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         </div>
       </div>
 
-      {/* Dedicated 5-Tab Sanctuary Switcher */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+      {/* Dedicated 4-Tab Sanctuary Switcher */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         <button
           type="button"
           onClick={() => setSubTab('tasbih')}
@@ -473,16 +456,6 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         >
           <Sun className="w-4 h-4 shrink-0" />
           <span className="truncate">پشتی نڤێژان و خەو</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('duas')}
-          className={`min-h-[44px] col-span-2 sm:col-span-1 px-3 py-2 text-xs sm:text-sm font-bold rounded-2xl transition-colors whitespace-nowrap cursor-pointer ${
-            subTab === 'duas' ? 'gold-cta' : 'emerald-card text-[#c8d4cc] hover:text-white'
-          }`}
-        >
-          دوعایێن قورئانی ({QURAN_DUAS.length})
         </button>
       </div>
 
@@ -655,88 +628,6 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
           'زیکرێن سوننەت پاش هەمی نڤێژێن فەرز و بەری نڤستنێ',
           'sleep'
         )}
-
-      {/* 5. QURANIC DUAS */}
-      {subTab === 'duas' && (
-        <div className="space-y-3.5">
-          {QURAN_DUAS.map((dua) => {
-            const surah = SURAHS.find((s) => s.number === dua.surah);
-            const tafsirBadini = badiniLines
-              ? dua.id === 'musa-sharh'
-                ? [25, 26, 27, 28]
-                    .map((a) => getBadiniTafsirForAyah(badiniLines, dua.surah, a))
-                    .filter(Boolean)
-                    .join(' ')
-                : getBadiniTafsirForAyah(badiniLines, dua.surah, dua.ayah)
-              : '';
-            return (
-              <div key={dua.id} className="emerald-card rounded-3xl p-5 sm:p-6 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-[#c8a951]/15">
-                  <p className="text-xs text-[#9eb2a5]">
-                    <span className="font-bold text-[#efd077]">
-                      {surah?.nameAr} ({dua.surah}:{dua.ayah})
-                    </span>
-                    <span aria-hidden="true"> · </span>
-                    <span>{lang === 'en' ? dua.occasionEn : dua.occasionKu}</span>
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const copyText = tafsirBadini
-                          ? `${dua.arabic}\n${dua.kurdish}\n\nتەفسیرا بادینی:\n${tafsirBadini}`
-                          : `${dua.arabic}\n${dua.kurdish}`;
-                        navigator.clipboard.writeText(copyText);
-                        setCopiedId(dua.id);
-                        setTimeout(() => setCopiedId(null), 1500);
-                      }}
-                      className="w-9 h-9 rounded-xl bg-[#071812] border border-[#c8a951]/30 text-[#efd077] flex items-center justify-center cursor-pointer"
-                    >
-                      {copiedId === dua.id ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onJumpToAyah(dua.surah, dua.ayah)}
-                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl gold-cta text-xs font-bold cursor-pointer shrink-0 whitespace-nowrap"
-                    >
-                      <span>{t.openSurah}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-white leading-loose">
-                  {dua.arabic}
-                </p>
-
-                <p
-                  dir={lang === 'en' ? 'ltr' : 'rtl'}
-                  className="text-sm text-[#c8d4cc] leading-relaxed"
-                >
-                  {lang === 'en' ? dua.english : dua.kurdish}
-                </p>
-
-                {tafsirBadini && (
-                  <div
-                    dir="rtl"
-                    className="rounded-2xl bg-[#071812] border border-[#c8a951]/25 p-4 space-y-1.5"
-                  >
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#efd077]">
-                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                      <span>تەفسیرا بادینی (تەفسیرا ساناهی)</span>
-                    </div>
-                    <p className="text-sm text-[#e6ebe8] leading-loose">{tafsirBadini}</p>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 };

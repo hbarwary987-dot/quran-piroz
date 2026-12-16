@@ -2,10 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
+  BellRing,
   CalendarDays,
   Check,
   ChevronDown,
   ChevronUp,
+  Clock,
   Compass,
   Loader2,
   MapPin,
@@ -64,6 +66,7 @@ import {
   NativeNotificationDiagnostics,
   getNativeNotificationDiagnostics,
   requestNativeNotificationAndExactAlarmPermissions,
+  triggerNativeAdhanTestNotification,
 } from '../services/nativeAdhanScheduler';
 import {
   ReminderSettings,
@@ -78,6 +81,7 @@ interface PrayerQiblaViewProps {
   selectedCity: CityPreset;
   onSelectCity: (city: CityPreset) => void;
   onTriggerTestAdhan?: (prayerLabel: string, muezzinId: string) => void;
+  onTestReminder?: (title: string, body: string) => void;
 }
 
 function addMinutesToTime(hhmm: string, minutesToAdd: number): string {
@@ -117,6 +121,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   selectedCity,
   onSelectCity,
   onTriggerTestAdhan,
+  onTestReminder,
 }) => {
   const [prayerData, setPrayerData] = useState<PrayerTimesData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -134,6 +139,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   );
   const [weeklyOpen, setWeeklyOpen] = useState(false);
   const [calcSettingsOpen, setCalcSettingsOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [showExtraAdhans, setShowExtraAdhans] = useState(false);
   const [scheduleDays, setScheduleDays] = useState<7 | 15 | 30>(30);
   const [weeklySchedule, setWeeklySchedule] = useState<DailyPrayerSchedule[]>([]);
@@ -190,14 +196,26 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         })
         .catch(() => null);
     };
+    const syncReminders = () => {
+      setReminderSettings(loadReminderSettings());
+    };
     refreshDiag();
     window.addEventListener('native-schedule-synced', refreshDiag);
     window.addEventListener('focus', refreshDiag);
+    window.addEventListener('reminder-settings-updated', syncReminders);
+    window.addEventListener('storage', syncReminders);
     return () => {
       window.removeEventListener('native-schedule-synced', refreshDiag);
       window.removeEventListener('focus', refreshDiag);
+      window.removeEventListener('reminder-settings-updated', syncReminders);
+      window.removeEventListener('storage', syncReminders);
     };
   }, []);
+
+  const updateReminderSettings = (next: ReminderSettings) => {
+    setReminderSettings(next);
+    saveReminderSettings(next);
+  };
 
   const updateOffset = (key: PrayerOffsetKey, delta: number) => {
     setOffsets((prev) => {
@@ -870,6 +888,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     return addMinutesToTime(adjustedTimings.Fajr, -10);
   }, [adjustedTimings]);
 
+  const autoMorningAzkarTime = adjustedTimings ? addMinutesToTime(adjustedTimings.Fajr, 15) : null;
+  const autoEveningAzkarTime = adjustedTimings ? addMinutesToTime(adjustedTimings.Asr, 15) : null;
+
   const nextPrayerInfo = useMemo(() => {
     if (!prayerRows.length) return null;
     const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -1453,9 +1474,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   )}
                 </div>
 
-                {/* Clean Compact Toolbar: Timetable + Calculation Preferences */}
+                {/* Clean Compact Toolbar: Timetable + Azkar/Friday Alerts + Calculation Preferences */}
                 <div className="pt-1 space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <button
                       type="button"
                       onClick={() => setWeeklyOpen((o) => !o)}
@@ -1465,14 +1486,34 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           : 'bg-[#071812] border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077]/55'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-2">
+                      <span className="inline-flex items-center gap-2 min-w-0">
                         <CalendarDays className="w-4 h-4 shrink-0" />
-                        <span>خشتەیا دەمێن بانگان ({scheduleDays} ڕۆژ)</span>
+                        <span className="truncate">خشتە ({scheduleDays} ڕۆژ)</span>
                       </span>
                       {weeklyOpen ? (
                         <ChevronUp className="w-4 h-4 shrink-0" />
                       ) : (
                         <ChevronDown className="w-4 h-4 shrink-0" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setAlertsOpen((o) => !o)}
+                      className={`min-h-[42px] rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
+                        alertsOpen
+                          ? 'bg-[#0e2a1f] border-[#efd077]/60 text-[#f4d787]'
+                          : 'bg-[#071812] border-[#c8a951]/25 text-[#dce5df] hover:border-[#efd077]/55'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <BellRing className="w-4 h-4 text-[#efd077] shrink-0" />
+                        <span className="truncate">زەنگ · زیکر · ئەینی</span>
+                      </span>
+                      {alertsOpen ? (
+                        <ChevronUp className="w-4 h-4 shrink-0 text-[#efd077]" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0 text-[#efd077]" />
                       )}
                     </button>
 
@@ -1498,6 +1539,274 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       )}
                     </button>
                   </div>
+
+                  {alertsOpen && (
+                    <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-3.5 space-y-3.5">
+                      {/* Permission & Test Controls */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+                        <span className="text-[11px] text-[#9eb2a5] leading-relaxed">
+                          {nativeDiag?.isNativeAndroid
+                            ? notifStatus === 'granted' &&
+                              nativeDiag.exactAlarmPermission === 'granted'
+                              ? `ئاگادارکەرێ ئەندرۆید چالاکە (${nativeDiag.scheduledCount} زەنگ هاتینە دانان)`
+                              : 'بۆ لێدانا بانگی دەمێ بەرنامە گرتی، ڕێپێدانا ئاگادارکرنێ چالاک بکە.'
+                            : notifStatus === 'granted'
+                            ? 'ڕێپێدانا ئاگادارکرنێ چالاکە'
+                            : 'ڕێپێدانێ بدە دا ئاگادارکەرێن بانگ و زیکران بگەهنە تە'}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(nativeDiag?.isNativeAndroid
+                            ? notifStatus !== 'granted' ||
+                              nativeDiag.exactAlarmPermission !== 'granted'
+                            : notifStatus !== 'granted' && notifStatus !== 'unsupported') && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (nativeDiag?.isNativeAndroid) {
+                                  await handleEnableNativeAndroidAdhan();
+                                } else if (typeof Notification !== 'undefined') {
+                                  try {
+                                    const res = await Notification.requestPermission();
+                                    setNotifStatus(res);
+                                  } catch {
+                                    // ignore
+                                  }
+                                }
+                              }}
+                              className="px-3 min-h-[34px] rounded-xl gold-cta text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                            >
+                              ڕێپێدانێ بدە
+                            </button>
+                          )}
+                          {nativeDiag?.isNativeAndroid && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const mId = localStorage.getItem('quran_muezzin') || 'ahmad-alnufais';
+                                triggerNativeAdhanTestNotification('نڤێژ', mId).catch(() => null);
+                              }}
+                              className="px-3 min-h-[34px] rounded-xl bg-[#05120d] border border-emerald-400/35 text-[11px] font-bold text-emerald-200 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
+                            >
+                              تاقیکرنا بانگێ ئەندرۆید
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (onTestReminder) {
+                                onTestReminder(
+                                  'تاقیکرنا ئاگادارکەری',
+                                  'سیستەمێ ئاگادارکرنا بانگ و زیکران ب دروستی کار دکەت.'
+                                );
+                              } else {
+                                handleTestAdhanAndNotif();
+                              }
+                            }}
+                            className="px-3 min-h-[34px] rounded-xl bg-[#05120d] border border-[#c8a951]/35 text-[11px] font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
+                          >
+                            تاقیکرنا زەنگێ
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Lead Time before Adhan */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#e8e4d8]">
+                          دەمێ ئاگادارکرنا بەری بانگی:
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                          {([0, 5, 10] as const).map((mins) => (
+                            <button
+                              key={mins}
+                              type="button"
+                              onClick={() =>
+                                updateReminderSettings({
+                                  ...reminderSettings,
+                                  prayerLeadMinutes: mins,
+                                })
+                              }
+                              className={`px-2.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                                reminderSettings.prayerLeadMinutes === mins
+                                  ? 'gold-cta'
+                                  : 'text-[#c8d4cc] hover:text-white'
+                              }`}
+                            >
+                              {mins === 0 ? 'د دەمێ بانگی دا' : `${mins} خۆلەک بەری بانگی`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Azkar & Friday Schedule Mode */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#f2d289]">
+                          <Clock className="w-3.5 h-3.5 text-amber-300" />
+                          <span>ئاگادارکەرێن زیکران و ئەینی</span>
+                        </span>
+                        <div className="flex items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateReminderSettings({
+                                ...reminderSettings,
+                                azkarScheduleMode: 'prayer',
+                              })
+                            }
+                            className={`px-2.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                              reminderSettings.azkarScheduleMode === 'prayer'
+                                ? 'gold-cta'
+                                : 'text-[#c8d4cc] hover:text-white'
+                            }`}
+                          >
+                            خۆکار (پشتی نڤێژان)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateReminderSettings({
+                                ...reminderSettings,
+                                azkarScheduleMode: 'custom',
+                              })
+                            }
+                            className={`px-2.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                              reminderSettings.azkarScheduleMode === 'custom'
+                                ? 'gold-cta'
+                                : 'text-[#c8d4cc] hover:text-white'
+                            }`}
+                          >
+                            دەمێ دیارکری
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="p-3 rounded-xl bg-[#05120d] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-white">زکرێ سپێدەهیان</p>
+                            <p className="text-[11px] text-[#9eb2a5]">
+                              {reminderSettings.azkarScheduleMode === 'prayer'
+                                ? `١٥ خۆلەک پشتی سپێدێ${autoMorningAzkarTime ? ` · ${autoMorningAzkarTime}` : ''}`
+                                : 'ئاگادارکرنا ڕۆژانە'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {reminderSettings.azkarScheduleMode === 'custom' && (
+                              <input
+                                type="time"
+                                value={reminderSettings.morningAzkarTime}
+                                onChange={(e) =>
+                                  updateReminderSettings({
+                                    ...reminderSettings,
+                                    morningAzkarTime: e.target.value,
+                                  })
+                                }
+                                className="px-2 min-h-[32px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
+                                dir="ltr"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateReminderSettings({
+                                  ...reminderSettings,
+                                  morningAzkarEnabled: !reminderSettings.morningAzkarEnabled,
+                                })
+                              }
+                              className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                                reminderSettings.morningAzkarEnabled
+                                  ? 'gold-cta'
+                                  : 'bg-white/10 text-[#c8d4cc]'
+                              }`}
+                            >
+                              {reminderSettings.morningAzkarEnabled ? 'چالاکە' : 'گرتی یە'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-[#05120d] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-white">زکرێ ئێڤاران</p>
+                            <p className="text-[11px] text-[#9eb2a5]">
+                              {reminderSettings.azkarScheduleMode === 'prayer'
+                                ? `١٥ خۆلەک پشتی عەسرێ${autoEveningAzkarTime ? ` · ${autoEveningAzkarTime}` : ''}`
+                                : 'ئاگادارکرنا ڕۆژانە'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {reminderSettings.azkarScheduleMode === 'custom' && (
+                              <input
+                                type="time"
+                                value={reminderSettings.eveningAzkarTime}
+                                onChange={(e) =>
+                                  updateReminderSettings({
+                                    ...reminderSettings,
+                                    eveningAzkarTime: e.target.value,
+                                  })
+                                }
+                                className="px-2 min-h-[32px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
+                                dir="ltr"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateReminderSettings({
+                                  ...reminderSettings,
+                                  eveningAzkarEnabled: !reminderSettings.eveningAzkarEnabled,
+                                })
+                              }
+                              className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                                reminderSettings.eveningAzkarEnabled
+                                  ? 'gold-cta'
+                                  : 'bg-white/10 text-[#c8d4cc]'
+                              }`}
+                            >
+                              {reminderSettings.eveningAzkarEnabled ? 'چالاکە' : 'گرتی یە'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-[#05120d] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold text-white">
+                              ڕۆژا ئەینی: سوورەتا الكهف و سڵاڤەت
+                            </p>
+                            <p className="text-[11px] text-[#9eb2a5]">هەر ئەینیەکێ ل دەمێ دیارکری</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="time"
+                              value={reminderSettings.fridayKahfTime}
+                              onChange={(e) =>
+                                updateReminderSettings({
+                                  ...reminderSettings,
+                                  fridayKahfTime: e.target.value,
+                                })
+                              }
+                              className="px-2 min-h-[32px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
+                              dir="ltr"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateReminderSettings({
+                                  ...reminderSettings,
+                                  fridayKahfEnabled: !reminderSettings.fridayKahfEnabled,
+                                })
+                              }
+                              className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                                reminderSettings.fridayKahfEnabled
+                                  ? 'gold-cta'
+                                  : 'bg-white/10 text-[#c8d4cc]'
+                              }`}
+                            >
+                              {reminderSettings.fridayKahfEnabled ? 'چالاکە' : 'گرتی یە'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {calcSettingsOpen && (
                     <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-3.5 space-y-3">

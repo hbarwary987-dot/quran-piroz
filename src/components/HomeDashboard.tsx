@@ -5,11 +5,10 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  CloudDownload,
   Copy,
-  ListOrdered,
   Loader2,
   MapPin,
-  Mic,
   Pause,
   Play,
   SkipForward,
@@ -50,7 +49,12 @@ interface HomeDashboardProps {
   onNavigate: (tab: AppTab) => void;
   onOpenMushafPage: (pageNumber: number) => void;
   onOpenSurah?: (surahNumber: number, ayahNumber?: number) => void;
-  onOpenReciterList?: () => void;
+  onOpenOfflineManager?: () => void;
+  offlineSummary?: {
+    pagesCount: number;
+    wordsCount: number;
+    surahsAudioCount: number;
+  };
   onPlayGlobalAyah: (
     globalAyah: number,
     surahNumber: number,
@@ -179,35 +183,6 @@ const SectionEmblem: React.FC<{ id: AppTab; ignited?: boolean }> = ({ id, ignite
           <path d="M18.4 15C18.4 15 16.2 18 16.2 19.6A2.2 2.2 0 0 0 20.6 19.6C20.6 18 18.4 15 18.4 15Z" fill={`url(#${gSapphire})`} />
           <rect x="8.5" y="23.5" width="19" height="8.5" rx="1.6" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
           <path d="M13.5 32V27.6C13.5 26 15.5 25 18 25C20.5 25 22.5 26 22.5 27.6V32" stroke={`url(#${gGold})`} strokeWidth="1.3" />
-        </svg>
-      );
-    case 'tracker':
-      return (
-        <svg viewBox="0 0 36 36" className={cls} fill="none">
-          {renderDefs()}
-          <rect x="7" y="7" width="22" height="23" rx="3.2" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.5" />
-          <rect x="13" y="4.8" width="10" height="3.8" rx="1.2" fill={`url(#${gGold})`} />
-          <path d="M11.5 14.5L13.3 16.3L16.7 12.8" stroke="#6ee7b7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M19 15H24.5" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M11.5 20.5L13.3 22.3L16.7 18.8" stroke="#6ee7b7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M19 21H24.5" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M11.5 26H24.5" stroke="#b7afa2" strokeWidth="1.3" strokeLinecap="round" />
-        </svg>
-      );
-    case 'notifications':
-      return (
-        <svg viewBox="0 0 36 36" className={cls} fill="none">
-          {renderDefs()}
-          <circle cx="18" cy="17" r="11" fill={`url(#${gGlow})`} />
-          <path d="M8.5 13C7 15 7 18 8.5 20M27.5 13C29 15 29 18 27.5 20" stroke="#fae7a5" strokeWidth="1.5" strokeLinecap="round" />
-          <path
-            d="M18 7.5C13.5 7.5 10.8 10.6 10.8 15.2V21L8.5 24.5H27.5L25.2 21V15.2C25.2 10.6 22.5 7.5 18 7.5Z"
-            fill={`url(#${gGold})`}
-            stroke="#fff4c7"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-          <path d="M15.3 25A2.8 2.8 0 0 0 20.7 25" fill={`url(#${gGold})`} />
         </svg>
       );
     case 'fiqh_qa':
@@ -395,7 +370,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigate,
   onOpenMushafPage,
   onOpenSurah,
-  onOpenReciterList,
+  onOpenOfflineManager,
+  offlineSummary,
   onPlayGlobalAyah,
 }) => {
   const [dailyMode, setDailyMode] = useState<'ayah' | 'zikr'>('ayah');
@@ -624,14 +600,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     {
       id: 'daily_worship',
       heading: 'عیبادەت و پێداویستیێن ڕۆژانە',
-      gridClass: 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3',
+      gridClass: 'grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3',
       cards: [
         { id: 'khatma', title: 'خەتما قورئانێ', subtitle: `${khatmaPercent}٪ تەمام` },
-        { id: 'prayer', title: 'دەمێن بانگان', subtitle: 'بانگ · قیبلە' },
+        { id: 'prayer', title: 'دەمێن بانگان', subtitle: 'بانگ · قیبلە · ئاگادارکەر' },
         { id: 'adhkar', title: 'زکر و تەسبیح', subtitle: `${lifetimeTasbih} تەسبیح` },
-        { id: 'duas', title: 'دوعا و ڕوقیە', subtitle: 'قورئانی و سوننەت' },
-        { id: 'tracker', title: 'عیبادەتێن ڕۆژانە', subtitle: 'پێڤەرێ ڕۆژانە' },
-        { id: 'notifications', title: 'ئاگادارکەرێن بانگان', subtitle: 'بانگ · زیکر · ئەینی' },
+        { id: 'duas', title: 'دوعا و ڕوقیە', subtitle: 'قورئانی و ڕوقیە' },
       ],
     },
     {
@@ -1005,7 +979,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     }
                   })
                 }
-                className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold shadow-[0_6px_22px_rgba(227,182,90,0.34)] cursor-pointer active:scale-95 transition-all"
+                className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold shadow-[0_6px_22px_rgba(227,182,90,0.34)] cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <BookOpen
                   className={`w-4 h-4 transition-transform ${
@@ -1018,37 +992,46 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => igniteAndNavigate('mushaf-index', 'quran')}
-                className="group inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0a231c]/90 border border-[#d7b264]/45 hover:border-[#fff3c4] text-xs sm:text-sm font-semibold text-[#fae7a5] cursor-pointer active:scale-95 transition-all"
-              >
-                <ListOrdered
-                  className={`w-4 h-4 text-[#f2d289] transition-all ${
-                    ignitedCard === 'mushaf-index'
-                      ? 'royal-icon-ignited'
-                      : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
-                  }`}
-                />
-                <span>لیستا سورەتان</span>
-              </button>
-
-              {onOpenReciterList && (
-                <button
-                  type="button"
-                  onClick={() => pulseActionGlow('reciters', onOpenReciterList)}
-                  className="group inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#0a231c]/90 border border-[#d7b264]/45 hover:border-[#fff3c4] text-xs sm:text-sm font-semibold text-[#fae7a5] cursor-pointer active:scale-95 transition-all"
-                >
-                  <Mic
-                    className={`w-4 h-4 text-[#f2d289] transition-all ${
-                      ignitedAction === 'reciters'
-                        ? 'royal-icon-ignited'
-                        : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
+              {onOpenOfflineManager && (() => {
+                const fullMushafOk =
+                  (offlineSummary?.pagesCount ?? 0) >= 604 &&
+                  (offlineSummary?.wordsCount ?? 0) >= 604;
+                const fullAudioOk = (offlineSummary?.surahsAudioCount ?? 0) >= 114;
+                const isPackComplete = fullMushafOk && fullAudioOk;
+                const hasAnyOffline =
+                  (offlineSummary?.pagesCount ?? 0) > 0 ||
+                  (offlineSummary?.surahsAudioCount ?? 0) > 0;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => pulseActionGlow('offline-pack', onOpenOfflineManager)}
+                    className={`group inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0 ${
+                      isPackComplete
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100 hover:border-emerald-300'
+                        : 'bg-[#0a231c]/90 border-[#d7b264]/45 hover:border-[#fff3c4] text-[#fae7a5]'
                     }`}
-                  />
-                  <span>لیستا قورئان خوینان</span>
-                </button>
-              )}
+                  >
+                    {isPackComplete ? (
+                      <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                    ) : (
+                      <CloudDownload
+                        className={`w-4 h-4 text-[#f2d289] shrink-0 transition-all ${
+                          ignitedAction === 'offline-pack'
+                            ? 'royal-icon-ignited'
+                            : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
+                        }`}
+                      />
+                    )}
+                    <span>
+                      {isPackComplete
+                        ? 'بێ ئینتەرنێت ئامادەیە'
+                        : hasAnyOffline
+                        ? `بێ ئینتەرنێت (${offlineSummary?.surahsAudioCount ?? 0}/١١٤)`
+                        : 'دابەزاندنا بێ ئینتەرنێت (١ کلیک)'}
+                    </span>
+                  </button>
+                );
+              })()}
 
               <PWAInstallButton />
             </div>

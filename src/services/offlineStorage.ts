@@ -13,6 +13,7 @@ const STORE_WORDS = 'pageWords';
 const STORE_TAFSIR = 'tafsirText';
 const AUDIO_CACHE_NAME = 'quran-audio-offline-v1';
 const OFFLINE_AUDIO_MAP_KEY = 'quran_offline_audio_map';
+const OFFLINE_WORDPEN_SURAHS_KEY = 'quran_offline_wordpen_surahs';
 
 const LEGACY_RECITER_MAP: Record<string, string> = {
   'ar.alafasy': 'Alafasy_128kbps',
@@ -21,6 +22,10 @@ const LEGACY_RECITER_MAP: Record<string, string> = {
   'ar.abdulbasitmurattal': 'Abdul_Basit_Murattal_192kbps',
   'ar.mahermuaiqly': 'MaherAlMuaiqly128kbps',
 };
+
+export function normalizeOfflineReciterId(reciterId: string): string {
+  return LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+}
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 const activeBlobUrls = new Map<string, string>();
@@ -314,6 +319,11 @@ export async function downloadFullMushafOffline(
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('OFFLINE_NOW');
   }
+  try {
+    navigator.storage?.persist?.().catch(() => false);
+  } catch {
+    // ignore
+  }
 
   onProgress(4, 'بارکرنا تەفسیرا بادینی...');
   const badiniLines = await loadBadiniTafsirLines();
@@ -590,8 +600,33 @@ function saveOfflineAudioMap(map: Record<string, number[]>): void {
   }
 }
 
+export function getOfflineWordPenSurahs(): number[] {
+  try {
+    const raw = localStorage.getItem(OFFLINE_WORDPEN_SURAHS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as number[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineWordPenSurahs(surahs: number[]): void {
+  try {
+    localStorage.setItem(OFFLINE_WORDPEN_SURAHS_KEY, JSON.stringify(surahs));
+  } catch {
+    // ignore
+  }
+}
+
+function markWordPenSurahDownloaded(surahNumber: number): void {
+  const list = new Set(getOfflineWordPenSurahs());
+  list.add(surahNumber);
+  saveOfflineWordPenSurahs(Array.from(list).sort((a, b) => a - b));
+}
+
 export function isSurahAudioDownloaded(surahNumber: number, reciterId: string): boolean {
-  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const folder = normalizeOfflineReciterId(reciterId);
   const map = getOfflineAudioMap();
   return Boolean(map[folder]?.includes(surahNumber));
 }
@@ -637,6 +672,91 @@ async function fetchAndCacheAudioWithRetry(
   throw lastErr;
 }
 
+async function getSurahWordPenEntries(
+  surahNumber: number,
+  signal?: AbortSignal
+): Promise<Array<{ primary: string; fallback?: string | null }>> {
+  const surah = SURAHS.find((s) => s.number === surahNumber);
+  if (!surah) return [];
+  const nextSurah = SURAHS.find((s) => s.number === surahNumber + 1);
+  const surahEndPage = nextSurah ? nextSurah.startPage : 604;
+
+  const byPrimary = new Map<string, string | null | undefined>();
+  for (let pg = surah.startPage; pg <= surahEndPage; pg++) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const wordsMap = await getPageWordsFromIDB(pg);
+    if (wordsMap) {
+      Object.values(wordsMap).forEach((tokens) => {
+        tokens.forEach((tok) => {
+          if (tok.surahNumber === surahNumber && tok.audioUrl) {
+            byPrimary.set(tok.audioUrl, tok.fallbackAudioUrl);
+          }
+        });
+      });
+    } else {
+      try {
+        const json = await fetchJsonWithRetry<{
+          verses?: Array<{
+            verse_key: string;
+            words?: Array<{ char_type_name: string }>;
+          }>;
+        }>(
+          `https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&word_fields=text_uthmani,line_number`,
+          signal,
+          2,
+          15000
+        );
+        for (const v of json.verses ?? []) {
+          const [sN, aN] = v.verse_key.split(':').map(Number);
+          if (sN !== surahNumber) continue;
+          let idx = 0;
+          const sPad = String(sN).padStart(3, '0');
+          const aPad = String(aN).padStart(3, '0');
+          for (const w of v.words ?? []) {
+            if (w.char_type_name === 'word') {
+              idx += 1;
+              const wPad = String(idx).padStart(3, '0');
+              byPrimary.set(
+                `https://audios.quranwbw.com/words/${sN}/${sPad}_${aPad}_${wPad}.mp3`,
+                `https://audio.qurancdn.com/wbw/${sPad}_${aPad}_${wPad}.mp3`
+              );
+            }
+          }
+        }
+      } catch {
+        // ignore optional word fetch error
+      }
+    }
+  }
+
+  return Array.from(byPrimary.entries()).map(([primary, fallback]) => ({ primary, fallback }));
+}
+
+async function cacheWordPenEntryBestEffort(
+  cache: Cache,
+  entry: { primary: string; fallback?: string | null },
+  signal?: AbortSignal
+): Promise<void> {
+  const cachedPrimary = await cache.match(entry.primary);
+  if (cachedPrimary) return;
+  if (entry.fallback) {
+    const cachedFallback = await cache.match(entry.fallback);
+    if (cachedFallback) return;
+  }
+  try {
+    await fetchAndCacheAudioWithRetry(cache, entry.primary, signal, 1);
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    if (entry.fallback) {
+      try {
+        await fetchAndCacheAudioWithRetry(cache, entry.fallback, signal, 1);
+      } catch (fbErr) {
+        if (signal?.aborted) throw fbErr;
+      }
+    }
+  }
+}
+
 export async function downloadSurahAudioOffline(
   surahNumber: number,
   reciterId: string,
@@ -650,94 +770,203 @@ export async function downloadSurahAudioOffline(
   if (typeof caches === 'undefined') {
     throw new Error('Cache API unavailable');
   }
+  try {
+    navigator.storage?.persist?.().catch(() => false);
+  } catch {
+    // ignore
+  }
   const cache = await caches.open(AUDIO_CACHE_NAME);
   const ayahUrls = getSurahAudioUrls(surahNumber, reciterId);
-  let allUrls = [...ayahUrls];
+  const wordEntries = includeWordPenAudio
+    ? await getSurahWordPenEntries(surahNumber, signal)
+    : [];
 
-  if (includeWordPenAudio) {
-    const surah = SURAHS.find((s) => s.number === surahNumber);
-    const nextSurah = SURAHS.find((s) => s.number === surahNumber + 1);
-    const surahEndPage = nextSurah ? nextSurah.startPage : 604;
-    if (surah) {
-      const wordUrls: string[] = [];
-      for (let pg = surah.startPage; pg <= surahEndPage; pg++) {
-        const wordsMap = await getPageWordsFromIDB(pg);
-        if (!wordsMap) {
-          try {
-            const json = await fetchJsonWithRetry<{
-              verses?: Array<{
-                verse_key: string;
-                words?: Array<{ char_type_name: string }>;
-              }>;
-            }>(
-              `https://api.quran.com/api/v4/verses/by_page/${pg}?words=true&word_fields=text_uthmani,line_number`,
-              signal,
-              2,
-              15000
-            );
-            for (const v of json.verses ?? []) {
-              const [sN, aN] = v.verse_key.split(':').map(Number);
-              if (sN !== surahNumber) continue;
-              let idx = 0;
-              const sPad = String(sN).padStart(3, '0');
-              const aPad = String(aN).padStart(3, '0');
-              for (const w of v.words ?? []) {
-                if (w.char_type_name === 'word') {
-                  idx += 1;
-                  const wPad = String(idx).padStart(3, '0');
-                  wordUrls.push(
-                    `https://audios.quranwbw.com/words/${sN}/${sPad}_${aPad}_${wPad}.mp3`
-                  );
-                }
-              }
-            }
-          } catch {
-            // ignore optional word fetch error
-          }
-        } else {
-          Object.values(wordsMap).forEach((tokens) => {
-            tokens.forEach((tok) => {
-              if (tok.surahNumber === surahNumber && tok.audioUrl) {
-                wordUrls.push(tok.audioUrl);
-              }
-            });
-          });
-        }
-      }
-      allUrls = [...allUrls, ...Array.from(new Set(wordUrls))];
-    }
-  }
-
-  const total = allUrls.length;
+  const total = ayahUrls.length + wordEntries.length;
   let completed = 0;
   onProgress(0, 0, total);
 
-  const CONCURRENCY = 5;
-  for (let i = 0; i < total; i += CONCURRENCY) {
+  const CONCURRENCY = 8;
+  for (let i = 0; i < ayahUrls.length; i += CONCURRENCY) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const slice = allUrls.slice(i, i + CONCURRENCY);
+    const slice = ayahUrls.slice(i, i + CONCURRENCY);
     await Promise.all(
       slice.map(async (url) => {
-        try {
-          await fetchAndCacheAudioWithRetry(cache, url, signal, 2);
-        } catch (err) {
-          // If it's a required Ayah recitation file, abort; if optional word MP3 is missing on CDN, skip cleanly
-          if (ayahUrls.includes(url)) {
-            throw err;
-          }
-        }
+        await fetchAndCacheAudioWithRetry(cache, url, signal, 2);
         completed += 1;
-        onProgress(Math.round((completed / total) * 100), completed, total);
+        onProgress(Math.round((completed / Math.max(1, total)) * 100), completed, total);
       })
     );
   }
 
-  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const folder = normalizeOfflineReciterId(reciterId);
   const map = getOfflineAudioMap();
   const list = new Set(map[folder] ?? []);
   list.add(surahNumber);
   map[folder] = Array.from(list).sort((a, b) => a - b);
   saveOfflineAudioMap(map);
+
+  if (includeWordPenAudio && wordEntries.length > 0) {
+    const WORD_CONCURRENCY = 12;
+    for (let i = 0; i < wordEntries.length; i += WORD_CONCURRENCY) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const slice = wordEntries.slice(i, i + WORD_CONCURRENCY);
+      await Promise.all(
+        slice.map(async (entry) => {
+          await cacheWordPenEntryBestEffort(cache, entry, signal);
+          completed += 1;
+          onProgress(Math.round((completed / Math.max(1, total)) * 100), completed, total);
+        })
+      );
+    }
+    markWordPenSurahDownloaded(surahNumber);
+  }
+}
+
+export interface BatchOfflineAudioProgress {
+  percent: number;
+  phase: 'audio' | 'wordpen';
+  surahNumber: number;
+  surahNameAr: string;
+  doneSurahs: number;
+  totalSurahs: number;
+}
+
+export async function downloadAllSurahsForReciterOffline(
+  reciterId: string,
+  includeWordPenAudio: boolean,
+  onProgress: (progress: BatchOfflineAudioProgress) => void,
+  signal?: AbortSignal,
+  onSurahCommitted?: () => void
+): Promise<void> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('OFFLINE_NOW');
+  }
+  if (typeof caches === 'undefined') {
+    throw new Error('Cache API unavailable');
+  }
+  try {
+    navigator.storage?.persist?.().catch(() => false);
+  } catch {
+    // ignore
+  }
+
+  const cache = await caches.open(AUDIO_CACHE_NAME);
+  const folder = normalizeOfflineReciterId(reciterId);
+  const existingAudioMap = getOfflineAudioMap();
+  const downloadedAudioSet = new Set<number>(existingAudioMap[folder] ?? []);
+
+  const totalAyahFiles = SURAHS.reduce((sum, s) => sum + s.ayahCount, 0);
+  let completedAyahFiles = SURAHS.reduce(
+    (sum, s) => sum + (downloadedAudioSet.has(s.number) ? s.ayahCount : 0),
+    0
+  );
+
+  const audioWeight = includeWordPenAudio ? 55 : 100;
+  const wordPenWeight = includeWordPenAudio ? 45 : 0;
+
+  // Stage 1: Download Ayah recitations for all 114 Surahs first (fast & unlocks full 114-surah playback)
+  for (let idx = 0; idx < SURAHS.length; idx++) {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const surah = SURAHS[idx];
+    if (downloadedAudioSet.has(surah.number)) {
+      const pct = Math.round((completedAyahFiles / totalAyahFiles) * audioWeight);
+      onProgress({
+        percent: pct,
+        phase: 'audio',
+        surahNumber: surah.number,
+        surahNameAr: surah.nameAr,
+        doneSurahs: idx + 1,
+        totalSurahs: SURAHS.length,
+      });
+      continue;
+    }
+
+    const ayahUrls = getSurahAudioUrls(surah.number, reciterId);
+    const CONCURRENCY = 10;
+    for (let i = 0; i < ayahUrls.length; i += CONCURRENCY) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const slice = ayahUrls.slice(i, i + CONCURRENCY);
+      await Promise.all(
+        slice.map(async (url) => {
+          await fetchAndCacheAudioWithRetry(cache, url, signal, 2);
+          completedAyahFiles += 1;
+          const pct = Math.min(
+            audioWeight,
+            Math.round((completedAyahFiles / totalAyahFiles) * audioWeight)
+          );
+          onProgress({
+            percent: pct,
+            phase: 'audio',
+            surahNumber: surah.number,
+            surahNameAr: surah.nameAr,
+            doneSurahs: idx,
+            totalSurahs: SURAHS.length,
+          });
+        })
+      );
+    }
+
+    downloadedAudioSet.add(surah.number);
+    const freshMap = getOfflineAudioMap();
+    const freshList = new Set(freshMap[folder] ?? []);
+    freshList.add(surah.number);
+    freshMap[folder] = Array.from(freshList).sort((a, b) => a - b);
+    saveOfflineAudioMap(freshMap);
+    onSurahCommitted?.();
+  }
+
+  // Stage 2: Optional Word-Pen audio across all 114 Surahs (resumable per Surah)
+  if (includeWordPenAudio) {
+    const wordPenDoneSet = new Set<number>(getOfflineWordPenSurahs());
+    for (let idx = 0; idx < SURAHS.length; idx++) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      const surah = SURAHS[idx];
+      if (wordPenDoneSet.has(surah.number)) {
+        const pct = audioWeight + Math.round(((idx + 1) / SURAHS.length) * wordPenWeight);
+        onProgress({
+          percent: Math.min(100, pct),
+          phase: 'wordpen',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx + 1,
+          totalSurahs: SURAHS.length,
+        });
+        continue;
+      }
+
+      const entries = await getSurahWordPenEntries(surah.number, signal);
+      const WORD_CONCURRENCY = 12;
+      for (let i = 0; i < entries.length; i += WORD_CONCURRENCY) {
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+        const slice = entries.slice(i, i + WORD_CONCURRENCY);
+        await Promise.all(slice.map((entry) => cacheWordPenEntryBestEffort(cache, entry, signal)));
+        const subProgress = entries.length > 0 ? (i + slice.length) / entries.length : 1;
+        const pct =
+          audioWeight + Math.round(((idx + subProgress) / SURAHS.length) * wordPenWeight);
+        onProgress({
+          percent: Math.min(100, pct),
+          phase: 'wordpen',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx,
+          totalSurahs: SURAHS.length,
+        });
+      }
+
+      wordPenDoneSet.add(surah.number);
+      markWordPenSurahDownloaded(surah.number);
+      onSurahCommitted?.();
+    }
+  }
+
+  onProgress({
+    percent: 100,
+    phase: includeWordPenAudio ? 'wordpen' : 'audio',
+    surahNumber: 114,
+    surahNameAr: 'الناس',
+    doneSurahs: 114,
+    totalSurahs: 114,
+  });
 }
 
 export async function deleteSurahAudioOffline(
@@ -749,7 +978,7 @@ export async function deleteSurahAudioOffline(
     const urls = getSurahAudioUrls(surahNumber, reciterId);
     await Promise.all(urls.map((u) => cache.delete(u)));
   }
-  const folder = LEGACY_RECITER_MAP[reciterId] ?? reciterId;
+  const folder = normalizeOfflineReciterId(reciterId);
   const map = getOfflineAudioMap();
   if (map[folder]) {
     map[folder] = map[folder].filter((n) => n !== surahNumber);
@@ -762,6 +991,7 @@ export async function clearAllOfflineAudio(): Promise<void> {
     await caches.delete(AUDIO_CACHE_NAME);
   }
   saveOfflineAudioMap({});
+  saveOfflineWordPenSurahs([]);
   activeBlobUrls.forEach((blobUrl) => URL.revokeObjectURL(blobUrl));
   activeBlobUrls.clear();
 }

@@ -41,6 +41,9 @@ import {
 } from './services/quranApi';
 import {
   cacheSingleAudioInBackground,
+  getCachedMushafStats,
+  getOfflineAudioMap,
+  normalizeOfflineReciterId,
   resolvePlayableAudioUrl,
 } from './services/offlineStorage';
 import { showAppNotification } from './services/notifications';
@@ -65,11 +68,10 @@ import {
 } from './components/IslamicSectionsViews';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { ReciterPickerModal } from './components/ReciterPickerModal';
+import { OfflineManagerModal } from './components/OfflineManagerModal';
 import {
   AdultQuizView,
   FiqhQAView,
-  IbadahTrackerView,
-  NotificationsSettingsView,
   WuduPrayerGuideView,
 } from './components/ExtendedIslamicViews';
 import { OfflineIndicator } from './components/PWAInstallButton';
@@ -126,9 +128,12 @@ function isWithinMinuteWindow(targetHHMM: string, now: Date, catchupMins = 2): b
 
 export default function App() {
   const [lang] = useState<UILanguage>(() => readStorage('quran_lang', 'ku'));
-  const [activeTab, setActiveTab] = useState<AppTab>(() =>
-    readSession<AppTab>('quran_session_tab', 'home')
-  );
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    const saved = readSession<string>('quran_session_tab', 'home');
+    if (saved === 'tracker') return 'home';
+    if (saved === 'notifications') return 'prayer';
+    return saved as AppTab;
+  });
   const [selectedCity, setSelectedCity] = useState<CityPreset>(() =>
     readStorage('quran_city', CITY_PRESETS[0])
   );
@@ -203,6 +208,28 @@ export default function App() {
     return legacyMap[stored] ?? stored;
   });
   const [reciterPickerOpen, setReciterPickerOpen] = useState(false);
+  const [offlineModalOpen, setOfflineModalOpen] = useState(false);
+  const [offlineSummary, setOfflineSummary] = useState({
+    pagesCount: 0,
+    wordsCount: 0,
+    surahsAudioCount: 0,
+  });
+
+  const refreshOfflineSummary = async () => {
+    const stats = await getCachedMushafStats();
+    const audioMap = getOfflineAudioMap();
+    const normalizedId = normalizeOfflineReciterId(reciterId);
+    setOfflineSummary({
+      pagesCount: stats.pagesCount,
+      wordsCount: stats.wordsCount,
+      surahsAudioCount: audioMap[normalizedId]?.length ?? 0,
+    });
+  };
+
+  useEffect(() => {
+    refreshOfflineSummary();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reciterId]);
 
   // Persistent Audio Player State
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -1423,7 +1450,8 @@ export default function App() {
             onNavigate={navigateTab}
             onOpenMushafPage={(pg) => handleOpenPage(pg, 'mushaf')}
             onOpenSurah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
-            onOpenReciterList={() => setReciterPickerOpen(true)}
+            onOpenOfflineManager={() => setOfflineModalOpen(true)}
+            offlineSummary={offlineSummary}
             onPlayGlobalAyah={(globalNumber, surahNumber, ayahNumber, textAr, textKu) =>
               handlePlaySingleAyah({
                 number: globalNumber,
@@ -1570,6 +1598,7 @@ export default function App() {
             onTriggerTestAdhan={(prayerLabel, muezzinId) =>
               triggerAdhanAlert(prayerLabel, muezzinId)
             }
+            onTestReminder={(title, body) => triggerReminderNotification(title, body)}
           />
         )}
 
@@ -1624,7 +1653,6 @@ export default function App() {
             t={t}
             lifetimeTasbih={lifetimeTasbih}
             onIncrementLifetimeTasbih={() => setLifetimeTasbih((n) => n + 1)}
-            onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
           />
         )}
 
@@ -1660,18 +1688,6 @@ export default function App() {
 
         {activeTab === 'wudu_prayer' && (
           <WuduPrayerGuideView onBack={() => navigateTab('home')} />
-        )}
-
-        {activeTab === 'tracker' && (
-          <IbadahTrackerView onBack={() => navigateTab('home')} />
-        )}
-
-        {activeTab === 'notifications' && (
-          <NotificationsSettingsView
-            prayerData={globalPrayerData}
-            onBack={() => navigateTab('home')}
-            onTestReminder={(title, body) => triggerReminderNotification(title, body)}
-          />
         )}
 
         {activeTab === 'fiqh_qa' && <FiqhQAView onBack={() => navigateTab('home')} />}
@@ -1727,6 +1743,18 @@ export default function App() {
         reciterId={reciterId}
         onSelectReciter={setReciterId}
         onClose={() => setReciterPickerOpen(false)}
+      />
+
+      <OfflineManagerModal
+        isOpen={offlineModalOpen}
+        onClose={() => {
+          setOfflineModalOpen(false);
+          refreshOfflineSummary();
+        }}
+        reciterId={reciterId}
+        onChangeReciter={setReciterId}
+        activeSurahNumber={selectedSurah}
+        onOfflineStateChanged={refreshOfflineSummary}
       />
 
       <OfflineIndicator />
