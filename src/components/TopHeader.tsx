@@ -1,11 +1,7 @@
-import React, { useState } from 'react';
-import {
-  Baby,
-  Compass,
-  Home,
-  Search,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AppTab } from '../types/quran';
+import { SectionEmblem } from './SectionEmblem';
 
 interface TopHeaderProps {
   activeTab: AppTab;
@@ -13,14 +9,29 @@ interface TopHeaderProps {
   variant?: 'sticky' | 'hero-floating';
 }
 
-const MiniQuranIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
-  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 6.2C10.3 4.8 7.7 4.2 4.5 4.5C3.7 4.6 3 5.2 3 6V16.8C3 17.6 3.7 18.2 4.5 18.1C7.6 17.8 10.2 18.4 12 19.8C13.8 18.4 16.4 17.8 19.5 18.1C20.3 18.2 21 17.6 21 16.8V6C21 5.2 20.3 4.6 19.5 4.5C16.3 4.2 13.7 4.8 12 6.2Z" />
-    <path d="M12 6.2V19.8" />
-    <path d="M6 8.5H9.2M6 11.5H9.2M14.8 8.5H18M14.8 11.5H18" />
-    <path d="M7.5 21L12 19.2L16.5 21" />
-  </svg>
-);
+const NAV_ITEMS: Array<{
+  id: AppTab;
+  label: string;
+  shortLabel: string;
+}> = [
+  { id: 'home', label: 'سەرەکی', shortLabel: 'سەرەکی' },
+  { id: 'quran', label: 'قورئانا پیرۆز', shortLabel: 'قورئان' },
+  { id: 'kids', label: 'بۆ زارۆکان', shortLabel: 'زارۆک' },
+  { id: 'prayer', label: 'دەمێن بانگان', shortLabel: 'بانگ' },
+  { id: 'khatma', label: 'خەتما قورئانێ', shortLabel: 'خەتمە' },
+  { id: 'adhkar', label: 'زکر و تەسبیح', shortLabel: 'تەسبیح' },
+  { id: 'duas', label: 'دوعا و ڕوقیە', shortLabel: 'دوعا' },
+  { id: 'scholar', label: 'تەحسین دوسکی', shortLabel: 'دوسکی' },
+  { id: 'tajweed', label: 'تەجوید', shortLabel: 'تەجوید' },
+  { id: 'hadith', label: 'فەرموودە', shortLabel: 'فەرموودە' },
+  { id: 'wudu_prayer', label: 'دەستنڤێژ و نڤێژ', shortLabel: 'دەستنڤێژ' },
+  { id: 'fiqh_qa', label: 'پرسیارێن فقهی', shortLabel: 'فقهـ' },
+  { id: 'quiz', label: 'پێشبرکی', shortLabel: 'پێشبرکی' },
+  { id: 'seerah', label: 'سیرەت و ٩٩ ناڤ', shortLabel: 'سیرەت' },
+  { id: 'zakat', label: 'زەکات', shortLabel: 'زەکات' },
+  { id: 'calendar', label: 'ڕۆژژمێرا کۆچی', shortLabel: 'ڕۆژژمێر' },
+  { id: 'search', label: 'لێگەڕیان', shortLabel: 'گەڕیان' },
+];
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   activeTab,
@@ -28,29 +39,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   variant = 'sticky',
 }) => {
   const [burstTab, setBurstTab] = useState<AppTab | null>(null);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRefs = useRef<Partial<Record<AppTab, HTMLButtonElement | null>>>({});
 
-  const navItems: Array<{
-    id: AppTab;
-    label: string;
-    shortLabel: string;
-    icon: React.ReactNode;
-  }> = [
-    { id: 'home', label: 'سەرەکی', shortLabel: 'سەرەکی', icon: <Home className="w-3.5 h-3.5" /> },
-    {
-      id: 'quran',
-      label: 'قورئانا پیرۆز',
-      shortLabel: 'قورئان',
-      icon: <MiniQuranIcon className="w-4 h-4" />,
-    },
-    { id: 'kids', label: 'بۆ زارۆکان', shortLabel: 'زارۆک', icon: <Baby className="w-3.5 h-3.5" /> },
-    {
-      id: 'prayer',
-      label: 'دەمێن بانگان',
-      shortLabel: 'بانگ',
-      icon: <Compass className="w-3.5 h-3.5" />,
-    },
-    { id: 'search', label: 'لێگەڕیان', shortLabel: 'گەڕیان', icon: <Search className="w-3.5 h-3.5" /> },
-  ];
+  useEffect(() => {
+    const activeBtn = buttonRefs.current[activeTab];
+    if (activeBtn) {
+      activeBtn.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [activeTab]);
 
   const handleNavClick = (id: AppTab) => {
     setBurstTab(id);
@@ -60,67 +61,113 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     }, 340);
   };
 
-  const navBar = (
-    <nav
-      className="grid grid-cols-5 sm:inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-2xl bg-[#071814]/92 backdrop-blur-md border border-[#d7b264]/40 w-full sm:w-auto max-w-full shadow-[0_8px_28px_rgba(0,0,0,0.65)]"
-      aria-label="Main Navigation"
-    >
-      {navItems.map((item) => {
-        const isActive =
-          activeTab === item.id ||
-          (item.id === 'home' &&
-            !['home', 'quran', 'kids', 'prayer', 'search'].includes(activeTab));
-        const isBursting = burstTab === item.id;
+  const scrollStripBy = (delta: number) => {
+    scrollerRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => handleNavClick(item.id)}
-            className={`group relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-[44px] sm:min-h-[38px] px-1 sm:px-4 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer active:scale-95 ${
-              isActive
-                ? 'bg-gradient-to-b from-[#334627]/95 to-[#15281e]/95 border border-[#fae39c]/85 text-[#fae7a5] shadow-[0_0_20px_rgba(242,210,137,0.34)] font-bold'
-                : 'border border-transparent text-[#d9dfd9] hover:text-[#fae7a5] hover:bg-[#d7b264]/10'
-            }`}
-          >
-            <span className="relative inline-flex items-center justify-center">
-              {isBursting && (
-                <span
-                  aria-hidden="true"
-                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-full border-2 border-[#fff3c4]"
-                />
-              )}
+  const handleWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollerRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      el.scrollLeft += e.deltaY;
+    }
+  };
+
+  const navBar = (
+    <div className="relative flex items-center w-full max-w-5xl rounded-2xl bg-[#071814]/94 backdrop-blur-md border border-[#d7b264]/45 shadow-[inset_0_1px_0_rgba(255,243,196,0.18),0_10px_30px_rgba(0,0,0,0.72)] px-1 py-1">
+      {/* Subtle Desktop Scroll Arrow (Right in RTL = Start) */}
+      <button
+        type="button"
+        onClick={() => scrollStripBy(220)}
+        aria-label="خشاندن بۆ ڕاست"
+        className="hidden sm:flex items-center justify-center w-7 h-8 rounded-lg text-[#d7b264]/80 hover:text-[#fff3c4] hover:bg-[#d7b264]/12 transition-colors shrink-0 cursor-pointer"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+
+      <nav
+        ref={scrollerRef}
+        onWheel={handleWheelScroll}
+        className="flex-1 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth snap-x px-0.5"
+        aria-label="بەشێن سەرەکی"
+      >
+        {NAV_ITEMS.map((item) => {
+          const isActive = activeTab === item.id;
+          const isBursting = burstTab === item.id;
+
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                buttonRefs.current[item.id] = el;
+              }}
+              type="button"
+              onClick={() => handleNavClick(item.id)}
+              aria-current={isActive ? 'page' : undefined}
+              className={`group relative snap-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-[56px] sm:min-w-0 min-h-[46px] sm:min-h-[38px] px-2 sm:px-2.5 py-1 sm:py-1 rounded-xl text-[10.5px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer active:scale-95 ${
+                isActive
+                  ? 'bg-gradient-to-b from-[#2f4b2b]/95 to-[#12261d]/95 border border-[#fae39c]/90 text-[#fff4c7] shadow-[0_0_18px_rgba(242,210,137,0.34)] font-bold'
+                  : 'border border-transparent text-[#d9dfd9] hover:text-[#fae7a5] hover:bg-[#d7b264]/10 hover:border-[#d7b264]/28'
+              }`}
+            >
+              {/* Royal Medallion Icon Box (Matches Home Dashboard Emblems) */}
               <span
-                className={`transition-all duration-200 ${
-                  isBursting
-                    ? 'royal-icon-ignited text-[#fff4c7]'
-                    : isActive
-                    ? 'royal-emblem-pulse text-[#fae7a5] drop-shadow-[0_0_8px_rgba(250,231,165,0.75)]'
-                    : 'group-hover:scale-110 group-hover:text-[#fae7a5] group-hover:drop-shadow-[0_0_8px_rgba(250,231,165,0.6)]'
+                className={`relative w-6 h-6 rounded-lg bg-gradient-to-b from-[#1a4a3c] to-[#081a15] border flex items-center justify-center shrink-0 transition-all duration-200 ${
+                  isActive
+                    ? 'border-[#fae39c]/85 shadow-[0_0_10px_rgba(250,231,165,0.4)]'
+                    : 'border-[#d7b264]/38 shadow-[inset_0_1px_0_rgba(255,243,196,0.16)] group-hover:border-[#fae7a5]/70'
                 }`}
               >
-                {item.icon}
+                {isBursting && (
+                  <span
+                    aria-hidden="true"
+                    className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-lg border-2 border-[#fff3c4]"
+                  />
+                )}
+                <SectionEmblem
+                  id={item.id}
+                  ignited={isBursting || isActive}
+                  sizeClassName="w-[18px] h-[18px]"
+                />
               </span>
-            </span>
-            <span className="sm:hidden truncate max-w-full">{item.shortLabel}</span>
-            <span className="hidden sm:inline">{item.label}</span>
-          </button>
-        );
-      })}
-    </nav>
+
+              <span className="sm:hidden truncate max-w-[58px]">{item.shortLabel}</span>
+              <span className="hidden sm:inline">{item.label}</span>
+
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="hidden sm:block absolute bottom-0 inset-x-3 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#fae39c] to-transparent"
+                />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Subtle Desktop Scroll Arrow (Left in RTL = End) */}
+      <button
+        type="button"
+        onClick={() => scrollStripBy(-220)}
+        aria-label="خشاندن بۆ چەپ"
+        className="hidden sm:flex items-center justify-center w-7 h-8 rounded-lg text-[#d7b264]/80 hover:text-[#fff3c4] hover:bg-[#d7b264]/12 transition-colors shrink-0 cursor-pointer"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+    </div>
   );
 
   if (variant === 'hero-floating') {
     return (
-      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex justify-center px-2 sm:px-0">
+      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex justify-center px-2 sm:px-4">
         {navBar}
       </div>
     );
   }
 
   return (
-    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] border-b border-[#d7b264]/28 bg-[#051411]/94 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
-      <div className="max-w-5xl mx-auto px-2.5 sm:px-6 h-14 flex items-center justify-center">
+    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] border-b border-[#d7b264]/30 bg-[#051411]/95 backdrop-blur-md shadow-[0_6px_26px_rgba(0,0,0,0.48)]">
+      <div className="max-w-5xl mx-auto px-2 sm:px-6 py-1.5 flex items-center justify-center">
         {navBar}
       </div>
     </header>
