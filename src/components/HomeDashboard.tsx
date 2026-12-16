@@ -115,6 +115,25 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [ignitedAction, setIgnitedAction] = useState<string | null>(null);
   const zikrAudioRef = useRef<HTMLAudioElement | null>(null);
   const navTimerRef = useRef<number | null>(null);
+  const heroCardRef = useRef<HTMLElement | null>(null);
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return;
+    const el = heroCardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    el.style.setProperty('--hero-ry', `${(nx * 4.4).toFixed(2)}deg`);
+    el.style.setProperty('--hero-rx', `${(-ny * 3.4).toFixed(2)}deg`);
+  };
+
+  const handleHeroPointerLeave = () => {
+    const el = heroCardRef.current;
+    if (!el) return;
+    el.style.setProperty('--hero-ry', '0deg');
+    el.style.setProperty('--hero-rx', '0deg');
+  };
 
   const quote = DAILY_AYAH_QUOTES[quoteIdx];
   const dailyZikr = DAILY_ZIKR_QUOTES[zikrIdx];
@@ -466,285 +485,261 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       {/* Main Imperial Content Column */}
       <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-5">
-        {/* 1. Unified Royal Mihrab Sanctuary Hero Card (Preserves Hanging Brass Lanterns + Eliminates Redundancy) */}
-        <section className="emerald-card-featured royal-card-interactive relative rounded-[26px] overflow-hidden border border-[#fae39c]/45 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)]">
-          {/* Inner Recessed Antique-Gold Hairline Architectural Frame */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-2 sm:inset-2.5 rounded-[20px] border border-[#d7b264]/20 z-20"
-          />
+        {/* 1. 3D Royal Mihrab & Illuminated Mushaf Sanctuary Hero Card */}
+        <div className="hero-3d-stage">
+          <section
+            ref={heroCardRef}
+            onPointerMove={handleHeroPointerMove}
+            onPointerLeave={handleHeroPointerLeave}
+            className="hero-3d-card relative rounded-[28px] border border-[#fae39c]/48 ring-1 ring-[#fff8dc]/12 shadow-[0_32px_74px_-18px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,248,214,0.3)] bg-[#04120e]"
+          >
+            {/* Inner Clipped Container Preserving 3D Depth Layers Outside */}
+            <div className="relative rounded-[27px] overflow-hidden bg-[#04120e]">
+              {/* Crystal-Clear Unobstructed 3D Mihrab & Illuminated Mushaf Stage */}
+              <div className="relative aspect-[1376/768] sm:aspect-auto sm:h-[290px] lg:h-[340px] w-full overflow-hidden">
+                {/* Exact Aspect-Locked Artwork + Wall-Lantern Illumination Stage */}
+                <div className="relative w-full h-full sm:absolute sm:left-0 sm:top-1/2 sm:-translate-y-1/2 sm:aspect-[1376/768] sm:h-auto">
+                  <div className="hero-3d-artwork-breath relative w-full h-full">
+                    <img
+                      src={royalHeroImg}
+                      alt="میحرابا شاهانە و مصحەفا رۆناک"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover opacity-100 select-none contrast-[1.05] saturate-[1.1]"
+                    />
 
-          {/* Clipped Mihrab Backdrop, Atmospheric Vignette, Hanging Royal Lanterns & Light Motes */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <img
-              src={royalHeroImg}
-              alt="میحرابا شاهانە و مصحەفا رۆناک"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-[center_24%] opacity-75 sm:opacity-85 select-none"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-[#04110e]/35 via-[#061814]/72 to-[#051410]/96"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_22%,rgba(250,224,140,0.16),transparent_62%)]"
-            />
+                    {/* Living Animated Candlelight Radiating Directly From the 2 Wall Lanterns Inside the Image */}
+                    {[
+                      { left: '8.3%', top: '49%', glowDelay: '0s' },
+                      { left: '91.7%', top: '49%', glowDelay: '-2.1s' },
+                    ].map((wallLantern, idx) => (
+                      <div
+                        key={idx}
+                        aria-hidden="true"
+                        style={{ left: wallLantern.left, top: wallLantern.top }}
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                      >
+                        {/* Wide Warm Amber Spill Onto Adjacent Emerald Columns & Alcoves */}
+                        <div
+                          style={{
+                            animationDelay: wallLantern.glowDelay,
+                            background:
+                              'radial-gradient(circle, rgba(255,236,158,0.68) 0%, rgba(245,179,66,0.34) 36%, rgba(217,119,6,0.12) 60%, transparent 76%)',
+                          }}
+                          className="royal-lantern-light mix-blend-screen w-24 h-28 sm:w-40 sm:h-48 rounded-full blur-xl"
+                        />
+                        {/* Soft Vertical Light Ray Grazing Marble Floor */}
+                        <div
+                          style={{
+                            animationDelay: wallLantern.glowDelay,
+                            background:
+                              'linear-gradient(to bottom, rgba(255,244,199,0.45) 0%, rgba(245,186,74,0.18) 55%, transparent 100%)',
+                          }}
+                          className="royal-lantern-light mix-blend-screen absolute top-2 w-8 h-20 sm:w-12 sm:h-32 rounded-full blur-md"
+                        />
+                        {/* Flickering Bright Candle Core Inside the Wall Lantern Glass */}
+                        <div
+                          style={{
+                            animationDelay: wallLantern.glowDelay,
+                            background:
+                              'radial-gradient(circle, rgba(255,253,235,0.95) 0%, rgba(253,224,71,0.58) 48%, transparent 78%)',
+                          }}
+                          className="royal-candle-core mix-blend-screen absolute w-6 h-10 sm:w-10 sm:h-14 rounded-full blur-[3px]"
+                        />
+                      </div>
+                    ))}
 
-            {/* Delicate Illuminated Crown Arch Line Connecting the Lanterns */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 800 90"
-              preserveAspectRatio="none"
-              className="absolute top-0 inset-x-0 w-full h-14 sm:h-20 text-[#fae39c]/35"
-              fill="none"
-            >
-              <path
-                d="M0 18 Q200 72 400 8 Q600 72 800 18"
-                stroke="currentColor"
-                strokeWidth="1.15"
-              />
-              <circle cx="400" cy="10" r="3" fill="#fae39c" fillOpacity="0.65" />
-            </svg>
+                    {/* Subtle Warm Volumetric Light & Motes Rising From the Open Mushaf */}
+                    <div
+                      aria-hidden="true"
+                      className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute left-1/2 top-[60%] -translate-x-1/2 -translate-y-1/2 w-48 sm:w-72 h-28 rounded-full blur-2xl"
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(255,232,150,0.28) 0%, rgba(217,119,6,0.1) 48%, transparent 74%)',
+                      }}
+                    />
+                    {[
+                      { left: '46%', top: '54%', delay: '0s', size: 'w-1.5 h-1.5' },
+                      { left: '50%', top: '47%', delay: '1.1s', size: 'w-2 h-2' },
+                      { left: '54%', top: '53%', delay: '2.2s', size: 'w-1.5 h-1.5' },
+                      { left: '48%', top: '41%', delay: '1.7s', size: 'w-1 h-1' },
+                      { left: '52%', top: '40%', delay: '2.8s', size: 'w-1 h-1' },
+                    ].map((mote, idx) => (
+                      <span
+                        key={idx}
+                        aria-hidden="true"
+                        style={{ left: mote.left, top: mote.top, animationDelay: mote.delay }}
+                        className={`royal-mote pointer-events-none absolute ${mote.size} rounded-full bg-[#fff7d6] shadow-[0_0_10px_#fae39c]`}
+                      />
+                    ))}
+                  </div>
+                </div>
 
-            {/* 4 Illuminated Ivory-Gold Arabesque Corner Flourishes */}
-            <svg aria-hidden="true" className="absolute top-3 start-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/65" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
-              <path d="M2 15V2H15M5 11V5H11M2 8C6 8 8 6 8 2" />
-            </svg>
-            <svg aria-hidden="true" className="absolute top-3 end-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/65" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
-              <path d="M13 2H26V15M17 5H23V11M20 2C20 6 22 8 26 8" />
-            </svg>
-            <svg aria-hidden="true" className="absolute bottom-3 start-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/55" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
-              <path d="M2 13V26H15M5 17V23H11M2 20C6 20 8 22 8 26" />
-            </svg>
-            <svg aria-hidden="true" className="absolute bottom-3 end-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/55" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
-              <path d="M26 13V26H13M23 17V23H17M26 20C22 20 20 22 20 26" />
-            </svg>
-
-            {/* Two Hanging Royal Brass Lanterns with Continuous Moving Golden Candle Glow */}
-            {[
-              { side: 'start-1.5 sm:start-7', swingCls: 'royal-lantern-swing', glowDelay: '0s' },
-              { side: 'end-1.5 sm:end-7', swingCls: 'royal-lantern-swing-delayed', glowDelay: '-1.9s' },
-            ].map((lantern, idx) => (
-              <div
-                key={idx}
-                aria-hidden="true"
-                className={`absolute top-0 ${lantern.side} w-14 sm:w-24 flex flex-col items-center z-10`}
-              >
+                {/* Top Edge Scrim Only (Leaves Central Mihrab & Open Mushaf 100% Clear) */}
                 <div
-                  style={{
-                    animationDelay: lantern.glowDelay,
-                    background:
-                      'radial-gradient(circle, rgba(255,232,148,0.62) 0%, rgba(242,190,84,0.3) 44%, transparent 74%)',
-                  }}
-                  className="royal-lantern-light absolute top-7 sm:top-9 w-24 h-24 sm:w-36 sm:h-36 rounded-full blur-xl"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#03100d]/75 via-[#03100d]/30 to-transparent"
                 />
+                {/* Soft Bottom Seam Blending Marble Floor Into Sanctuary Deck */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#04120e] via-[#04120e]/75 to-transparent"
+                />
+
+                {/* 3D Pointed Mihrab Archway Gold Trim Frame */}
                 <svg
-                  viewBox="0 0 64 132"
-                  className={`${lantern.swingCls} relative w-11 sm:w-20 h-24 sm:h-36`}
+                  aria-hidden="true"
+                  viewBox="0 0 900 260"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-0 w-full h-full"
                   fill="none"
                 >
                   <defs>
-                    <linearGradient id={`lanternGold-${idx}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#fff7d6" />
-                      <stop offset="48%" stopColor="#ebc063" />
-                      <stop offset="100%" stopColor="#9c6c1d" />
+                    <linearGradient id="archRim3D" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#8d5e14" stopOpacity="0.3" />
+                      <stop offset="18%" stopColor="#fae7a5" stopOpacity="0.72" />
+                      <stop offset="50%" stopColor="#fff9e2" stopOpacity="0.92" />
+                      <stop offset="82%" stopColor="#fae7a5" stopOpacity="0.72" />
+                      <stop offset="100%" stopColor="#8d5e14" stopOpacity="0.3" />
                     </linearGradient>
                   </defs>
-                  {/* Mounting Chain & Wall Bracket */}
-                  <line x1="32" y1="0" x2="32" y2="28" stroke="#e3b659" strokeWidth="1.8" strokeDasharray="3 2" />
-                  <circle cx="32" cy="30" r="3" stroke="#fff3c4" strokeWidth="1.4" fill="#09211b" />
-                  {/* Dome Cap */}
                   <path
-                    d="M21 44C21 37 26 33 32 33C38 33 43 37 43 44H21Z"
-                    fill={`url(#lanternGold-${idx})`}
-                    stroke="#fff4c7"
-                    strokeWidth="1.1"
-                  />
-                  {/* Ornate Lantern Body */}
-                  <path
-                    d="M19 44H45L49 52L43 88H21L15 52L19 44Z"
-                    fill="#1a1408"
-                    fillOpacity="0.88"
-                    stroke={`url(#lanternGold-${idx})`}
+                    d="M14 256 L14 115 Q16 26 146 22 Q325 18 450 5 Q575 18 754 22 Q884 26 886 115 L886 256"
+                    stroke="url(#archRim3D)"
                     strokeWidth="1.6"
-                    strokeLinejoin="round"
-                  />
-                  {/* Inner Glowing Warm Glass & Flickering Candle Core */}
-                  <path
-                    d="M23 50H41L43.5 55L39.5 83H24.5L20.5 55L23 50Z"
-                    fill="#fbbf24"
-                    fillOpacity="0.34"
-                    stroke="#fae7a5"
-                    strokeWidth="0.8"
-                  />
-                  <ellipse
-                    cx="32"
-                    cy="67"
-                    rx="7.5"
-                    ry="11"
-                    fill="#fff4c7"
-                    fillOpacity="0.85"
-                    className="royal-candle-core"
                   />
                   <path
-                    d="M32 56C35 61 36 67 32 72C28 67 29 61 32 56Z"
-                    fill="#ffffff"
-                    className="royal-candle-core"
+                    d="M22 252 L22 118 Q24 34 152 30 Q330 26 450 13 Q570 26 748 30 Q876 34 878 118 L878 252"
+                    stroke="url(#archRim3D)"
+                    strokeWidth="0.7"
+                    strokeOpacity="0.55"
                   />
-                  {/* Filigree Vertical Ribs */}
-                  <path d="M27 44V88M37 44V88" stroke="#e3b659" strokeWidth="1" strokeOpacity="0.7" />
-                  {/* Lower Finial */}
-                  <path d="M25 88H39L35 96H29L25 88Z" fill={`url(#lanternGold-${idx})`} />
-                  <path d="M32 96V105" stroke="#fae7a5" strokeWidth="1.5" strokeLinecap="round" />
-                  <circle cx="32" cy="107" r="2.2" fill="#fff3c4" />
                 </svg>
+
+                {/* Quiet Unboxed Hijri Date Perched Cleanly at Top Crown Apex */}
+                <div className="pointer-events-none absolute inset-x-0 top-3 sm:top-4 flex items-center justify-center z-20 px-16">
+                  <div className="flex items-center gap-2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#fff4c7] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+                    <span className="h-px w-4 sm:w-8 bg-gradient-to-l from-[#fae39c]/80 to-transparent" aria-hidden="true" />
+                    <span>{prayerData?.hijriDate ?? 'دەمێ کۆچی'}</span>
+                    <span className="h-px w-4 sm:w-8 bg-gradient-to-r from-[#fae39c]/80 to-transparent" aria-hidden="true" />
+                  </div>
+                </div>
               </div>
-            ))}
 
-            {/* Living Ascending Golden Light Motes & Breathing Mihrab Halo */}
-            <div
-              className="royal-emblem-pulse absolute left-1/2 top-10 sm:top-14 -translate-x-1/2 w-64 h-36 rounded-full blur-2xl"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(250,224,140,0.24) 0%, rgba(16,185,129,0.08) 55%, transparent 75%)',
-              }}
-            />
-            {[
-              { left: '41%', top: '34%', delay: '0s', size: 'w-1.5 h-1.5' },
-              { left: '49%', top: '28%', delay: '1.1s', size: 'w-2 h-2' },
-              { left: '54%', top: '36%', delay: '2.2s', size: 'w-1.5 h-1.5' },
-              { left: '59%', top: '30%', delay: '0.7s', size: 'w-1.5 h-1.5' },
-              { left: '35%', top: '26%', delay: '1.8s', size: 'w-1 h-1' },
-              { left: '64%', top: '25%', delay: '2.9s', size: 'w-1 h-1' },
-            ].map((mote, idx) => (
-              <span
-                key={idx}
-                style={{ left: mote.left, top: mote.top, animationDelay: mote.delay }}
-                className={`royal-mote absolute ${mote.size} rounded-full bg-[#fff3c4] shadow-[0_0_10px_#fae39c]`}
-              />
-            ))}
-          </div>
+              {/* Lower 3D Sanctuary Title, Progress & Tactile Actions Deck */}
+              <div className="hero-3d-depth-mid relative z-10 px-4 sm:px-10 pt-2 pb-6 sm:pb-8 flex flex-col items-center text-center bg-gradient-to-b from-[#04120e] via-[#051813] to-[#030d0a]">
+                {/* Carved 3D Gold Threshold Divider */}
+                <div className="mb-3 flex items-center justify-center gap-2.5 w-full max-w-xs" aria-hidden="true">
+                  <span className="h-px flex-1 bg-gradient-to-l from-[#f2d289]/80 via-[#d7b264]/35 to-transparent" />
+                  <svg className="w-3.5 h-3.5 text-[#fff3c4] drop-shadow-[0_0_8px_rgba(250,227,156,0.75)]" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M8 0L10.1 5.9L16 8L10.1 10.1L8 16L5.9 10.1L0 8L5.9 5.9Z" />
+                  </svg>
+                  <span className="h-px flex-1 bg-gradient-to-r from-[#f2d289]/80 via-[#d7b264]/35 to-transparent" />
+                </div>
 
-          {/* Serene Centered Sanctuary Focal Stack */}
-          <div className="relative z-10 px-5 sm:px-10 pt-10 sm:pt-12 pb-6 sm:pb-8 flex flex-col items-center text-center">
-            {/* Unboxed Hijri Date Kicker */}
-            <div className="flex items-center justify-center gap-2.5 text-[11px] sm:text-xs font-medium tracking-wide text-[#f2d896]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-              <span className="h-px w-6 sm:w-10 bg-gradient-to-l from-[#f2d289]/70 to-transparent" aria-hidden="true" />
-              <span>{prayerData?.hijriDate ?? 'دەمێ کۆچی'}</span>
-              <span className="h-px w-6 sm:w-10 bg-gradient-to-r from-[#f2d289]/70 to-transparent" aria-hidden="true" />
-            </div>
+                {/* Single 3D Sculpted Gold Calligraphic Headline */}
+                <h1 className="font-amiri text-[34px] sm:text-[46px] font-bold leading-tight bg-gradient-to-b from-[#fffbe8] via-[#f0c768] to-[#9e6c1a] bg-clip-text text-transparent [filter:drop-shadow(0_2px_0_rgba(74,44,6,0.95))_drop-shadow(0_10px_22px_rgba(0,0,0,0.95))] text-balance">
+                  قورئانا پیرۆز
+                </h1>
 
-            {/* Single Monumental Display Title */}
-            <h1 className="font-amiri text-[36px] sm:text-[48px] font-bold leading-tight mt-1.5 bg-gradient-to-b from-[#fff9e2] via-[#edc366] to-[#a77521] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
-              قورئانا پیرۆز
-            </h1>
+                {/* Clean Dot-Separated Metadata (Zero Pills) */}
+                <p className="mt-1 text-[11px] sm:text-[13px] text-[#e6dfd0]/90">
+                  ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قورئان خوین
+                </p>
 
-            {/* Clean Dot-Separated Subtitle (Zero Pills) */}
-            <p className="mt-1.5 text-[11px] sm:text-[13px] text-[#e6dfd0]/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-              ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قورئان خوین
-            </p>
+                {/* Unboxed 3D Recessed Groove Progress Track */}
+                <div className="w-full max-w-md mt-4 space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs text-[#fae7a5] font-medium">
+                    <span className="truncate">
+                      {hifzBookmark
+                        ? `نیشانا حفظێ · ${hifzBookmark.surahNameAr} (${hifzBookmark.ayahNumberInSurah})`
+                        : lastRead.page > 1
+                        ? `دووماهی پەڕێ خواندێ · پەڕا ${lastRead.page} ژ ٦٠٤`
+                        : 'ئامادەیە بۆ خواندنێ · پەڕا ١ ژ ٦٠٤'}
+                    </span>
+                    <span className="font-mono-num tabular-nums text-[#f2d289] shrink-0">{mushafProgressPct}٪</span>
+                  </div>
+                  <progress
+                    value={mushafProgressPct}
+                    max={100}
+                    aria-label="پێشکەفتنا خواندنا قورئانێ"
+                    className="block h-2 w-full overflow-hidden rounded-full bg-[#020a07] border border-[#d7b264]/30 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] [&::-webkit-progress-bar]:bg-[#020a07] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fff7d6] [&::-webkit-progress-value]:via-[#e5b95b] [&::-webkit-progress-value]:to-[#a6711c] [&::-moz-progress-bar]:bg-[#e5b95b]"
+                  />
+                </div>
 
-            {/* Illuminated Octagram Hairline Divider */}
-            <div className="mt-3 mb-4 flex items-center justify-center gap-2 opacity-80" aria-hidden="true">
-              <span className="h-px w-12 sm:w-20 bg-gradient-to-l from-[#f2d289]/75 to-transparent" />
-              <svg className="w-3 h-3 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
-              </svg>
-              <span className="h-px w-12 sm:w-20 bg-gradient-to-r from-[#f2d289]/75 to-transparent" />
-            </div>
-
-            {/* Sleek Reading Progress Glass Rail */}
-            <div className="w-full max-w-md rounded-2xl bg-[#04120e]/75 border border-[#d7b264]/28 px-4 py-2.5 backdrop-blur-sm space-y-1.5 shadow-[inset_0_1px_0_rgba(255,243,196,0.08)]">
-              <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs text-[#fae7a5] font-medium">
-                <span className="truncate">
-                  {hifzBookmark
-                    ? `نیشانا حفظێ · ${hifzBookmark.surahNameAr} (${hifzBookmark.ayahNumberInSurah})`
-                    : lastRead.page > 1
-                    ? `دووماهی پەڕێ خواندێ · پەڕا ${lastRead.page} ژ ٦٠٤`
-                    : 'ئامادەیە بۆ خواندنێ · پەڕا ١ ژ ٦٠٤'}
-                </span>
-                <span className="font-mono-num tabular-nums text-[#f2d289] shrink-0">{mushafProgressPct}٪</span>
-              </div>
-              <progress
-                value={mushafProgressPct}
-                max={100}
-                aria-label="پێشکەفتنا خواندنا قورئانێ"
-                className="block h-1.5 w-full overflow-hidden rounded-full bg-[#071814] border border-[#d7b264]/25 [&::-webkit-progress-bar]:bg-[#071814] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fff3c4] [&::-webkit-progress-value]:via-[#e3b659] [&::-webkit-progress-value]:to-[#b37e24] [&::-moz-progress-bar]:bg-[#e3b659]"
-              />
-            </div>
-
-            {/* Balanced Sanctuary Action Bar */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() =>
-                  igniteAndRun('mushaf-continue', () => {
-                    if (hifzBookmark && onOpenSurah) {
-                      onOpenSurah(hifzBookmark.surahNumber, hifzBookmark.ayahNumberInSurah);
-                    } else {
-                      onOpenMushafPage(lastRead.page || 1);
-                    }
-                  })
-                }
-                className="group inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl gold-cta text-xs sm:text-sm font-bold shadow-[0_8px_26px_rgba(227,182,90,0.36)] cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0"
-              >
-                <BookOpen
-                  className={`w-4 h-4 transition-transform ${
-                    ignitedCard === 'mushaf-continue'
-                      ? 'royal-icon-ignited'
-                      : 'royal-emblem-float group-hover:scale-110'
-                  }`}
-                />
-                <span>بەردەوامیا خواندنێ</span>
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </button>
-
-              {onOpenOfflineManager && (() => {
-                const fullMushafOk =
-                  (offlineSummary?.pagesCount ?? 0) >= 604 &&
-                  (offlineSummary?.wordsCount ?? 0) >= 604;
-                const fullAudioOk = (offlineSummary?.surahsAudioCount ?? 0) >= 114;
-                const isPackComplete = fullMushafOk && fullAudioOk;
-                const hasAnyOffline =
-                  (offlineSummary?.pagesCount ?? 0) > 0 ||
-                  (offlineSummary?.surahsAudioCount ?? 0) > 0;
-                return (
+                {/* Tactile 3D Bevelled Sanctuary Buttons */}
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => pulseActionGlow('offline-pack', onOpenOfflineManager)}
-                    className={`group inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0 backdrop-blur-sm ${
-                      isPackComplete
-                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100 hover:border-emerald-300'
-                        : 'bg-[#09211b]/85 border-[#d7b264]/45 hover:border-[#fff3c4] text-[#fae7a5]'
-                    }`}
+                    onClick={() =>
+                      igniteAndRun('mushaf-continue', () => {
+                        if (hifzBookmark && onOpenSurah) {
+                          onOpenSurah(hifzBookmark.surahNumber, hifzBookmark.ayahNumberInSurah);
+                        } else {
+                          onOpenMushafPage(lastRead.page || 1);
+                        }
+                      })
+                    }
+                    className="group inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.72),0_10px_28px_rgba(227,182,90,0.4)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
                   >
-                    {isPackComplete ? (
-                      <Check className="w-4 h-4 text-emerald-300 shrink-0" />
-                    ) : (
-                      <CloudDownload
-                        className={`w-4 h-4 text-[#f2d289] shrink-0 transition-all ${
-                          ignitedAction === 'offline-pack'
-                            ? 'royal-icon-ignited'
-                            : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
-                        }`}
-                      />
-                    )}
-                    <span>
-                      {isPackComplete
-                        ? 'بێ ئینتەرنێت ئامادەیە'
-                        : hasAnyOffline
-                        ? `بێ ئینتەرنێت (${offlineSummary?.surahsAudioCount ?? 0}/١١٤)`
-                        : 'دابەزاندنا بێ ئینتەرنێت (١ کلیک)'}
-                    </span>
+                    <BookOpen
+                      className={`w-4 h-4 transition-transform ${
+                        ignitedCard === 'mushaf-continue'
+                          ? 'royal-icon-ignited'
+                          : 'royal-emblem-float group-hover:scale-110'
+                      }`}
+                    />
+                    <span>بەردەوامیا خواندنێ</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
                   </button>
-                );
-              })()}
 
-              <PWAInstallButton />
+                  {onOpenOfflineManager && (() => {
+                    const fullMushafOk =
+                      (offlineSummary?.pagesCount ?? 0) >= 604 &&
+                      (offlineSummary?.wordsCount ?? 0) >= 604;
+                    const fullAudioOk = (offlineSummary?.surahsAudioCount ?? 0) >= 114;
+                    const isPackComplete = fullMushafOk && fullAudioOk;
+                    const hasAnyOffline =
+                      (offlineSummary?.pagesCount ?? 0) > 0 ||
+                      (offlineSummary?.surahsAudioCount ?? 0) > 0;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => pulseActionGlow('offline-pack', onOpenOfflineManager)}
+                        className={`group inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-b-[3px] text-xs sm:text-sm font-semibold cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-[inset_0_1px_0_rgba(255,248,214,0.16),0_8px_20px_rgba(0,0,0,0.45)] ${
+                          isPackComplete
+                            ? 'bg-emerald-500/20 border-emerald-400/50 border-b-emerald-700 text-emerald-100 hover:border-emerald-300'
+                            : 'bg-[#0b261f] border-[#d7b264]/45 border-b-[#695220] hover:border-[#fff3c4] text-[#fae7a5]'
+                        }`}
+                      >
+                        {isPackComplete ? (
+                          <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                        ) : (
+                          <CloudDownload
+                            className={`w-4 h-4 text-[#f2d289] shrink-0 transition-all ${
+                              ignitedAction === 'offline-pack'
+                                ? 'royal-icon-ignited'
+                                : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
+                            }`}
+                          />
+                        )}
+                        <span>
+                          {isPackComplete
+                            ? 'بێ ئینتەرنێت ئامادەیە'
+                            : hasAnyOffline
+                            ? `بێ ئینتەرنێت (${offlineSummary?.surahsAudioCount ?? 0}/١١٤)`
+                            : 'دابەزاندنا بێ ئینتەرنێت (١ کلیک)'}
+                        </span>
+                      </button>
+                    );
+                  })()}
+
+                  <PWAInstallButton />
+                </div>
+              </div>
             </div>
-          </div>
-        </section>
+
+          </section>
+        </div>
 
         {/* 2. Friday-Only Smart Surah Al-Kahf Jewel Ribbon */}
         {isFriday && (

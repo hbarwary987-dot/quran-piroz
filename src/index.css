@@ -521,29 +521,29 @@ button:active svg {
 /* Continuous Mihrab Wall Lantern Swing & Moving Light Glow */
 @keyframes royalLanternSwing {
   0%, 100% {
-    transform: rotate(-3.2deg);
+    transform: rotate(-2.3deg);
   }
   50% {
-    transform: rotate(3.2deg);
+    transform: rotate(2.3deg);
   }
 }
 
 @keyframes royalLanternGlowDrift {
   0% {
-    opacity: 0.55;
-    transform: translate(-4px, -2px) scale(0.92);
+    opacity: 0.6;
+    transform: translate(-3px, -2px) scale(0.94);
   }
   33% {
-    opacity: 0.95;
-    transform: translate(4px, 3px) scale(1.14);
+    opacity: 0.96;
+    transform: translate(3px, 2px) scale(1.12);
   }
   66% {
-    opacity: 0.72;
-    transform: translate(-2px, 5px) scale(1.04);
+    opacity: 0.76;
+    transform: translate(-2px, 4px) scale(1.03);
   }
   100% {
-    opacity: 0.55;
-    transform: translate(-4px, -2px) scale(0.92);
+    opacity: 0.6;
+    transform: translate(-3px, -2px) scale(0.94);
   }
 }
 
@@ -567,17 +567,17 @@ button:active svg {
 }
 
 .royal-lantern-swing {
-  transform-origin: top center;
-  animation: royalLanternSwing 5.4s ease-in-out infinite;
+  transform-origin: 50% 4px;
+  animation: royalLanternSwing 6.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 .royal-lantern-swing-delayed {
-  transform-origin: top center;
-  animation: royalLanternSwing 5.8s ease-in-out -2.6s infinite;
+  transform-origin: 50% 4px;
+  animation: royalLanternSwing 6.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) -3.1s infinite;
 }
 
 .royal-lantern-light {
-  animation: royalLanternGlowDrift 4.2s ease-in-out infinite;
+  animation: royalLanternGlowDrift 4.6s ease-in-out infinite;
 }
 
 .royal-candle-core {
@@ -632,6 +632,40 @@ button:active svg {
   will-change: transform, opacity;
 }
 
+/* 3D Royal Mihrab Sanctuary Perspective & Volumetric Depth Layers */
+.hero-3d-stage {
+  perspective: 1350px;
+}
+
+.hero-3d-card {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--hero-rx, 0deg)) rotateY(var(--hero-ry, 0deg));
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 380ms ease;
+  will-change: transform;
+}
+
+.hero-3d-depth-mid {
+  transform: translateZ(16px);
+}
+
+.hero-3d-depth-front {
+  transform: translateZ(32px);
+}
+
+@keyframes heroMihrabBreath {
+  0%, 100% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.045) translate3d(0, -3px, 0);
+  }
+}
+
+.hero-3d-artwork-breath {
+  animation: heroMihrabBreath 14s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -642,6 +676,9 @@ button:active svg {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .hero-3d-card {
+    transform: none !important;
   }
 }
 
