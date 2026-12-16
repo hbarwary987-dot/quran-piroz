@@ -640,6 +640,14 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   const pageSoundCtxRef = useRef<AudioContext | null>(null);
   const mushafTouchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeAxisLockRef = useRef<'h' | 'v' | null>(null);
+  const mushafBodyRef = useRef<HTMLDivElement | null>(null);
+  const [mushafDims, setMushafDims] = useState<{
+    containerWidth: number;
+    viewportWidth: number;
+  }>(() => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+    return { containerWidth: Math.max(260, vw - 52), viewportWidth: vw };
+  });
 
   const surahMeta = SURAHS.find((s) => s.number === surahNumber) ?? SURAHS[0];
 
@@ -735,6 +743,33 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       prevPageNumRef.current = mushafPage;
     }
   }, [mushafPage]);
+
+  useEffect(() => {
+    if (mode !== 'mushaf') return;
+    const el = mushafBodyRef.current;
+    if (!el) return;
+
+    const updateDims = () => {
+      const w = el.clientWidth;
+      const vw = typeof window !== 'undefined' ? window.innerWidth : w;
+      if (w > 0) {
+        setMushafDims((prev) =>
+          Math.abs(prev.containerWidth - w) < 2 && Math.abs(prev.viewportWidth - vw) < 2
+            ? prev
+            : { containerWidth: w, viewportWidth: vw }
+        );
+      }
+    };
+
+    updateDims();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateDims);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateDims);
+    return () => window.removeEventListener('resize', updateDims);
+  }, [mode, loading, wordsReadyPage, mushafPage]);
 
   useEffect(() => {
     continuousWordPenRef.current = continuousWordPen;
@@ -1503,6 +1538,75 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
     return slots;
   }, [pageData, pageWordsMap, wordsReadyPage, mushafPage]);
 
+  // Prevent orphan blank gaps when narrow screens or enlarged +A zoom cause single Madinah lines to wrap
+  const { displayMushafSlots, useContinuousMushafFlow } = useMemo(() => {
+    if (!mushafLines) {
+      return { displayMushafSlots: null as MushafLineSlot[] | null, useContinuousMushafFlow: false };
+    }
+    if (mushafPage <= 2) {
+      return { displayMushafSlots: mushafLines, useContinuousMushafFlow: false };
+    }
+
+    const minFontPx = Math.max(12, Math.round(fontScale * 0.56));
+    const vwFontPx = ((fontScale / 24) * 4.75 * mushafDims.viewportWidth) / 100;
+    const effectiveFontPx = Math.min(fontScale, Math.max(minFontPx, vwFontPx));
+
+    let maxLineBaseUnits = 0;
+    for (const s of mushafLines) {
+      if (s.kind !== 'words') continue;
+      const units = s.tokens.reduce((acc, tk) => {
+        if (tk.charType === 'end') return acc + 4.2;
+        const base = tk.textUthmani.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+        return acc + base.length + 1;
+      }, 0);
+      if (units > maxLineBaseUnits) maxLineBaseUnits = units;
+    }
+
+    const requiredWidth = Math.max(460, maxLineBaseUnits * effectiveFontPx * 0.5);
+    const shouldFlow = mushafDims.containerWidth < requiredWidth;
+    if (!shouldFlow) {
+      return { displayMushafSlots: mushafLines, useContinuousMushafFlow: false };
+    }
+
+    const merged: MushafLineSlot[] = [];
+    let pendingWords: WordToken[] = [];
+    let pendingCount = 0;
+    let pendingSingleCentered = false;
+
+    const flushWords = () => {
+      if (pendingWords.length > 0) {
+        merged.push({
+          kind: 'words',
+          tokens: pendingWords,
+          isShortCentered: pendingCount === 1 && pendingSingleCentered,
+        });
+        pendingWords = [];
+        pendingCount = 0;
+        pendingSingleCentered = false;
+      }
+    };
+
+    for (const slot of mushafLines) {
+      if (slot.kind === 'words') {
+        if (pendingCount === 0) {
+          pendingSingleCentered = slot.isShortCentered;
+        } else {
+          pendingSingleCentered = false;
+        }
+        pendingWords.push(...slot.tokens);
+        pendingCount += 1;
+      } else if (slot.kind === 'empty') {
+        continue;
+      } else {
+        flushWords();
+        merged.push(slot);
+      }
+    }
+    flushWords();
+
+    return { displayMushafSlots: merged, useContinuousMushafFlow: true };
+  }, [mushafLines, mushafPage, fontScale, mushafDims]);
+
   const handleCopy = (ayah: AyahData) => {
     const s = SURAHS.find((item) => item.number === ayah.surahNumber);
     const trans = lang === 'en' ? ayah.textEn : ayah.textKu;
@@ -2113,8 +2217,9 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 </div>
 
                 {/* 15-LINE PRINTED MUSHAF BODY */}
-                {mushafLines ? (
+                {displayMushafSlots ? (
                   <div
+                    ref={mushafBodyRef}
                     dir="rtl"
                     style={{
                       fontSize: `clamp(${Math.max(
@@ -2128,7 +2233,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                         : 'space-y-1 sm:space-y-1.5'
                     }`}
                   >
-                    {mushafLines.map((slot, lineIdx) => {
+                    {displayMushafSlots.map((slot, lineIdx) => {
                       if (slot.kind === 'surah-banner') {
                         const sMeta = SURAHS.find((s) => s.number === slot.surahNumber);
                         const firstOfSurah = ayahByKey.get(`${slot.surahNumber}:1`);
@@ -2211,7 +2316,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                           key={`line-words-${lineIdx}`}
                           className="relative group/line"
                         >
-                          {lineHizbInfo && (
+                          {!useContinuousMushafFlow && lineHizbInfo && (
                             <span
                               className="hidden sm:flex items-center justify-center absolute -start-6 top-1/2 -translate-y-1/2"
                             >
@@ -2223,7 +2328,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                             </span>
                           )}
 
-                          {isSajdaLine && (
+                          {!useContinuousMushafFlow && isSajdaLine && (
                             <span
                               title="سجدة التلاوة"
                               className={`hidden sm:flex items-center justify-center absolute -end-6 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border text-xs select-none ${
