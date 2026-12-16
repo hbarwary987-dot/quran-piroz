@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import royalHeroImg from '../assets/images/royal_mihrab_mushaf_hero_1796818937040.jpg';
 import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
-import mushafBannerImg from '../assets/images/mushaf_banner_scene_1796815682395.jpg';
 import {
   AppTab,
   CityPreset,
@@ -372,56 +371,177 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   return (
     <div className="relative pb-28">
 
-      {/* Living Imperial Architectural Mihrab Hero */}
-      <section className="relative w-full z-30">
-        <div className="relative max-w-5xl mx-auto">
-          {/* Clipped Visual Backdrop Layer (keeps dropdown unclipped outside) */}
+      {/* Portaled City Picker Modal Sheet (Always Unclipped & Accessible) */}
+      {cityPickerOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[85] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setCityPickerOpen(false)}
+          >
+            <div
+              dir="rtl"
+              onClick={(e) => e.stopPropagation()}
+              className="mushaf-sheet-enter w-full sm:max-w-md max-h-[80vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#071915] border border-[#f2d289]/55 p-4 sm:p-5 space-y-3 shadow-[0_22px_50px_rgba(0,0,0,0.92)]"
+            >
+              <div className="flex items-center justify-between border-b border-[#d7b264]/25 pb-3">
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#f5d27b]" />
+                  <h3 className="text-sm font-bold text-[#fae7a5]">هەلبژارتنا باژێڕی</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCityPickerOpen(false)}
+                  aria-label="گرتن"
+                  className="w-9 h-9 rounded-full bg-white/8 border border-white/15 text-[#f4f1e8] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={gpsDetecting}
+                onClick={async () => {
+                  setGpsDetecting(true);
+                  try {
+                    const detected = await detectUserLocationCity({
+                      allowIpFallback: true,
+                      highAccuracy: true,
+                    });
+                    onSelectCity(detected.city);
+                    setCityPickerOpen(false);
+                  } catch {
+                    // ignore and keep modal open
+                  } finally {
+                    setGpsDetecting(false);
+                  }
+                }}
+                className={`w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer border transition-colors ${
+                  selectedCity.id === 'gps'
+                    ? 'gold-cta border-transparent'
+                    : 'bg-[#0e2d23] border-[#d7b264]/45 text-[#fae7a5] hover:border-[#f5d27b]'
+                }`}
+              >
+                {gpsDetecting ? (
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                ) : (
+                  <MapPin className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {gpsDetecting
+                    ? 'دیارکرنا جهی...'
+                    : selectedCity.id === 'gps' && selectedCity.nameKu !== 'جهێ من (GPS)'
+                    ? `ئۆتۆماتیک چالاکە · ${selectedCity.nameKu}`
+                    : 'جهێ من ب ئۆتۆماتیک دیاربکە'}
+                </span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                {CITY_PRESETS.map((city) => {
+                  const active = city.id === selectedCity.id;
+                  return (
+                    <button
+                      key={city.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectCity(city);
+                        setCityPickerOpen(false);
+                      }}
+                      className={`flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm transition-colors cursor-pointer border ${
+                        active
+                          ? 'gold-cta border-transparent font-bold'
+                          : 'bg-[#0b231c] border-[#d7b264]/25 text-[#e8e4d8] hover:border-[#f2d289]/60'
+                      }`}
+                    >
+                      <span className="truncate">{city.nameKu}</span>
+                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Main Imperial Content Column */}
+      <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-5">
+        {/* 1. Unified Royal Mihrab Sanctuary Hero Card (Preserves Hanging Brass Lanterns + Eliminates Redundancy) */}
+        <section className="emerald-card-featured royal-card-interactive relative rounded-[26px] overflow-hidden border border-[#fae39c]/45 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)]">
+          {/* Inner Recessed Antique-Gold Hairline Architectural Frame */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2 sm:inset-2.5 rounded-[20px] border border-[#d7b264]/20 z-20"
+          />
+
+          {/* Clipped Mihrab Backdrop, Atmospheric Vignette, Hanging Royal Lanterns & Light Motes */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <img
               src={royalHeroImg}
               alt="میحرابا شاهانە و مصحەفا رۆناک"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-center mask-hero-arch select-none"
+              className="absolute inset-0 w-full h-full object-cover object-[center_24%] opacity-75 sm:opacity-85 select-none"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-[#04110e]/10 via-[#04110e]/35 to-[#04110e]"
+              className="absolute inset-0 bg-gradient-to-b from-[#04110e]/35 via-[#061814]/72 to-[#051410]/96"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#04110e] via-[#04110e]/85 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-y-0 start-0 w-24 bg-gradient-to-l from-transparent to-[#04110e] hidden lg:block"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-y-0 end-0 w-24 bg-gradient-to-r from-transparent to-[#04110e] hidden lg:block"
+              className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_22%,rgba(250,224,140,0.16),transparent_62%)]"
             />
 
-            {/* Two Hanging Royal Brass Lanterns Mounted on Mihrab Walls with Continuous Moving Golden Light */}
+            {/* Delicate Illuminated Crown Arch Line Connecting the Lanterns */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 800 90"
+              preserveAspectRatio="none"
+              className="absolute top-0 inset-x-0 w-full h-14 sm:h-20 text-[#fae39c]/35"
+              fill="none"
+            >
+              <path
+                d="M0 18 Q200 72 400 8 Q600 72 800 18"
+                stroke="currentColor"
+                strokeWidth="1.15"
+              />
+              <circle cx="400" cy="10" r="3" fill="#fae39c" fillOpacity="0.65" />
+            </svg>
+
+            {/* 4 Illuminated Ivory-Gold Arabesque Corner Flourishes */}
+            <svg aria-hidden="true" className="absolute top-3 start-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/65" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <path d="M2 15V2H15M5 11V5H11M2 8C6 8 8 6 8 2" />
+            </svg>
+            <svg aria-hidden="true" className="absolute top-3 end-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/65" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <path d="M13 2H26V15M17 5H23V11M20 2C20 6 22 8 26 8" />
+            </svg>
+            <svg aria-hidden="true" className="absolute bottom-3 start-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/55" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <path d="M2 13V26H15M5 17V23H11M2 20C6 20 8 22 8 26" />
+            </svg>
+            <svg aria-hidden="true" className="absolute bottom-3 end-3 w-6 h-6 sm:w-7 sm:h-7 text-[#fae39c]/55" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <path d="M26 13V26H13M23 17V23H17M26 20C22 20 20 22 20 26" />
+            </svg>
+
+            {/* Two Hanging Royal Brass Lanterns with Continuous Moving Golden Candle Glow */}
             {[
-              { side: 'start-2 sm:start-10', swingCls: 'royal-lantern-swing', glowDelay: '0s' },
-              { side: 'end-2 sm:end-10', swingCls: 'royal-lantern-swing-delayed', glowDelay: '-1.9s' },
+              { side: 'start-1.5 sm:start-7', swingCls: 'royal-lantern-swing', glowDelay: '0s' },
+              { side: 'end-1.5 sm:end-7', swingCls: 'royal-lantern-swing-delayed', glowDelay: '-1.9s' },
             ].map((lantern, idx) => (
               <div
                 key={idx}
                 aria-hidden="true"
-                className={`absolute top-0 ${lantern.side} w-20 sm:w-28 flex flex-col items-center z-10`}
+                className={`absolute top-0 ${lantern.side} w-14 sm:w-24 flex flex-col items-center z-10`}
               >
-                {/* Continuous Moving Warm Golden Light Halo Behind Lantern */}
                 <div
                   style={{
                     animationDelay: lantern.glowDelay,
                     background:
-                      'radial-gradient(circle, rgba(255,232,148,0.68) 0%, rgba(242,190,84,0.34) 42%, transparent 72%)',
+                      'radial-gradient(circle, rgba(255,232,148,0.62) 0%, rgba(242,190,84,0.3) 44%, transparent 74%)',
                   }}
-                  className="royal-lantern-light absolute top-8 sm:top-10 w-28 h-28 sm:w-36 sm:h-36 rounded-full blur-xl"
+                  className="royal-lantern-light absolute top-7 sm:top-9 w-24 h-24 sm:w-36 sm:h-36 rounded-full blur-xl"
                 />
                 <svg
                   viewBox="0 0 64 132"
-                  className={`${lantern.swingCls} relative w-14 sm:w-20 h-28 sm:h-36`}
+                  className={`${lantern.swingCls} relative w-11 sm:w-20 h-24 sm:h-36`}
                   fill="none"
                 >
                   <defs>
@@ -482,21 +602,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               </div>
             ))}
 
-            {/* Living Ascending Golden Light Motes & Breathing Mushaf Halo */}
+            {/* Living Ascending Golden Light Motes & Breathing Mihrab Halo */}
             <div
-              className="royal-emblem-pulse absolute left-1/2 top-16 sm:top-20 -translate-x-1/2 w-56 h-32 rounded-full blur-2xl"
+              className="royal-emblem-pulse absolute left-1/2 top-10 sm:top-14 -translate-x-1/2 w-64 h-36 rounded-full blur-2xl"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(250,224,140,0.28) 0%, rgba(16,185,129,0.08) 55%, transparent 75%)',
+                  'radial-gradient(circle, rgba(250,224,140,0.24) 0%, rgba(16,185,129,0.08) 55%, transparent 75%)',
               }}
             />
             {[
-              { left: '42%', top: '44%', delay: '0s', size: 'w-1.5 h-1.5' },
-              { left: '48%', top: '40%', delay: '1.1s', size: 'w-2 h-2' },
-              { left: '53%', top: '46%', delay: '2.2s', size: 'w-1.5 h-1.5' },
-              { left: '58%', top: '42%', delay: '0.7s', size: 'w-1.5 h-1.5' },
-              { left: '36%', top: '38%', delay: '1.8s', size: 'w-1 h-1' },
-              { left: '63%', top: '37%', delay: '2.9s', size: 'w-1 h-1' },
+              { left: '41%', top: '34%', delay: '0s', size: 'w-1.5 h-1.5' },
+              { left: '49%', top: '28%', delay: '1.1s', size: 'w-2 h-2' },
+              { left: '54%', top: '36%', delay: '2.2s', size: 'w-1.5 h-1.5' },
+              { left: '59%', top: '30%', delay: '0.7s', size: 'w-1.5 h-1.5' },
+              { left: '35%', top: '26%', delay: '1.8s', size: 'w-1 h-1' },
+              { left: '64%', top: '25%', delay: '2.9s', size: 'w-1 h-1' },
             ].map((mote, idx) => (
               <span
                 key={idx}
@@ -506,192 +626,56 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             ))}
           </div>
 
-          {/* Portaled City Picker Modal Sheet (Always Unclipped & Accessible) */}
-          {cityPickerOpen &&
-            createPortal(
-              <div
-                className="fixed inset-0 z-[85] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-                onClick={() => setCityPickerOpen(false)}
-              >
-                <div
-                  dir="rtl"
-                  onClick={(e) => e.stopPropagation()}
-                  className="mushaf-sheet-enter w-full sm:max-w-md max-h-[80vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#071915] border border-[#f2d289]/55 p-4 sm:p-5 space-y-3 shadow-[0_22px_50px_rgba(0,0,0,0.92)]"
-                >
-                  <div className="flex items-center justify-between border-b border-[#d7b264]/25 pb-3">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-[#f5d27b]" />
-                      <h3 className="text-sm font-bold text-[#fae7a5]">هەلبژارتنا باژێڕی</h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setCityPickerOpen(false)}
-                      aria-label="گرتن"
-                      className="w-9 h-9 rounded-full bg-white/8 border border-white/15 text-[#f4f1e8] flex items-center justify-center cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
+          {/* Serene Centered Sanctuary Focal Stack */}
+          <div className="relative z-10 px-5 sm:px-10 pt-10 sm:pt-12 pb-6 sm:pb-8 flex flex-col items-center text-center">
+            {/* Unboxed Hijri Date Kicker */}
+            <div className="flex items-center justify-center gap-2.5 text-[11px] sm:text-xs font-medium tracking-wide text-[#f2d896]/90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+              <span className="h-px w-6 sm:w-10 bg-gradient-to-l from-[#f2d289]/70 to-transparent" aria-hidden="true" />
+              <span>{prayerData?.hijriDate ?? 'دەمێ کۆچی'}</span>
+              <span className="h-px w-6 sm:w-10 bg-gradient-to-r from-[#f2d289]/70 to-transparent" aria-hidden="true" />
+            </div>
 
-                  <button
-                    type="button"
-                    disabled={gpsDetecting}
-                    onClick={async () => {
-                      setGpsDetecting(true);
-                      try {
-                        const detected = await detectUserLocationCity({
-                          allowIpFallback: true,
-                          highAccuracy: true,
-                        });
-                        onSelectCity(detected.city);
-                        setCityPickerOpen(false);
-                      } catch {
-                        // ignore and keep modal open
-                      } finally {
-                        setGpsDetecting(false);
-                      }
-                    }}
-                    className={`w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold cursor-pointer border transition-colors ${
-                      selectedCity.id === 'gps'
-                        ? 'gold-cta border-transparent'
-                        : 'bg-[#0e2d23] border-[#d7b264]/45 text-[#fae7a5] hover:border-[#f5d27b]'
-                    }`}
-                  >
-                    {gpsDetecting ? (
-                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                    ) : (
-                      <MapPin className="w-4 h-4 shrink-0" />
-                    )}
-                    <span>
-                      {gpsDetecting
-                        ? 'دیارکرنا جهی...'
-                        : selectedCity.id === 'gps' && selectedCity.nameKu !== 'جهێ من (GPS)'
-                        ? `ئۆتۆماتیک چالاکە · ${selectedCity.nameKu}`
-                        : 'جهێ من ب ئۆتۆماتیک دیاربکە'}
-                    </span>
-                  </button>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {CITY_PRESETS.map((city) => {
-                      const active = city.id === selectedCity.id;
-                      return (
-                        <button
-                          key={city.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectCity(city);
-                            setCityPickerOpen(false);
-                          }}
-                          className={`flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm transition-colors cursor-pointer border ${
-                            active
-                              ? 'gold-cta border-transparent font-bold'
-                              : 'bg-[#0b231c] border-[#d7b264]/25 text-[#e8e4d8] hover:border-[#f2d289]/60'
-                          }`}
-                        >
-                          <span className="truncate">{city.nameKu}</span>
-                          {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>,
-              document.body
-            )}
-
-          {/* Hero Stage Content */}
-          <div className="relative z-50 px-3 sm:px-6 pt-20 sm:pt-28 pb-5 sm:pb-7 flex flex-col items-center text-center">
-            <h1 className="font-amiri text-[34px] sm:text-[46px] font-bold leading-tight bg-gradient-to-b from-[#fff9e2] via-[#edc366] to-[#a77521] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
+            {/* Single Monumental Display Title */}
+            <h1 className="font-amiri text-[36px] sm:text-[48px] font-bold leading-tight mt-1.5 bg-gradient-to-b from-[#fff9e2] via-[#edc366] to-[#a77521] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)] text-balance">
               قورئانا پیرۆز
             </h1>
-            <p className="text-[11px] sm:text-xs text-[#e8d9b3] mt-1 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-              {prayerData?.hijriDate ?? 'دەمێ کۆچی'}
+
+            {/* Clean Dot-Separated Subtitle (Zero Pills) */}
+            <p className="mt-1.5 text-[11px] sm:text-[13px] text-[#e6dfd0]/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+              ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قورئان خوین
             </p>
-            <div className="mt-2.5 flex items-center justify-center gap-2 opacity-80" aria-hidden="true">
-              <span className="h-px w-12 sm:w-16 bg-gradient-to-l from-[#f2d289]/80 to-transparent" />
+
+            {/* Illuminated Octagram Hairline Divider */}
+            <div className="mt-3 mb-4 flex items-center justify-center gap-2 opacity-80" aria-hidden="true">
+              <span className="h-px w-12 sm:w-20 bg-gradient-to-l from-[#f2d289]/75 to-transparent" />
               <svg className="w-3 h-3 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
                 <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
               </svg>
-              <span className="h-px w-12 sm:w-16 bg-gradient-to-r from-[#f2d289]/80 to-transparent" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Imperial Content Column */}
-      <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 space-y-5">
-        {/* 1. Masterpiece Featured Mushaf Showcase (Above-the-Fold Focus with Ivory-Gold Arabesque Frame) */}
-        <section className="emerald-card-featured royal-card-interactive rounded-[22px] overflow-hidden relative border border-[#fae39c]/55 shadow-[0_22px_50px_-16px_rgba(0,0,0,0.85)]">
-          <img
-            src={mushafBannerImg}
-            alt="قورئانا پیرۆز و قەلەمێ خواندنێ"
-            referrerPolicy="no-referrer"
-            className="absolute inset-y-0 start-0 w-full sm:w-[58%] h-full object-cover object-center opacity-50 sm:opacity-90 pointer-events-none select-none"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-l from-[#061814] via-[#061814]/92 to-[#061814]/25 pointer-events-none"
-          />
-
-          {/* 4 Illuminated Ivory-Gold Arabesque Corner Flourishes */}
-          <svg aria-hidden="true" className="absolute top-2.5 start-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
-            <path d="M2 15V2H15M5 11V5H11M2 8C6 8 8 6 8 2" />
-          </svg>
-          <svg aria-hidden="true" className="absolute top-2.5 end-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
-            <path d="M13 2H26V15M17 5H23V11M20 2C20 6 22 8 26 8" />
-          </svg>
-          <svg aria-hidden="true" className="absolute bottom-2.5 start-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
-            <path d="M2 13V26H15M5 17V23H11M2 20C6 20 8 22 8 26" />
-          </svg>
-          <svg aria-hidden="true" className="absolute bottom-2.5 end-2.5 w-7 h-7 text-[#fae39c]/75 pointer-events-none" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="1.4">
-            <path d="M26 13V26H13M23 17V23H17M26 20C22 20 20 22 20 26" />
-          </svg>
-
-          <div className="relative z-10 p-5 sm:p-7 flex flex-col items-start text-start sm:max-w-[66%] space-y-3">
-            <div className="flex items-center gap-3">
-              <div
-                className={`relative w-12 h-12 rounded-2xl bg-gradient-to-b from-[#1e4d3f] to-[#081c16] border border-[#fae39c]/55 shadow-[0_0_22px_rgba(250,227,156,0.22)] flex items-center justify-center shrink-0 ${
-                  ignitedCard === 'mushaf-continue' ? 'ring-2 ring-[#fff3c4]' : ''
-                }`}
-              >
-                {ignitedCard === 'mushaf-continue' && (
-                  <span
-                    aria-hidden="true"
-                    className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-2xl border-2 border-[#fff3c4]"
-                  />
-                )}
-                <SectionEmblem id="khatma" ignited={ignitedCard === 'mushaf-continue'} />
-              </div>
-              <div>
-                <h2 className="font-amiri text-[26px] sm:text-3xl font-bold bg-gradient-to-b from-[#fff7d6] to-[#d9a742] bg-clip-text text-transparent">
-                  قورئانا پیرۆز
-                </h2>
-                <p className="text-[11px] sm:text-xs text-[#d7cfbf]">
-                  ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قورئان خوین
-                </p>
-              </div>
+              <span className="h-px w-12 sm:w-20 bg-gradient-to-r from-[#f2d289]/75 to-transparent" />
             </div>
 
-            <div className="w-full max-w-sm space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] sm:text-xs text-[#fae7a5] font-medium">
-                <span>
+            {/* Sleek Reading Progress Glass Rail */}
+            <div className="w-full max-w-md rounded-2xl bg-[#04120e]/75 border border-[#d7b264]/28 px-4 py-2.5 backdrop-blur-sm space-y-1.5 shadow-[inset_0_1px_0_rgba(255,243,196,0.08)]">
+              <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs text-[#fae7a5] font-medium">
+                <span className="truncate">
                   {hifzBookmark
                     ? `نیشانا حفظێ · ${hifzBookmark.surahNameAr} (${hifzBookmark.ayahNumberInSurah})`
                     : lastRead.page > 1
                     ? `دووماهی پەڕێ خواندێ · پەڕا ${lastRead.page} ژ ٦٠٤`
                     : 'ئامادەیە بۆ خواندنێ · پەڕا ١ ژ ٦٠٤'}
                 </span>
-                <span className="font-mono-num tabular-nums text-[#f2d289]">{mushafProgressPct}٪</span>
+                <span className="font-mono-num tabular-nums text-[#f2d289] shrink-0">{mushafProgressPct}٪</span>
               </div>
               <progress
                 value={mushafProgressPct}
                 max={100}
                 aria-label="پێشکەفتنا خواندنا قورئانێ"
-                className="block h-2 w-full overflow-hidden rounded-full bg-[#071814] border border-[#d7b264]/28 [&::-webkit-progress-bar]:bg-[#071814] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fff3c4] [&::-webkit-progress-value]:via-[#e3b659] [&::-webkit-progress-value]:to-[#b37e24] [&::-moz-progress-bar]:bg-[#e3b659]"
+                className="block h-1.5 w-full overflow-hidden rounded-full bg-[#071814] border border-[#d7b264]/25 [&::-webkit-progress-bar]:bg-[#071814] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fff3c4] [&::-webkit-progress-value]:via-[#e3b659] [&::-webkit-progress-value]:to-[#b37e24] [&::-moz-progress-bar]:bg-[#e3b659]"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            {/* Balanced Sanctuary Action Bar */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() =>
@@ -703,7 +687,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     }
                   })
                 }
-                className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold shadow-[0_6px_22px_rgba(227,182,90,0.34)] cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0"
+                className="group inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl gold-cta text-xs sm:text-sm font-bold shadow-[0_8px_26px_rgba(227,182,90,0.36)] cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0"
               >
                 <BookOpen
                   className={`w-4 h-4 transition-transform ${
@@ -729,10 +713,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => pulseActionGlow('offline-pack', onOpenOfflineManager)}
-                    className={`group inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0 ${
+                    className={`group inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer active:scale-95 transition-all whitespace-nowrap shrink-0 backdrop-blur-sm ${
                       isPackComplete
                         ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-100 hover:border-emerald-300'
-                        : 'bg-[#0a231c]/90 border-[#d7b264]/45 hover:border-[#fff3c4] text-[#fae7a5]'
+                        : 'bg-[#09211b]/85 border-[#d7b264]/45 hover:border-[#fff3c4] text-[#fae7a5]'
                     }`}
                   >
                     {isPackComplete ? (
