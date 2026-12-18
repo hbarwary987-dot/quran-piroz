@@ -43,6 +43,24 @@ jobs:
           fi
           mkdir -p android/app/src/main/res/raw android/app/src/main/res/drawable
           cp public/audio/adhan/adhan_*.mp3 android/app/src/main/res/raw/
+          MANIFEST_FILE="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST_FILE" ]; then
+            node -e '
+              const fs = require("fs");
+              const file = "android/app/src/main/AndroidManifest.xml";
+              let xml = fs.readFileSync(file, "utf8");
+              const perms = [
+                "android.permission.USE_EXACT_ALARM",
+                "android.permission.VIBRATE"
+              ];
+              for (const p of perms) {
+                if (!xml.includes(p)) {
+                  xml = xml.replace("<application", `    <uses-permission android:name="${p}" />\n    <application`);
+                }
+              }
+              fs.writeFileSync(file, xml, "utf8");
+            '
+          fi
           cat << 'EOF' > android/app/src/main/res/drawable/ic_stat_quran.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"

@@ -73,6 +73,11 @@ import {
   loadReminderSettings,
   saveReminderSettings,
 } from '../data/newSections';
+import {
+  enableAndSubscribeWebPush,
+  getWebPushStatus,
+  triggerWebPushTest,
+} from '../services/webPush';
 import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
 
 interface PrayerQiblaViewProps {
@@ -179,6 +184,20 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
   const [nativeDiag, setNativeDiag] = useState<NativeNotificationDiagnostics | null>(null);
+  const [webPushSubscribed, setWebPushSubscribed] = useState(false);
+  const [webPushBusy, setWebPushBusy] = useState(false);
+
+  const isIOSDevice = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }, []);
+
+  const isStandalonePwa = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const nav = window.navigator as Navigator & { standalone?: boolean };
+    return Boolean(nav.standalone) || window.matchMedia('(display-mode: standalone)').matches;
+  }, []);
 
   const adhanAudioRef = useRef<HTMLAudioElement | null>(null);
   const duaAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -192,6 +211,13 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           setNativeDiag(diag);
           if (diag.isNativeAndroid) {
             setNotifStatus(diag.notificationsPermission);
+          } else {
+            getWebPushStatus()
+              .then((wp) => {
+                setNotifStatus(wp.permission);
+                setWebPushSubscribed(wp.subscribed);
+              })
+              .catch(() => null);
           }
         })
         .catch(() => null);
@@ -201,11 +227,13 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     };
     refreshDiag();
     window.addEventListener('native-schedule-synced', refreshDiag);
+    window.addEventListener('web-push-updated', refreshDiag);
     window.addEventListener('focus', refreshDiag);
     window.addEventListener('reminder-settings-updated', syncReminders);
     window.addEventListener('storage', syncReminders);
     return () => {
       window.removeEventListener('native-schedule-synced', refreshDiag);
+      window.removeEventListener('web-push-updated', refreshDiag);
       window.removeEventListener('focus', refreshDiag);
       window.removeEventListener('reminder-settings-updated', syncReminders);
       window.removeEventListener('storage', syncReminders);
@@ -429,6 +457,30 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   };
 
   const handleToggleAutoAdhan = async () => {
+    const missingNativePerm = Boolean(
+      nativeDiag?.isNativeAndroid &&
+        (nativeDiag.notificationsPermission !== 'granted' ||
+          nativeDiag.exactAlarmPermission !== 'granted')
+    );
+    const missingWebPerm =
+      !nativeDiag?.isNativeAndroid &&
+      typeof Notification !== 'undefined' &&
+      Notification.permission === 'default';
+
+    if (autoAdhanEnabled && (missingNativePerm || missingWebPerm)) {
+      if (nativeDiag?.isNativeAndroid) {
+        await handleEnableNativeAndroidAdhan();
+      } else if (typeof Notification !== 'undefined') {
+        try {
+          const res = await Notification.requestPermission();
+          setNotifStatus(res);
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+
     const next = !autoAdhanEnabled;
     setAutoAdhanEnabled(next);
     if (next) {
@@ -492,13 +544,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       }
       if (nativeDiag?.isNativeAndroid) {
         await handleEnableNativeAndroidAdhan();
-      } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-        try {
-          const res = await Notification.requestPermission();
-          setNotifStatus(res);
-        } catch {
-          // ignore
-        }
+      } else {
+        await handleEnableWebPush();
       }
     }
   };
@@ -520,29 +567,51 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       setAutoAdhanEnabled(true);
       if (nativeDiag?.isNativeAndroid) {
         await handleEnableNativeAndroidAdhan();
+      } else {
+        await handleEnableWebPush();
       }
     }
   };
 
-  const handleTestAdhanAndNotif = async () => {
-    if (nativeDiag?.isNativeAndroid) {
-      await handleEnableNativeAndroidAdhan();
-    } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      try {
-        const res = await Notification.requestPermission();
-        setNotifStatus(res);
-      } catch {
-        // ignore
-      }
+  const handleEnableWebPush = async () => {
+    if (webPushBusy) return;
+    setWebPushBusy(true);
+    try {
+      const res = await enableAndSubscribeWebPush({
+        city: selectedCity,
+        offsets,
+        calcPrefs,
+        autoAdhanEnabled: true,
+        muezzinId: selectedMuezzin.id,
+        prayerMuezzinMap: perPrayerMuezzins,
+        reminderSettings,
+      });
+      setNotifStatus(res.permission);
+      setWebPushSubscribed(res.subscribed);
+    } finally {
+      setWebPushBusy(false);
     }
+  };
+
+  const handleTestAdhanAndNotif = () => {
     const prayerKey = (nextPrayerInfo?.key ?? 'Fajr') as PrayerAdhanKey;
     const label = nextPrayerInfo?.label ?? 'سپێدە';
     const targetMuezzin = getMuezzinForPrayer(prayerKey, selectedMuezzin.id);
+
+    // Start Adhan playback synchronously within user click so mobile browsers never block audio
     if (onTriggerTestAdhan) {
       stopAdhanAudio();
       onTriggerTestAdhan(label, targetMuezzin.id);
     } else {
       playMuezzin(targetMuezzin);
+    }
+
+    if (nativeDiag?.isNativeAndroid) {
+      handleEnableNativeAndroidAdhan().catch(() => null);
+    } else if (webPushSubscribed) {
+      triggerWebPushTest(label).catch(() => null);
+    } else if (typeof Notification !== 'undefined' && Notification.permission !== 'denied') {
+      handleEnableWebPush().catch(() => null);
     }
   };
 
@@ -1149,14 +1218,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
       {nativeDiag?.isNativeAndroid &&
         (nativeDiag.notificationsPermission !== 'granted' ||
-          nativeDiag.exactAlarmPermission !== 'granted') && (
+          nativeDiag.exactAlarmPermission !== 'granted' ||
+          (autoAdhanEnabled && nativeDiag.scheduledCount === 0)) && (
           <div className="emerald-card rounded-2xl border border-amber-400/45 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1 min-w-0 flex-1">
               <p className="text-xs sm:text-sm font-bold text-[#efd077]">
                 چالاککرنا بانگێ خودکار ل پاشبنەمایێ ئەندرۆید
               </p>
               <p className="text-[11px] text-[#d6e0d9] leading-relaxed">
-                بۆ هندێ دەمێ بەرنامە گرتی ژی بیت ل دەمێ خۆ بانگ بدەت، ڕێپێدانا ئاگادارکرن و زەنگێ دقیق (Alarms &amp; reminders) چالاک بکە.
+                بۆ هندێ دەمێ بەرنامە گرتی ژی بیت ل دەمێ خۆ بانگ بدەت، ڕێپێدانا ئاگادارکرن و زەنگێ دقیق (Alarms &amp; reminders) چالاک بکە، و د باتریێ دا بێ سنوور (Unrestricted) هەلبژێرە.
               </p>
             </div>
             <button
@@ -1166,6 +1236,43 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             >
               ڕێپێدانێ چالاک بکە
             </button>
+          </div>
+        )}
+
+      {nativeDiag &&
+        !nativeDiag.isNativeAndroid &&
+        autoAdhanEnabled &&
+        !webPushSubscribed && (
+          <div className="emerald-card rounded-2xl border border-[#c8a951]/35 bg-[#0a2319]/85 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1 min-w-0 flex-1">
+              <p className="text-xs sm:text-sm font-bold text-[#efd077]">
+                {isIOSDevice && !isStandalonePwa
+                  ? 'ئیشعارێن بانگی بۆ شاشا سەرەکی یا ئایفۆنێ'
+                  : notifStatus === 'denied'
+                  ? 'ڕێپێدانا ئیشعاران د بڕاوزەری دا هاتیە گرتن'
+                  : 'چالاککرنا ئیشعارێن بانگی دەمێ ئەپ گرتی'}
+              </p>
+              <p className="text-[11px] text-[#d6e0d9] leading-relaxed">
+                {isIOSDevice && !isStandalonePwa
+                  ? 'بۆ هندێ دەمێ ئەپ گرتی ژی ئیشعارێن بانگی بگەهنە تە، ل بنێ Safari ل سەر Share ← Add to Home Screen بدە و پاشی ژ شاشا سەرەکی ڤەکە.'
+                  : notifStatus === 'denied'
+                  ? 'د ڕێکخستنێن بڕاوزەری یان ئایفۆنێ دا ڕێپێدانا ئیشعاران (Notifications) ڤەکە.'
+                  : 'ئیشعارێن بانگی چالاک بکە دا دەمێ ئەپ گرتی ژی ل دەمێ هەر نڤێژەکێ ئاگادارکرن بگەهیتە تە.'}
+              </p>
+            </div>
+            {notifStatus !== 'denied' &&
+              notifStatus !== 'unsupported' &&
+              !(isIOSDevice && !isStandalonePwa) && (
+                <button
+                  type="button"
+                  onClick={handleEnableWebPush}
+                  disabled={webPushBusy}
+                  className="px-4 min-h-[38px] inline-flex items-center gap-1.5 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                >
+                  {webPushBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>ئیشعاران چالاک بکە</span>
+                </button>
+              )}
           </div>
         )}
 
@@ -1550,6 +1657,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               nativeDiag.exactAlarmPermission === 'granted'
                               ? `ئاگادارکەرێ ئەندرۆید چالاکە (${nativeDiag.scheduledCount} زەنگ هاتینە دانان)`
                               : 'بۆ لێدانا بانگی دەمێ بەرنامە گرتی، ڕێپێدانا ئاگادارکرنێ چالاک بکە.'
+                            : webPushSubscribed
+                            ? 'ئیشعارێن بانگی ب خودکار چالاکن (دەمێ ئەپ گرتی ژی) ✓'
                             : notifStatus === 'granted'
                             ? 'ڕێپێدانا ئاگادارکرنێ چالاکە'
                             : 'ڕێپێدانێ بدە دا ئاگادارکەرێن بانگ و زیکران بگەهنە تە'}
@@ -1558,24 +1667,20 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           {(nativeDiag?.isNativeAndroid
                             ? notifStatus !== 'granted' ||
                               nativeDiag.exactAlarmPermission !== 'granted'
-                            : notifStatus !== 'granted' && notifStatus !== 'unsupported') && (
+                            : !webPushSubscribed && notifStatus !== 'unsupported' && notifStatus !== 'denied') && (
                             <button
                               type="button"
                               onClick={async () => {
                                 if (nativeDiag?.isNativeAndroid) {
                                   await handleEnableNativeAndroidAdhan();
-                                } else if (typeof Notification !== 'undefined') {
-                                  try {
-                                    const res = await Notification.requestPermission();
-                                    setNotifStatus(res);
-                                  } catch {
-                                    // ignore
-                                  }
+                                } else {
+                                  await handleEnableWebPush();
                                 }
                               }}
-                              className="px-3 min-h-[34px] rounded-xl gold-cta text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                              disabled={webPushBusy}
+                              className="px-3 min-h-[34px] rounded-xl gold-cta text-[11px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
                             >
-                              ڕێپێدانێ بدە
+                              {webPushSubscribed ? 'چالاکە' : 'ڕێپێدانێ بدە'}
                             </button>
                           )}
                           {nativeDiag?.isNativeAndroid && (
@@ -1593,6 +1698,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           <button
                             type="button"
                             onClick={() => {
+                              if (!nativeDiag?.isNativeAndroid && webPushSubscribed) {
+                                triggerWebPushTest('نڤێژ').catch(() => null);
+                              }
                               if (onTestReminder) {
                                 onTestReminder(
                                   'تاقیکرنا ئاگادارکەری',

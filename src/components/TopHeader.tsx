@@ -25,7 +25,7 @@ const NAV_ITEMS: Array<{
   { id: 'tajweed', label: 'تەجوید', shortLabel: 'تەجوید' },
   { id: 'hadith', label: 'فەرموودە', shortLabel: 'فەرموودە' },
   { id: 'wudu_prayer', label: 'دەستنڤێژ و نڤێژ', shortLabel: 'دەستنڤێژ' },
-  { id: 'fiqh_qa', label: 'پرسیارێن فقهی', shortLabel: 'فقهـ' },
+  { id: 'fiqh_qa', label: 'شڕۆڤەکرنا فقهی', shortLabel: 'فقهـ' },
   { id: 'quiz', label: 'پێشبرکی', shortLabel: 'پێشبرکی' },
   { id: 'seerah', label: 'سیرەت و ٩٩ ناڤ', shortLabel: 'سیرەت' },
   { id: 'zakat', label: 'زەکات', shortLabel: 'زەکات' },

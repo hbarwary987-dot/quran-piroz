@@ -8,15 +8,10 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
-  Copy,
   Droplets,
   Flame,
-  HelpCircle,
   RotateCcw,
-  Search,
   Sparkles,
   Square,
   Trophy,
@@ -26,8 +21,6 @@ import {
   ADULT_QUIZ_QUESTIONS,
   ADULT_QUIZ_STATS_KEY,
   AdultQuizQuestion,
-  FIQH_QA_ITEMS,
-  FiqhCategory,
   IBADAH_HABIT_ITEMS,
   IBADAH_TRACKER_KEY,
   PRAYER_RAKATS_TABLE,
@@ -53,6 +46,7 @@ import {
   requestNativeNotificationAndExactAlarmPermissions,
   triggerNativeAdhanTestNotification,
 } from '../services/nativeAdhanScheduler';
+import { FiqhBookReaderView } from './FiqhBookReaderView';
 
 // ==================================================
 // #3: WUDU & PRAYER GUIDE VIEW (Badini + Human Voice)
@@ -1088,177 +1082,12 @@ export const NotificationsSettingsView: React.FC<{
   );
 };
 
-// ====================================
-// #9: FIQH & SHARIA Q&A VIEW (Badini)
-// ====================================
-export const FiqhQAView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [category, setCategory] = useState<'all' | FiqhCategory>('all');
-  const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState<string | null>(FIQH_QA_ITEMS[0].id);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const cats: Array<{ id: 'all' | FiqhCategory; label: string }> = [
-    { id: 'all', label: `هەمی (${FIQH_QA_ITEMS.length})` },
-    { id: 'taharah', label: 'پاقژی و دەستنڤێژ' },
-    { id: 'salah', label: 'نڤێژ' },
-    { id: 'sawm', label: 'ڕۆژی' },
-    { id: 'zakah', label: 'زەکات و خێر' },
-    { id: 'aqidah', label: 'عەقیدە' },
-    { id: 'muamalat', label: 'ژیان و مامەڵە' },
-  ];
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return FIQH_QA_ITEMS.filter((item) => {
-      if (category !== 'all' && item.category !== category) return false;
-      if (!q) return true;
-      return (
-        item.questionKu.toLowerCase().includes(q) ||
-        item.answerKu.toLowerCase().includes(q) ||
-        item.dalilKu.toLowerCase().includes(q)
-      );
-    });
-  }, [category, query]);
-
-  return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 pb-28 space-y-5">
-      {/* Jurisprudence Q&A & Dalil Header */}
-      <div className="relative overflow-hidden emerald-card-featured rounded-3xl p-5 sm:p-6 border border-teal-400/35">
-        <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-teal-400/14 via-transparent to-transparent"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-teal-300 to-teal-500 text-[#051a17] shadow-[0_6px_20px_rgba(20,184,166,0.26)] flex items-center justify-center shrink-0">
-              <HelpCircle className="w-6 h-6" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f8f3e3] leading-snug">
-                پرسیار و بەرسڤێن فقهی و شەرعی
-              </h1>
-              <p className="text-xs sm:text-sm text-[#c8d4cc] mt-1">
-                بەرسڤێن زانستی ب بادینی دگەل دەلیلێن قورئان و سوننەتێ
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071813]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e261e] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>سەرەکی</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Search + Category Filters */}
-      <div className="space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#efd077] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="لێگەڕیان د پرسیاران دا (وەک: دەستنڤێژ، سەفەر، ڕۆژی، زەکات...)"
-            className="w-full ps-10 pe-4 min-h-[46px] rounded-2xl bg-[#071510] border border-[#c8a951]/30 text-xs sm:text-sm text-white focus:outline-none focus:border-[#efd077]"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {cats.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setCategory(c.id)}
-              className={`px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                category === c.id
-                  ? 'gold-cta'
-                  : 'emerald-card text-[#c8d4cc] hover:text-white'
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Questions List */}
-      <div className="space-y-3">
-        {filtered.length === 0 ? (
-          <div className="emerald-card rounded-3xl p-8 text-center text-sm text-[#9eb2a5]">
-            چ پرسیارەک ب ڤێ پەیڤێ نەهاتە دیتن.
-          </div>
-        ) : (
-          filtered.map((item) => {
-            const isOpen = openId === item.id;
-            return (
-              <div
-                key={item.id}
-                className={`emerald-card rounded-3xl overflow-hidden transition-colors ${
-                  isOpen ? 'border-teal-400/45' : ''
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? null : item.id)}
-                  className="w-full text-start p-4 sm:p-5 flex items-start justify-between gap-3 cursor-pointer hover:bg-white/5"
-                >
-                  <div className="space-y-1">
-                    <p className="text-xs font-bold text-teal-300">{item.categoryKu}</p>
-                    <h2 className="text-sm sm:text-base font-bold text-white leading-relaxed">
-                      {item.questionKu}
-                    </h2>
-                  </div>
-                  <span className="text-[#efd077] mt-1 shrink-0">
-                    {isOpen ? (
-                      <ChevronUp className="w-5 h-5" />
-                    ) : (
-                      <ChevronDown className="w-5 h-5" />
-                    )}
-                  </span>
-                </button>
-
-                {isOpen && (
-                  <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-[#c8a951]/15 space-y-3 bg-[#061511]/80">
-                    <p className="text-xs sm:text-sm text-[#e4ebe6] leading-relaxed">
-                      {item.answerKu}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0b2319] px-3.5 py-2.5 rounded-2xl border border-[#c8a951]/25">
-                      <p className="text-xs text-[#efd077] font-semibold">
-                        ✦ دەلیل: {item.dalilKu}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(
-                            `${item.questionKu}\n\n${item.answerKu}\n(${item.dalilKu})`
-                          );
-                          setCopiedId(item.id);
-                          setTimeout(() => setCopiedId(null), 1500);
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
-                      >
-                        {copiedId === item.id ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        <span>{copiedId === item.id ? 'کۆپی بوو' : 'کۆپی'}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
-};
+// ====================================================
+// #9: FIQH BOOK READER VIEW (192-Page Badini PDF)
+// ====================================================
+export const FiqhQAView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <FiqhBookReaderView onBack={onBack} />
+);
 
 // ==============================================
 // #12: ADULT & YOUTH ISLAMIC KNOWLEDGE QUIZ VIEW

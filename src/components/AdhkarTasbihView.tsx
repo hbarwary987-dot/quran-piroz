@@ -2,15 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
+  List,
   Moon,
   Plus,
   RotateCcw,
   Square,
   Sun,
   Sunrise,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -23,7 +27,29 @@ import {
   EVENING_ADHKAR,
   MORNING_ADHKAR,
   TASBIH_PRESETS,
+  TasbihPreset,
 } from '../data/adhkar';
+
+const CUSTOM_TASBIHS_STORAGE_KEY = 'quran_custom_tasbihs';
+
+function loadCustomTasbihs(): TasbihPreset[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_TASBIHS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is TasbihPreset =>
+        Boolean(item) &&
+        typeof item.id === 'string' &&
+        typeof item.arabic === 'string' &&
+        item.arabic.trim().length > 0 &&
+        typeof item.target === 'number'
+    );
+  } catch {
+    return [];
+  }
+}
 
 interface AdhkarTasbihViewProps {
   lang: UILanguage;
@@ -62,10 +88,13 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   onIncrementLifetimeTasbih,
 }) => {
   const [subTab, setSubTab] = useState<AdhkarSubTab>('tasbih');
-  const [selectedPreset, setSelectedPreset] = useState(TASBIH_PRESETS[0]);
+  const [customTasbihs, setCustomTasbihs] = useState<TasbihPreset[]>(() => loadCustomTasbihs());
+  const allTasbihs = useMemo(() => [...customTasbihs, ...TASBIH_PRESETS], [customTasbihs]);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(TASBIH_PRESETS[0].id);
+  const [showTasbihList, setShowTasbihList] = useState(false);
   const [customText, setCustomText] = useState('');
-  const [customTarget, setCustomTarget] = useState(33);
-  const [usingCustom, setUsingCustom] = useState(false);
+  const [customTargetInput, setCustomTargetInput] = useState('33');
+  const [customAddedNotice, setCustomAddedNotice] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   const [count, setCount] = useState(0);
@@ -78,12 +107,24 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   const [playingDhikrId, setPlayingDhikrId] = useState<string | null>(null);
   const dhikrAudioRef = useRef<HTMLAudioElement | null>(null);
   const advanceTimeoutRef = useRef<number | null>(null);
+  const customNoticeTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_TASBIHS_STORAGE_KEY, JSON.stringify(customTasbihs));
+    } catch {
+      // ignore storage write failure
+    }
+  }, [customTasbihs]);
 
   useEffect(() => {
     return () => {
       dhikrAudioRef.current?.pause();
       if (advanceTimeoutRef.current !== null) {
         window.clearTimeout(advanceTimeoutRef.current);
+      }
+      if (customNoticeTimeoutRef.current !== null) {
+        window.clearTimeout(customNoticeTimeoutRef.current);
       }
     };
   }, []);
@@ -119,8 +160,13 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
     }
   };
 
-  const activeText = usingCustom && customText.trim() ? customText.trim() : selectedPreset.arabic;
-  const activeTarget = usingCustom ? Math.max(1, customTarget) : selectedPreset.target;
+  const selectedPreset = useMemo(
+    () => allTasbihs.find((p) => p.id === selectedPresetId) ?? allTasbihs[0],
+    [allTasbihs, selectedPresetId]
+  );
+  const isSelectedCustom = selectedPreset.id.startsWith('custom-');
+  const activeText = selectedPreset.arabic;
+  const activeTarget = Math.max(1, selectedPreset.target);
 
   const clearPendingAdvance = () => {
     if (advanceTimeoutRef.current !== null) {
@@ -130,27 +176,58 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
     setIsAdvancing(false);
   };
 
-  const handleSelectPreset = (preset: (typeof TASBIH_PRESETS)[number]) => {
+  const handleSelectPreset = (preset: TasbihPreset) => {
     clearPendingAdvance();
-    setUsingCustom(false);
-    setSelectedPreset(preset);
+    setSelectedPresetId(preset.id);
     setCount(0);
   };
 
   const handleStepPreset = (delta: -1 | 1) => {
     clearPendingAdvance();
-    const len = TASBIH_PRESETS.length;
-    if (usingCustom) {
-      setUsingCustom(false);
-      setSelectedPreset(TASBIH_PRESETS[delta > 0 ? 0 : len - 1]);
-      setCount(0);
-      return;
-    }
-    const idx = TASBIH_PRESETS.findIndex((p) => p.id === selectedPreset.id);
+    const len = allTasbihs.length;
+    const idx = allTasbihs.findIndex((p) => p.id === selectedPreset.id);
     const baseIdx = idx >= 0 ? idx : 0;
     const targetIdx = (baseIdx + delta + len) % len;
-    setSelectedPreset(TASBIH_PRESETS[targetIdx]);
+    setSelectedPresetId(allTasbihs[targetIdx].id);
     setCount(0);
+  };
+
+  const handleAddCustomTasbih = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = customText.trim();
+    if (!trimmed) return;
+    const parsedTarget = Math.max(1, Math.min(10000, parseInt(customTargetInput, 10) || 33));
+    const newTasbih: TasbihPreset = {
+      id: `custom-${Date.now()}`,
+      arabic: trimmed,
+      kurdish: 'زکرێ تایبەت یێ تە',
+      english: 'Custom Dhikr',
+      virtueKu: 'زکرێ تایبەت یێ هاتیە زێدەکرن',
+      target: parsedTarget,
+    };
+    clearPendingAdvance();
+    setCustomTasbihs((prev) => [newTasbih, ...prev]);
+    setSelectedPresetId(newTasbih.id);
+    setCount(0);
+    setCustomText('');
+    setCustomTargetInput('33');
+    setCustomAddedNotice(true);
+    if (customNoticeTimeoutRef.current !== null) {
+      window.clearTimeout(customNoticeTimeoutRef.current);
+    }
+    customNoticeTimeoutRef.current = window.setTimeout(() => {
+      setCustomAddedNotice(false);
+    }, 2600);
+  };
+
+  const handleDeleteCustomTasbih = (id: string) => {
+    clearPendingAdvance();
+    const nextList = allTasbihs.filter((item) => item.id !== id);
+    setCustomTasbihs((prev) => prev.filter((item) => item.id !== id));
+    if (selectedPreset.id === id) {
+      setSelectedPresetId((nextList[0] ?? TASBIH_PRESETS[0]).id);
+      setCount(0);
+    }
   };
 
   const handleResetTasbih = () => {
@@ -182,11 +259,9 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         }
         advanceTimeoutRef.current = window.setTimeout(() => {
           advanceTimeoutRef.current = null;
-          if (!usingCustom) {
-            const idx = TASBIH_PRESETS.findIndex((p) => p.id === selectedPreset.id);
-            const nextIdx = idx >= 0 ? (idx + 1) % TASBIH_PRESETS.length : 0;
-            setSelectedPreset(TASBIH_PRESETS[nextIdx]);
-          }
+          const idx = allTasbihs.findIndex((p) => p.id === selectedPreset.id);
+          const nextIdx = idx >= 0 ? (idx + 1) % allTasbihs.length : 0;
+          setSelectedPresetId(allTasbihs[nextIdx].id);
           setCount(0);
           setIsAdvancing(false);
         }, 520);
@@ -422,7 +497,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
             subTab === 'tasbih' ? 'gold-cta' : 'emerald-card text-[#c8d4cc] hover:text-white'
           }`}
         >
-          تەسبیح ({TASBIH_PRESETS.length})
+          تەسبیح ({allTasbihs.length})
         </button>
 
         <button
@@ -459,145 +534,204 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         </button>
       </div>
 
-      {/* 1. ALL TASBIHS + PRO 3D DIGITAL PRAYER BEAD SANCTUARY */}
+      {/* 1. PRO 3D DIGITAL PRAYER BEAD SANCTUARY + WORKING CUSTOM ADD + COLLAPSIBLE LIST */}
       {subTab === 'tasbih' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* PRO 3D Hero Counter Card + Quick Controls */}
-          <div className="lg:col-span-7 order-1 lg:order-2 space-y-3 lg:sticky lg:top-24">
-            <Tasbih3DHeroCard
-              arabicText={activeText}
-              meaningText={
-                !usingCustom
-                  ? lang === 'en'
-                    ? selectedPreset.english
-                    : selectedPreset.kurdish
-                  : undefined
-              }
-              virtueText={!usingCustom ? selectedPreset.virtueKu : undefined}
-              count={count}
-              target={activeTarget}
-              rounds={rounds}
-              tapSignal={tapSignal}
-              tapLabel={t.tapToCount}
-              autoAdvance={autoAdvance}
-              isAdvancing={isAdvancing}
-              isCustom={usingCustom}
-              onToggleAutoAdvance={() => {
-                setAutoAdvance((prev) => {
-                  const next = !prev;
-                  if (!next) clearPendingAdvance();
-                  return next;
-                });
-              }}
-              onTap={handleTap}
-            />
+        <div className="max-w-3xl mx-auto space-y-4">
+          {/* PRO 3D Hero Counter Card */}
+          <Tasbih3DHeroCard
+            arabicText={activeText}
+            meaningText={
+              lang === 'en' ? selectedPreset.english : selectedPreset.kurdish
+            }
+            virtueText={selectedPreset.virtueKu}
+            count={count}
+            target={activeTarget}
+            rounds={rounds}
+            tapSignal={tapSignal}
+            tapLabel={t.tapToCount}
+            autoAdvance={autoAdvance}
+            isAdvancing={isAdvancing}
+            isCustom={isSelectedCustom}
+            onToggleAutoAdvance={() => {
+              setAutoAdvance((prev) => {
+                const next = !prev;
+                if (!next) clearPendingAdvance();
+                return next;
+              });
+            }}
+            onTap={handleTap}
+          />
 
-            {/* Previous / Reset / Next Quick Controls under the Hero */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleStepPreset(-1)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
-              >
-                <ChevronRight className="w-4 h-4 shrink-0" />
-                <span>پێشتر</span>
-              </button>
+          {/* Previous / Reset / Next Quick Controls under the Hero */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleStepPreset(-1)}
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            >
+              <ChevronRight className="w-4 h-4 shrink-0" />
+              <span>پێشتر</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={handleResetTasbih}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#dce5df] hover:text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
-              >
-                <RotateCcw className="w-4 h-4 shrink-0" />
-                <span>{t.resetCounter}</span>
-              </button>
+            <button
+              type="button"
+              onClick={handleResetTasbih}
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#dce5df] hover:text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-4 h-4 shrink-0" />
+              <span>{t.resetCounter}</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => handleStepPreset(1)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
-              >
-                <span>یا دیڤدا</span>
-                <ChevronLeft className="w-4 h-4 shrink-0" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleStepPreset(1)}
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl emerald-card text-xs sm:text-sm font-bold text-[#efd077] hover:border-[#efd077] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            >
+              <span>یا دیڤدا</span>
+              <ChevronLeft className="w-4 h-4 shrink-0" />
+            </button>
           </div>
 
-          {/* Complete 16-item Tasbih List & Custom Input */}
-          <div className="lg:col-span-5 order-2 lg:order-1 emerald-card rounded-3xl overflow-hidden flex flex-col max-h-[640px]">
-            <div className="p-4 border-b border-[#c8a951]/20 bg-[#071812] flex items-center justify-between">
-              <span className="text-xs font-bold text-[#efd077]">
-                زیکر و تەسبیحێن سوننەت ({TASBIH_PRESETS.length})
-              </span>
-              <span className="text-[11px] text-[#9eb2a5]">ئێکێ هەلبژێرە</span>
-            </div>
-
-            <div className="divide-y divide-[#c8a951]/15 overflow-y-auto flex-1">
-              {TASBIH_PRESETS.map((preset) => {
-                const active = !usingCustom && preset.id === selectedPreset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => handleSelectPreset(preset)}
-                    className={`w-full text-start p-4 transition-colors cursor-pointer ${
-                      active ? 'bg-[#e4ba5a]/16' : 'hover:bg-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p
-                        dir="rtl"
-                        className={`font-quran text-lg sm:text-xl leading-relaxed ${
-                          active ? 'text-[#f4d787]' : 'text-white'
-                        }`}
-                      >
-                        {preset.arabic}
-                      </p>
-                      <span
-                        className={`text-xs font-bold tabular-nums shrink-0 ${
-                          active ? 'text-[#f4d787]' : 'text-[#9eb2a5]'
-                        }`}
-                      >
-                        {preset.target}×
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#c8d4cc] mt-1">
-                      {lang === 'en' ? preset.english : preset.kurdish}
-                    </p>
-                    <p className="text-[11px] text-[#9eb2a5] mt-1">{preset.virtueKu}</p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Custom Zikr Input */}
-            <div className="p-4 space-y-2.5 bg-[#071812] border-t border-[#c8a951]/25">
+          {/* Working Custom Tasbih Add Form */}
+          <form
+            onSubmit={handleAddCustomTasbih}
+            className="emerald-card rounded-3xl p-4 space-y-2.5 bg-[#071812]"
+          >
+            <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#efd077] flex items-center gap-1.5">
                 <Plus className="w-3.5 h-3.5" />
-                <span>زکرێ تایبەت یێ خۆ بنڤیسە</span>
+                <span>زێدەکرنا تەسبیحا تایبەت</span>
               </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customText}
-                  onChange={(e) => {
-                    clearPendingAdvance();
-                    setCustomText(e.target.value);
-                    setUsingCustom(true);
-                  }}
-                  placeholder="وەک: اللهم اغفر لي وارحمني..."
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#04110d] border border-[#c8a951]/30 text-xs text-white focus:outline-none focus:border-[#efd077]"
-                />
-                <input
-                  type="number"
-                  min={1}
-                  max={10000}
-                  value={customTarget}
-                  onChange={(e) => setCustomTarget(Number(e.target.value) || 33)}
-                  className="w-18 px-2 py-2.5 rounded-xl bg-[#04110d] border border-[#c8a951]/30 text-xs text-center text-white tabular-nums focus:outline-none focus:border-[#efd077]"
-                />
-              </div>
+              {customAddedNotice && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>هاتە زێدەکرن بۆ لیستێ</span>
+                </span>
+              )}
             </div>
+
+            <div className="flex flex-wrap sm:flex-nowrap gap-2">
+              <input
+                type="text"
+                value={customText}
+                onChange={(e) => setCustomText(e.target.value)}
+                placeholder="زکرێ خۆ بنڤیسە وەک: اللهم اغفر لي..."
+                aria-label="زکرێ تایبەت"
+                className="flex-1 min-w-[180px] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#04110d] border border-[#c8a951]/35 text-xs sm:text-sm text-white placeholder:text-[#7c9487] focus:outline-none focus:border-[#efd077]"
+              />
+              <input
+                type="text"
+                inputMode="numeric"
+                value={customTargetInput}
+                onChange={(e) => setCustomTargetInput(e.target.value.replace(/[^\d]/g, ''))}
+                placeholder="33"
+                aria-label="ژمارە"
+                className="w-16 min-h-[44px] px-2 py-2 rounded-xl bg-[#04110d] border border-[#c8a951]/35 text-xs sm:text-sm text-center text-white tabular-nums focus:outline-none focus:border-[#efd077]"
+              />
+              <button
+                type="submit"
+                disabled={!customText.trim()}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98] transition-all"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>زێدەبکە</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Hidden / Collapsible Tasbih List Toggle + Expandable Drawer */}
+          <div className="emerald-card rounded-3xl overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowTasbihList((prev) => !prev)}
+              aria-expanded={showTasbihList}
+              className="w-full min-h-[52px] p-4 bg-[#071812] hover:bg-[#0a2119] flex items-center justify-between gap-3 text-start transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#0c2920] border border-[#c8a951]/35 flex items-center justify-center shrink-0 text-[#efd077]">
+                  <List className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-[#efd077] truncate">
+                    لیستا تەسبیحان ({allTasbihs.length})
+                  </p>
+                  <p className="text-[11px] text-[#9eb2a5] truncate">
+                    {showTasbihList
+                      ? 'بۆ ڤەشارتنا لیستێ لێبدە'
+                      : `یا هەلبژارتی: ${selectedPreset.arabic}`}
+                  </p>
+                </div>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#04110d] border border-[#c8a951]/30 text-xs font-semibold text-[#fae7a5] whitespace-nowrap shrink-0">
+                <span>{showTasbihList ? 'ڤەشارتن' : 'ڤەکرن'}</span>
+                {showTasbihList ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </span>
+            </button>
+
+            {showTasbihList && (
+              <div className="border-t border-[#c8a951]/20 divide-y divide-[#c8a951]/15 max-h-[460px] overflow-y-auto">
+                {allTasbihs.map((preset) => {
+                  const active = preset.id === selectedPreset.id;
+                  const isCustomItem = preset.id.startsWith('custom-');
+                  return (
+                    <div
+                      key={preset.id}
+                      className={`flex items-stretch transition-colors ${
+                        active ? 'bg-[#e4ba5a]/16' : 'hover:bg-white/5'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectPreset(preset);
+                          setShowTasbihList(false);
+                        }}
+                        className="flex-1 text-start p-4 cursor-pointer min-w-0"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p
+                            dir="rtl"
+                            className={`font-quran text-lg sm:text-xl leading-relaxed ${
+                              active ? 'text-[#f4d787]' : 'text-white'
+                            }`}
+                          >
+                            {preset.arabic}
+                          </p>
+                          <span
+                            className={`text-xs font-bold tabular-nums shrink-0 ${
+                              active ? 'text-[#f4d787]' : 'text-[#9eb2a5]'
+                            }`}
+                          >
+                            {preset.target}×
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#c8d4cc] mt-1">
+                          {lang === 'en' ? preset.english : preset.kurdish}
+                        </p>
+                        <p className="text-[11px] text-[#9eb2a5] mt-1">{preset.virtueKu}</p>
+                      </button>
+
+                      {isCustomItem && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomTasbih(preset.id)}
+                          aria-label="ژێبرنا تەسبیحا تایبەت"
+                          title="ژێبرن"
+                          className="px-3.5 flex items-center justify-center text-[#9eb2a5] hover:text-rose-300 border-s border-[#c8a951]/15 cursor-pointer transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}

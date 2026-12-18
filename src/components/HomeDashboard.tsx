@@ -366,7 +366,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         { id: 'hadith', title: 'فەرموودە', subtitle: '٢٥ سەحیح' },
         { id: 'tajweed', title: 'فێربوونا تەجویدی', subtitle: 'ب ڕەنگێن تەجویدی' },
         { id: 'wudu_prayer', title: 'دەستنڤێژ و نڤێژ', subtitle: 'ڕێبەر · دەنگ' },
-        { id: 'fiqh_qa', title: 'پرسیارێن فقهی', subtitle: '٢٠ بەرسڤ · دەلیل' },
+        { id: 'fiqh_qa', title: 'شڕۆڤەکرنا فقهی', subtitle: '١٩٢ لاپەڕە · الدرر البهية' },
       ],
     },
     {

@@ -1048,6 +1048,14 @@ export async function cacheSingleAudioInBackground(url: string): Promise<void> {
 }
 
 /**
+ * Synchronous lookup for already-materialized Blob URLs so user-gesture
+ * audio playback never loses browser gesture activation waiting on CacheStorage.
+ */
+export function getCachedAudioBlobUrlSync(url: string): string | null {
+  return activeBlobUrls.get(url) ?? null;
+}
+
+/**
  * Checks local CacheStorage first; if the audio file was downloaded offline,
  * returns an in-memory Blob URL so <audio> plays seamlessly with zero internet.
  * Otherwise returns the original HTTPS URL.

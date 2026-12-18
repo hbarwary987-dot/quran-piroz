@@ -289,6 +289,7 @@ export async function syncNativePrayerAndReminderSchedules(params: {
             },
             extra: {
               type: 'adhan',
+              dateISO: day.dateISO,
               prayerKey: p.key,
               prayerLabel: p.label,
               timeHHMM: hhmm,
@@ -409,6 +410,10 @@ export async function triggerNativeAdhanTestNotification(
       if (perm.display !== 'granted') return false;
     }
     await ensureAndroidChannels();
+    const exactStatus = await LocalNotifications.checkExactNotificationSetting().catch(() => ({
+      exact_alarm: 'denied',
+    }));
+    const canUseExact = exactStatus.exact_alarm === 'granted';
     const muezzin = MUEZZIN_LIST.find((m) => m.id === muezzinId) ?? MUEZZIN_LIST[0];
     await LocalNotifications.schedule({
       notifications: [
@@ -420,6 +425,7 @@ export async function triggerNativeAdhanTestNotification(
           sound: muezzin.androidSound,
           foreground: true,
           autoCancel: true,
+          isExactNotification: canUseExact,
           schedule: {
             at: new Date(Date.now() + 3000),
             allowWhileIdle: true,

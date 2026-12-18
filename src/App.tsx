@@ -41,12 +41,17 @@ import {
 } from './services/quranApi';
 import {
   cacheSingleAudioInBackground,
+  getCachedAudioBlobUrlSync,
   getCachedMushafStats,
   getOfflineAudioMap,
   normalizeOfflineReciterId,
   resolvePlayableAudioUrl,
 } from './services/offlineStorage';
-import { showAppNotification } from './services/notifications';
+import {
+  showAppNotification,
+  syncBrowserNotificationSchedules,
+} from './services/notifications';
+import { syncExistingWebPush } from './services/webPush';
 import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
 import { HomeDashboard } from './components/HomeDashboard';
@@ -122,13 +127,53 @@ function isWithinMinuteWindow(targetHHMM: string, now: Date, catchupMins = 2): b
   if (!Number.isFinite(h) || !Number.isFinite(m)) return false;
   const targetTotal = h * 60 + m;
   const nowTotal = now.getHours() * 60 + now.getMinutes();
-  const diff = nowTotal - targetTotal;
+  const diff = (nowTotal - targetTotal + 1440) % 1440;
   return diff >= 0 && diff <= catchupMins;
 }
 
 export default function App() {
   const [lang] = useState<UILanguage>(() => readStorage('quran_lang', 'ku'));
+  const pendingPushAdhanRef = useRef<{
+    prayerLabel: string;
+    muezzinId: string;
+    timeHHMM?: string;
+  } | null>(null);
+
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      const playAdhan = params.get('playAdhan');
+      const adhanPrayer = params.get('adhanPrayer');
+      if (playAdhan === '1' && adhanPrayer) {
+        pendingPushAdhanRef.current = {
+          prayerLabel: adhanPrayer.slice(0, 32),
+          muezzinId: params.get('adhanMuezzin') || '',
+          timeHHMM: params.get('adhanTime') || undefined,
+        };
+      }
+      if (
+        urlTab === 'prayer' ||
+        urlTab === 'adhkar' ||
+        urlTab === 'quran' ||
+        urlTab === 'home' ||
+        playAdhan === '1'
+      ) {
+        params.delete('tab');
+        params.delete('playAdhan');
+        params.delete('adhanPrayer');
+        params.delete('adhanMuezzin');
+        params.delete('adhanTime');
+        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+        window.history.replaceState(null, '', nextUrl);
+        if (urlTab === 'prayer' || urlTab === 'adhkar' || urlTab === 'quran' || urlTab === 'home') {
+          return urlTab;
+        }
+        return 'prayer';
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
     const saved = readSession<string>('quran_session_tab', 'home');
     if (saved === 'tracker') return 'home';
     if (saved === 'notifications') return 'prayer';
@@ -295,6 +340,7 @@ export default function App() {
   );
   const loadedPrayerDateRef = useRef<string>('');
   const adhanAudioUnlockedRef = useRef<boolean>(false);
+  const adhanPlaybackActiveRef = useRef<boolean>(false);
   const lastPreAdhanKeyRef = useRef<string>('');
   const lastMorningAzkarKeyRef = useRef<string>('');
   const lastEveningAzkarKeyRef = useRef<string>('');
@@ -446,35 +492,62 @@ export default function App() {
       .catch(() => null);
   }, [selectedCity, prayerCalcPrefs]);
 
-  // Unlock HTMLAudioElement on first user tap (including iOS Safari touchend/click) so scheduled Adhan playback works reliably
+  // Unlock HTMLAudioElement on first user tap without ever interrupting active Adhan playback
   useEffect(() => {
+    const detachUnlockListeners = () => {
+      window.removeEventListener('touchend', unlockAudioOnFirstGesture);
+      window.removeEventListener('click', unlockAudioOnFirstGesture);
+      window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+    };
+
     const unlockAudioOnFirstGesture = () => {
-      if (adhanAudioUnlockedRef.current) return;
+      if (adhanAudioUnlockedRef.current || adhanPlaybackActiveRef.current) return;
       const el = globalAdhanAudioRef.current;
       if (!el) return;
+        if (!el.paused || el.currentSrc) {
+        adhanAudioUnlockedRef.current = true;
+        detachUnlockListeners();
+        return;
+      }
       try {
-        if (!el.src) {
-          el.src = '/audio/adhan/dua_after_adhan.mp3';
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => null);
+          }
+          ctx.close().catch(() => null);
         }
+      } catch {
+        // ignore AudioContext warmup errors
+      }
+      try {
+        el.src = '/audio/adhan/dua_after_adhan.mp3';
         el.muted = true;
         const p = el.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {
             adhanAudioUnlockedRef.current = true;
-            el.pause();
-            el.currentTime = 0;
-            el.muted = false;
-            window.removeEventListener('touchend', unlockAudioOnFirstGesture);
-            window.removeEventListener('click', unlockAudioOnFirstGesture);
-            window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+            if (!adhanPlaybackActiveRef.current) {
+              el.pause();
+              el.currentTime = 0;
+              el.muted = false;
+            }
+            detachUnlockListeners();
           }).catch(() => {
-            el.muted = false;
+            if (!adhanPlaybackActiveRef.current) {
+              el.muted = false;
+            }
           });
         } else {
           el.muted = false;
         }
       } catch {
-        el.muted = false;
+        if (!adhanPlaybackActiveRef.current) {
+          el.muted = false;
+        }
       }
     };
 
@@ -482,15 +555,153 @@ export default function App() {
     window.addEventListener('click', unlockAudioOnFirstGesture, { passive: true });
     window.addEventListener('keydown', unlockAudioOnFirstGesture, { passive: true });
     return () => {
-      window.removeEventListener('touchend', unlockAudioOnFirstGesture);
-      window.removeEventListener('click', unlockAudioOnFirstGesture);
-      window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+      detachUnlockListeners();
     };
   }, []);
 
-  // Sync 7-day native Android background Adhan & reminder alarms
+  // Sync PWA / Browser OS Notification Triggers + Server Web Push subscription (no-op if not permitted yet)
+  useEffect(() => {
+    if (isCapacitorAndroidApp()) return;
+    const syncWebPushAndTriggers = () => {
+      syncBrowserNotificationSchedules({
+        city: selectedCity,
+        offsets: globalPrayerOffsets,
+        autoAdhanEnabled,
+        muezzinId: adhanMuezzinId,
+        reminderSettings,
+      }).catch(() => null);
+
+      syncExistingWebPush({
+        city: selectedCity,
+        offsets: globalPrayerOffsets,
+        calcPrefs: prayerCalcPrefs,
+        autoAdhanEnabled,
+        muezzinId: adhanMuezzinId,
+        prayerMuezzinMap,
+        reminderSettings,
+      }).catch(() => null);
+    };
+    syncWebPushAndTriggers();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncWebPushAndTriggers();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', syncWebPushAndTriggers);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', syncWebPushAndTriggers);
+    };
+  }, [
+    selectedCity,
+    globalPrayerOffsets,
+    prayerCalcPrefs,
+    autoAdhanEnabled,
+    adhanMuezzinId,
+    prayerMuezzinMap,
+    reminderSettings,
+  ]);
+
+  // Handle Service Worker Web Push messages when app is open or tapped from a push notification
+  useEffect(() => {
+    if (isCapacitorAndroidApp() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return;
+    }
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as {
+        type?: string;
+        payload?: {
+          slotKey?: string;
+          prayerLabel?: string;
+          timeHHMM?: string;
+          muezzinId?: string;
+          url?: string;
+        };
+      } | null;
+      if (!data) return;
+
+      if (data.type === 'PUSH_NOTIFICATION_RECEIVED' && data.payload?.slotKey) {
+        if (lastAdhanKeyRef.current !== data.payload.slotKey && data.payload.prayerLabel) {
+          lastAdhanKeyRef.current = data.payload.slotKey;
+          try {
+            localStorage.setItem('quran_last_adhan_slot', data.payload.slotKey);
+          } catch {
+            // ignore
+          }
+          triggerAdhanAlert(
+            data.payload.prayerLabel,
+            data.payload.muezzinId || adhanMuezzinId,
+            data.payload.timeHHMM,
+            { skipOsNotification: true }
+          );
+        }
+      } else if (data.type === 'PUSH_NOTIFICATION_CLICKED') {
+        const target = data.payload?.url || '';
+        if (target.includes('tab=adhkar')) setActiveTab('adhkar');
+        else if (target.includes('tab=quran')) setActiveTab('quran');
+        else setActiveTab('prayer');
+        if (data.payload?.prayerLabel && !adhanPlaybackActiveRef.current) {
+          triggerAdhanAlert(
+            data.payload.prayerLabel,
+            data.payload.muezzinId || adhanMuezzinId,
+            data.payload.timeHHMM,
+            { skipOsNotification: true }
+          );
+        }
+      } else if (data.type === 'PUSH_SUBSCRIPTION_CHANGED') {
+        syncExistingWebPush({
+          city: selectedCity,
+          offsets: globalPrayerOffsets,
+          calcPrefs: prayerCalcPrefs,
+          autoAdhanEnabled,
+          muezzinId: adhanMuezzinId,
+          prayerMuezzinMap,
+          reminderSettings,
+        }).catch(() => null);
+      }
+    };
+
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', onSwMessage);
+    };
+  }, [
+    selectedCity,
+    globalPrayerOffsets,
+    prayerCalcPrefs,
+    autoAdhanEnabled,
+    adhanMuezzinId,
+    prayerMuezzinMap,
+    reminderSettings,
+  ]);
+
+  useEffect(() => {
+    const pending = pendingPushAdhanRef.current;
+    if (!pending) return;
+    pendingPushAdhanRef.current = null;
+    triggerAdhanAlert(
+      pending.prayerLabel,
+      pending.muezzinId || adhanMuezzinId,
+      pending.timeHHMM,
+      { skipOsNotification: true }
+    );
+  }, []);
+
+  // Sync 7-day native Android background Adhan & reminder alarms (and re-sync on app resume)
   useEffect(() => {
     if (!isCapacitorAndroidApp()) return;
+
+    const runSync = (allowPrompt: boolean) => {
+      syncNativePrayerAndReminderSchedules({
+        city: selectedCity,
+        offsets: globalPrayerOffsets,
+        autoAdhanEnabled,
+        muezzinId: adhanMuezzinId,
+        reminderSettings,
+        promptPermissionsIfMissing: allowPrompt,
+      })
+        .then(() => window.dispatchEvent(new Event('native-schedule-synced')))
+        .catch(() => null);
+    };
 
     let promptIfMissing = false;
     try {
@@ -502,16 +713,21 @@ export default function App() {
       // ignore
     }
 
-    syncNativePrayerAndReminderSchedules({
-      city: selectedCity,
-      offsets: globalPrayerOffsets,
-      autoAdhanEnabled,
-      muezzinId: adhanMuezzinId,
-      reminderSettings,
-      promptPermissionsIfMissing: promptIfMissing,
-    })
-      .then(() => window.dispatchEvent(new Event('native-schedule-synced')))
-      .catch(() => null);
+    runSync(promptIfMissing);
+
+    const onResumeSync = () => {
+      if (document.visibilityState === 'visible') {
+        runSync(false);
+      }
+    };
+    const onFocusSync = () => runSync(false);
+
+    document.addEventListener('visibilitychange', onResumeSync);
+    window.addEventListener('focus', onFocusSync);
+    return () => {
+      document.removeEventListener('visibilitychange', onResumeSync);
+      window.removeEventListener('focus', onFocusSync);
+    };
   }, [
     selectedCity,
     globalPrayerOffsets,
@@ -534,12 +750,23 @@ export default function App() {
           const extra = notif.extra as
             | {
                 type?: string;
+                dateISO?: string;
+                prayerKey?: string;
                 prayerLabel?: string;
                 timeHHMM?: string;
                 muezzinId?: string;
               }
             | undefined;
           if (extra?.type === 'adhan' && extra.prayerLabel) {
+            if (extra.dateISO && extra.prayerKey && extra.timeHHMM) {
+              const slotKey = `${extra.dateISO}_${extra.prayerKey}_${extra.timeHHMM}`;
+              lastAdhanKeyRef.current = slotKey;
+              try {
+                localStorage.setItem('quran_last_adhan_slot', slotKey);
+              } catch {
+                // ignore
+              }
+            }
             const m = getMuezzinById(extra.muezzinId);
             setAdhanBanner({
               prayerLabel: extra.prayerLabel,
@@ -636,6 +863,7 @@ export default function App() {
   }, [adhanMuezzinId, prayerMuezzinMap]);
 
   const stopGlobalAdhan = () => {
+    adhanPlaybackActiveRef.current = false;
     const el = globalAdhanAudioRef.current;
     if (el) {
       el.pause();
@@ -674,6 +902,7 @@ export default function App() {
 
     const el = globalAdhanAudioRef.current;
     if (!el) {
+      adhanPlaybackActiveRef.current = false;
       setAdhanBanner({
         prayerLabel,
         timeLabel,
@@ -686,6 +915,7 @@ export default function App() {
     }
 
     adhanFallbackStageRef.current = 0;
+    adhanPlaybackActiveRef.current = true;
     el.pause();
     el.muted = false;
 
@@ -698,28 +928,53 @@ export default function App() {
       audioBlocked: false,
     });
 
-    const playUrl = async (srcUrl: string) => {
+    const playUrl = (srcUrl: string) => {
       el.src = srcUrl;
       el.load();
-      await el.play();
+      return el.play();
     };
 
-    resolvePlayableAudioUrl(muezzin.url)
-      .then((playable) => playUrl(playable))
-      .catch(async () => {
-        if (muezzin.localUrl && muezzin.localUrl !== muezzin.url) {
-          try {
-            adhanFallbackStageRef.current = 2;
-            await playUrl(muezzin.localUrl);
-            return;
-          } catch {
-            // fall through to blocked banner
-          }
+    const handlePlayFailure = async () => {
+      if (muezzin.localUrl && muezzin.localUrl !== muezzin.url) {
+        try {
+          adhanFallbackStageRef.current = 2;
+          await playUrl(muezzin.localUrl);
+          adhanAudioUnlockedRef.current = true;
+          return;
+        } catch {
+          // fall through to blocked banner
         }
-        setAdhanBanner((prev) =>
-          prev ? { ...prev, isPlaying: false, audioBlocked: true } : null
-        );
-      });
+      }
+      adhanPlaybackActiveRef.current = false;
+      setAdhanBanner((prev) =>
+        prev ? { ...prev, isPlaying: false, audioBlocked: true } : null
+      );
+    };
+
+    // Use synchronous URL whenever cached or local so mobile browsers preserve the click gesture token
+    const immediateUrl =
+      getCachedAudioBlobUrlSync(muezzin.url) ??
+      (muezzin.url.startsWith('/') ? muezzin.url : null);
+
+    if (immediateUrl) {
+      playUrl(immediateUrl)
+        .then(() => {
+          adhanAudioUnlockedRef.current = true;
+        })
+        .catch(() => {
+          handlePlayFailure();
+        });
+    } else {
+      resolvePlayableAudioUrl(muezzin.url)
+        .then((playable) =>
+          playUrl(playable).then(() => {
+            adhanAudioUnlockedRef.current = true;
+          })
+        )
+        .catch(() => {
+          handlePlayFailure();
+        });
+    }
   };
 
   const triggerReminderNotification = (
@@ -805,14 +1060,14 @@ export default function App() {
         }
       }
 
-      // 1) Exact Prayer Adhan (with 2-minute wake catch-up) & Optional Lead Reminder
+      // 1) Exact Prayer Adhan (with 3-minute wake catch-up) & Optional Lead Reminder
       for (const p of prayerList) {
         if (!reminderSettings.prayerAlerts[p.key]) continue;
 
         const prayerSlotKey = `${today}_${p.key}_${p.time}`;
         if (
           autoAdhanEnabled &&
-          isWithinMinuteWindow(p.time, now, 2) &&
+          isWithinMinuteWindow(p.time, now, 3) &&
           lastAdhanKeyRef.current !== prayerSlotKey
         ) {
           lastAdhanKeyRef.current = prayerSlotKey;
@@ -911,11 +1166,13 @@ export default function App() {
     };
     document.addEventListener('visibilitychange', onWake);
     window.addEventListener('focus', runScheduleCheck);
+    window.addEventListener('pageshow', runScheduleCheck);
 
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onWake);
       window.removeEventListener('focus', runScheduleCheck);
+      window.removeEventListener('pageshow', runScheduleCheck);
     };
   }, [
     autoAdhanEnabled,
@@ -1282,7 +1539,10 @@ export default function App() {
         preload="none"
         playsInline
         className="hidden"
-        onEnded={() => setAdhanBanner((prev) => (prev ? { ...prev, isPlaying: false } : null))}
+        onEnded={() => {
+          adhanPlaybackActiveRef.current = false;
+          setAdhanBanner((prev) => (prev ? { ...prev, isPlaying: false } : null));
+        }}
         onError={() => {
           const el = globalAdhanAudioRef.current;
           if (!el || !adhanBanner) return;
