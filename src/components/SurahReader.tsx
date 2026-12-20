@@ -1748,7 +1748,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 flex-1 sm:flex-initial">
               <span
                 className="inline-flex items-center gap-1 px-2.5 text-[11px] font-bold text-[#f2d289] shrink-0"
-                title="قەلەمێ خواندنێ"
+                title="قەلەمێ خاندنێ"
               >
                 <PenTool className="w-3.5 h-3.5" />
                 <span>قەلەم</span>
@@ -1778,7 +1778,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 type="button"
                 aria-pressed={continuousWordPen}
                 onClick={() => setContinuousWordPen((v) => !v)}
-                title="خواندنا بەردەوام یا قەلەمی"
+                title="خاندنا بەردەوام یا قەلەمی"
                 className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                   continuousWordPen
                     ? 'gold-cta border-[#fae39c]'
@@ -1882,7 +1882,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     if (isThisPlaying) onTogglePlayPause();
                     else onPlayQueue(list, getPagePlayStartIndex(list), autoAdvancePage);
                   }}
-                  title="خواندنا لاپەڕێ"
+                  title="خاندنا لاپەڕێ"
                   className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl gold-cta text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
                 >
                   {isAudioPlaying &&
@@ -1894,7 +1894,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   ) : (
                     <>
                       <Play className="w-3.5 h-3.5 shrink-0" />
-                      <span>خواندن</span>
+                      <span>خاندن</span>
                     </>
                   )}
                 </button>
@@ -1904,7 +1904,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     type="button"
                     aria-pressed={autoAdvancePage}
                     onClick={onToggleAutoAdvancePage}
-                    title="خۆکار چوون بۆ لاپەڕێ داهاتی پشتی تەمامبوونا خواندنا ڤی لاپەڕی"
+                    title="خۆکار چوون بۆ لاپەڕێ داهاتی پشتی تەمامبوونا خاندنا ڤی لاپەڕی"
                     className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                       autoAdvancePage
                         ? 'gold-cta border-[#fae39c]'
@@ -1953,8 +1953,8 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       <button
                         type="button"
                         onClick={handleToggleWordPenPlay}
-                        title={isWordPenPlaying ? 'ڕاوەستاندن' : 'دوبارە خواندن'}
-                        aria-label={isWordPenPlaying ? 'ڕاوەستاندن' : 'دوبارە خواندن'}
+                        title={isWordPenPlaying ? 'ڕاوەستاندن' : 'دوبارە خاندن'}
+                        aria-label={isWordPenPlaying ? 'ڕاوەستاندن' : 'دوبارە خاندن'}
                         className="w-6 h-6 rounded-md gold-cta flex items-center justify-center cursor-pointer shrink-0"
                       >
                         {isWordPenPlaying ? (
@@ -2723,7 +2723,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
-                      {isCurrentPageRead ? 'لاپەڕە هاتە تۆمارکرن' : 'ئەڤ لاپەڕە هاتە خواندن'}
+                      {isCurrentPageRead ? 'لاپەڕە هاتە تۆمارکرن' : 'ئەڤ لاپەڕە هاتە خاندن'}
                     </span>
                   </button>
 
@@ -3785,7 +3785,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
-                      {isCurrentPageRead ? 'لاپەڕە هاتە تۆمارکرن' : 'ئەڤ لاپەڕە هاتە خواندن'}
+                      {isCurrentPageRead ? 'لاپەڕە هاتە تۆمارکرن' : 'ئەڤ لاپەڕە هاتە خاندن'}
                     </span>
                   </button>
 

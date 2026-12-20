@@ -33,7 +33,7 @@ const PRAYER_META: Array<{
   { key: 'Dhuhr', index: 2, label: 'نیڤرۆ' },
   { key: 'Asr', index: 3, label: 'ئێڤار' },
   { key: 'Maghrib', index: 4, label: 'مەغرەب' },
-  { key: 'Isha', index: 5, label: 'عیشا' },
+  { key: 'Isha', index: 5, label: 'عەیشا' },
 ];
 
 export function computePrayerNotificationId(
@@ -358,7 +358,7 @@ export async function syncNativePrayerAndReminderSchedules(params: {
           toSchedule.push({
             id: 25000 + numericDay * 3 + 2,
             title: 'دەمێ زیکرێن ئێڤارێ یە',
-            body: 'دەمێ خواندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
+            body: 'دەمێ خاندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
             channelId: REMINDER_CHANNEL_ID,
             foreground: true,
             autoCancel: true,

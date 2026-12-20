@@ -175,7 +175,87 @@ const WEEKDAYS_EN = [
   'Saturday',
 ];
 
-function getLocalHijriParts(date: Date): {
+export const HIJRI_OFFSET_STORAGE_KEY = 'quran_hijri_offset';
+export const HIJRI_OFFSET_EVENT = 'hijri-offset-updated';
+
+export function getHijriDayOffset(): number {
+  try {
+    const saved = Number(localStorage.getItem(HIJRI_OFFSET_STORAGE_KEY) ?? '0');
+    if (!Number.isFinite(saved)) return 0;
+    return Math.max(-2, Math.min(2, Math.round(saved)));
+  } catch {
+    return 0;
+  }
+}
+
+export function setHijriDayOffset(offset: number): void {
+  const clamped = Math.max(-2, Math.min(2, Math.round(offset)));
+  try {
+    localStorage.setItem(HIJRI_OFFSET_STORAGE_KEY, String(clamped));
+  } catch {
+    // ignore
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(HIJRI_OFFSET_EVENT));
+  }
+}
+
+function makeUtcDateFromLocalDay(date: Date): Date {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+}
+
+function formatUtcISO(utcDate: Date): string {
+  const yyyy = utcDate.getUTCFullYear();
+  const mm = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(utcDate.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatUtcDDMMYYYY(utcDate: Date): string {
+  const yyyy = utcDate.getUTCFullYear();
+  const mm = String(utcDate.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(utcDate.getUTCDate()).padStart(2, '0');
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+function getRawUmmAlQuraParts(utcDate: Date): {
+  day: number;
+  month: number;
+  year: number;
+  monthAr: string;
+} {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'numeric',
+      year: 'numeric',
+    });
+    const parts = fmt.formatToParts(utcDate);
+    const day = Number(parts.find((p) => p.type === 'day')?.value ?? 1);
+    const month = Number(parts.find((p) => p.type === 'month')?.value ?? 1);
+    const yearRaw = parts.find((p) => p.type === 'year')?.value ?? '1448';
+    const year = Number(yearRaw.replace(/\D/g, '')) || 1448;
+    return {
+      day,
+      month,
+      year,
+      monthAr: HIJRI_MONTHS_AR[month - 1] ?? HIJRI_MONTHS_AR[0],
+    };
+  } catch {
+    return {
+      day: 1,
+      month: 1,
+      year: 1448,
+      monthAr: HIJRI_MONTHS_AR[0],
+    };
+  }
+}
+
+export function getLocalHijriParts(
+  date: Date,
+  dayOffset = 0
+): {
   day: number;
   month: number;
   year: number;
@@ -183,37 +263,35 @@ function getLocalHijriParts(date: Date): {
   weekdayAr: string;
   weekdayEn: string;
 } {
-  try {
-    const fmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
-      day: 'numeric',
-      month: 'numeric',
-      year: 'numeric',
-    });
-    const parts = fmt.formatToParts(date);
-    const day = Number(parts.find((p) => p.type === 'day')?.value ?? 1);
-    const month = Number(parts.find((p) => p.type === 'month')?.value ?? 1);
-    const yearRaw = parts.find((p) => p.type === 'year')?.value ?? '1447';
-    const year = Number(yearRaw.replace(/\D/g, '')) || 1447;
-    const wd = date.getDay();
-    return {
-      day,
-      month,
-      year,
-      monthAr: HIJRI_MONTHS_AR[month - 1] ?? HIJRI_MONTHS_AR[0],
-      weekdayAr: WEEKDAYS_AR[wd],
-      weekdayEn: WEEKDAYS_EN[wd],
-    };
-  } catch {
-    const wd = date.getDay();
-    return {
-      day: 1,
-      month: 1,
-      year: 1447,
-      monthAr: HIJRI_MONTHS_AR[0],
-      weekdayAr: WEEKDAYS_AR[wd],
-      weekdayEn: WEEKDAYS_EN[wd],
-    };
-  }
+  const baseUtc = makeUtcDateFromLocalDay(date);
+  const shiftedUtc = new Date(baseUtc.getTime() + dayOffset * 86400000);
+  const raw = getRawUmmAlQuraParts(shiftedUtc);
+  const wd = baseUtc.getUTCDay();
+  return {
+    day: raw.day,
+    month: raw.month,
+    year: raw.year,
+    monthAr: raw.monthAr,
+    weekdayAr: WEEKDAYS_AR[wd],
+    weekdayEn: WEEKDAYS_EN[wd],
+  };
+}
+
+export function getTodayHijriSync(dayOffset = getHijriDayOffset()): {
+  day: number;
+  month: number;
+  year: number;
+  monthAr: string;
+  weekdayAr: string;
+  weekdayEn: string;
+  gregorianDate: string;
+} {
+  const now = new Date();
+  const parts = getLocalHijriParts(now, dayOffset);
+  return {
+    ...parts,
+    gregorianDate: formatDDMMYYYY(now),
+  };
 }
 
 function toHHMM(hoursFloat: number): string {
@@ -331,14 +409,16 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const d = json.data;
+    const offset = getHijriDayOffset();
+    const hNow = getTodayHijriSync(offset);
     const result: PrayerTimesData = {
       city: preset.nameEn,
       country: preset.countryQuery,
       dateReadable: d.date.readable,
-      hijriDate: `${d.date.hijri.day} ${d.date.hijri.month.ar} ${d.date.hijri.year}`,
-      hijriMonthAr: d.date.hijri.month.ar,
+      hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+      hijriMonthAr: hNow.monthAr,
       hijriMonthEn: d.date.hijri.month.en,
-      hijriYear: d.date.hijri.year,
+      hijriYear: String(hNow.year),
       timings: {
         Fajr: d.timings.Fajr.split(' ')[0],
         Sunrise: d.timings.Sunrise.split(' ')[0],
@@ -359,13 +439,22 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
   } catch {
     try {
       const cachedRaw = localStorage.getItem(cacheKey);
-      if (cachedRaw) return JSON.parse(cachedRaw) as PrayerTimesData;
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw) as PrayerTimesData;
+        const hNow = getTodayHijriSync(getHijriDayOffset());
+        return {
+          ...parsed,
+          hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+          hijriMonthAr: hNow.monthAr,
+          hijriYear: String(hNow.year),
+        };
+      }
     } catch {
       // ignore
     }
     // Pure offline solar & Umm al-Qura fallback
     const now = new Date();
-    const h = getLocalHijriParts(now);
+    const h = getTodayHijriSync(getHijriDayOffset());
     return {
       city: preset.nameEn,
       country: preset.countryQuery,
@@ -491,14 +580,15 @@ export async function fetchPrayerTimesByCoords(
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const d = json.data;
+    const hNow = getTodayHijriSync(getHijriDayOffset());
     const result: PrayerTimesData = {
       city: label,
       country: '',
       dateReadable: d.date.readable,
-      hijriDate: `${d.date.hijri.day} ${d.date.hijri.month.ar} ${d.date.hijri.year}`,
-      hijriMonthAr: d.date.hijri.month.ar,
+      hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+      hijriMonthAr: hNow.monthAr,
       hijriMonthEn: d.date.hijri.month.en,
-      hijriYear: d.date.hijri.year,
+      hijriYear: String(hNow.year),
       timings: {
         Fajr: d.timings.Fajr.split(' ')[0],
         Sunrise: d.timings.Sunrise.split(' ')[0],
@@ -519,12 +609,21 @@ export async function fetchPrayerTimesByCoords(
   } catch {
     try {
       const cachedRaw = localStorage.getItem(cacheKey);
-      if (cachedRaw) return JSON.parse(cachedRaw) as PrayerTimesData;
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw) as PrayerTimesData;
+        const hNow = getTodayHijriSync(getHijriDayOffset());
+        return {
+          ...parsed,
+          hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+          hijriMonthAr: hNow.monthAr,
+          hijriYear: String(hNow.year),
+        };
+      }
     } catch {
       // ignore
     }
     const now = new Date();
-    const h = getLocalHijriParts(now);
+    const h = getTodayHijriSync(getHijriDayOffset());
     return {
       city: label,
       country: '',
@@ -561,28 +660,34 @@ function formatDDMMYYYY(d: Date): string {
   return `${dd}-${mm}-${yyyy}`;
 }
 
-export async function fetchTodayHijri(): Promise<{
+export async function fetchTodayHijri(dayOffset = getHijriDayOffset()): Promise<{
   day: number;
   month: number;
   year: number;
   monthAr: string;
   weekdayAr: string;
+  weekdayEn: string;
   gregorianDate: string;
 }> {
   const now = new Date();
   const todayStr = formatDDMMYYYY(now);
-  const cacheKey = `quran_hijri_today_${todayStr}`;
+  const shiftedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
+  const shiftedStr = formatDDMMYYYY(shiftedDate);
+  const cacheKey = `quran_hijri_uaq_today_${shiftedStr}`;
+  const weekdayIdx = now.getDay();
   try {
-    const res = await fetch(`https://api.aladhan.com/v1/gToH/${todayStr}`);
+    const res = await fetch(`https://api.aladhan.com/v1/gToH/${shiftedStr}?calendarMethod=UAQ`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     const h = json.data.hijri;
+    const monthNum = Number(h.month.number);
     const result = {
       day: Number(h.day),
-      month: Number(h.month.number),
+      month: monthNum,
       year: Number(h.year),
-      monthAr: h.month.ar,
-      weekdayAr: h.weekday.ar,
+      monthAr: HIJRI_MONTHS_AR[monthNum - 1] ?? h.month.ar,
+      weekdayAr: WEEKDAYS_AR[weekdayIdx],
+      weekdayEn: WEEKDAYS_EN[weekdayIdx],
       gregorianDate: todayStr,
     };
     try {
@@ -594,43 +699,49 @@ export async function fetchTodayHijri(): Promise<{
   } catch {
     try {
       const cached = localStorage.getItem(cacheKey);
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        return {
+          ...parsed,
+          weekdayAr: WEEKDAYS_AR[weekdayIdx],
+          weekdayEn: WEEKDAYS_EN[weekdayIdx],
+          gregorianDate: todayStr,
+        };
+      }
     } catch {
       // ignore
     }
-    const local = getLocalHijriParts(now);
-    return {
-      day: local.day,
-      month: local.month,
-      year: local.year,
-      monthAr: local.monthAr,
-      weekdayAr: local.weekdayAr,
-      gregorianDate: todayStr,
-    };
+    return getTodayHijriSync(dayOffset);
   }
 }
 
-function buildOfflineHijriMonth(hijriMonth: number, hijriYear: number): HijriCalendarDay[] {
-  // Approximate Gregorian start using Umm al-Qura epoch (~622-07-16 + (year-1)*354.367 + (month-1)*29.53)
+export function buildOfflineHijriMonth(
+  hijriMonth: number,
+  hijriYear: number,
+  dayOffset = 0
+): HijriCalendarDay[] {
+  // Approximate Gregorian UTC start using Umm al-Qura epoch (~622-07-16 + (year-1)*354.367 + (month-1)*29.53)
   const approxDays = Math.round((hijriYear - 1) * 354.36667 + (hijriMonth - 1) * 29.530588);
-  const approxDate = new Date(Date.UTC(622, 6, 16) + approxDays * 86400000);
-  // Scan -35..+40 days around estimate to collect every day matching (hijriMonth, hijriYear)
+  const approxUtcMs = Date.UTC(622, 6, 16) + approxDays * 86400000;
   const days: HijriCalendarDay[] = [];
   for (let delta = -35; delta <= 40; delta++) {
-    const d = new Date(approxDate.getTime() + delta * 86400000);
-    const parts = getLocalHijriParts(d);
+    const rawUtc = new Date(approxUtcMs + delta * 86400000);
+    const parts = getRawUmmAlQuraParts(rawUtc);
     if (parts.year === hijriYear && parts.month === hijriMonth) {
+      // Inverse of gToH(+dayOffset) is hToG(-dayOffset) so grid dates & weekdays stay exact
+      const displayUtc = new Date(rawUtc.getTime() - dayOffset * 86400000);
+      const wd = displayUtc.getUTCDay();
       days.push({
         hijriDay: parts.day,
         hijriMonth: parts.month,
         hijriMonthAr: parts.monthAr,
         hijriYear: parts.year,
-        gregorianDate: formatDDMMYYYY(d),
-        gregorianDay: d.getDate(),
-        gregorianMonth: d.getMonth() + 1,
-        gregorianYear: d.getFullYear(),
-        weekdayEn: parts.weekdayEn,
-        weekdayAr: parts.weekdayAr,
+        gregorianDate: formatUtcDDMMYYYY(displayUtc),
+        gregorianDay: displayUtc.getUTCDate(),
+        gregorianMonth: displayUtc.getUTCMonth() + 1,
+        gregorianYear: displayUtc.getUTCFullYear(),
+        weekdayEn: WEEKDAYS_EN[wd],
+        weekdayAr: WEEKDAYS_AR[wd],
         holidays: [],
       });
     }
@@ -638,14 +749,36 @@ function buildOfflineHijriMonth(hijriMonth: number, hijriYear: number): HijriCal
   return days.sort((a, b) => a.hijriDay - b.hijriDay);
 }
 
+function shiftCalendarDaysByOffset(
+  baseDays: HijriCalendarDay[],
+  dayOffset: number
+): HijriCalendarDay[] {
+  if (dayOffset === 0) return baseDays;
+  return baseDays.map((entry) => {
+    const baseUtc = new Date(Date.UTC(entry.gregorianYear, entry.gregorianMonth - 1, entry.gregorianDay));
+    const displayUtc = new Date(baseUtc.getTime() - dayOffset * 86400000);
+    const wd = displayUtc.getUTCDay();
+    return {
+      ...entry,
+      gregorianDate: formatUtcDDMMYYYY(displayUtc),
+      gregorianDay: displayUtc.getUTCDate(),
+      gregorianMonth: displayUtc.getUTCMonth() + 1,
+      gregorianYear: displayUtc.getUTCFullYear(),
+      weekdayEn: WEEKDAYS_EN[wd],
+      weekdayAr: WEEKDAYS_AR[wd],
+    };
+  });
+}
+
 export async function fetchHijriMonthCalendar(
   hijriMonth: number,
-  hijriYear: number
+  hijriYear: number,
+  dayOffset = getHijriDayOffset()
 ): Promise<HijriCalendarDay[]> {
-  const cacheKey = `quran_hijri_cal_${hijriYear}_${hijriMonth}`;
+  const cacheKey = `quran_hijri_uaq_cal_${hijriYear}_${hijriMonth}`;
   try {
     const res = await fetch(
-      `https://api.aladhan.com/v1/hToGCalendar/${hijriMonth}/${hijriYear}`
+      `https://api.aladhan.com/v1/hToGCalendar/${hijriMonth}/${hijriYear}?calendarMethod=UAQ`
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
@@ -664,74 +797,659 @@ export async function fetchHijriMonthCalendar(
           month: { number: number };
           year: string;
         };
-      }) => ({
-        hijriDay: Number(entry.hijri.day),
-        hijriMonth: Number(entry.hijri.month.number),
-        hijriMonthAr: entry.hijri.month.ar,
-        hijriYear: Number(entry.hijri.year),
-        gregorianDate: entry.gregorian.date,
-        gregorianDay: Number(entry.gregorian.day),
-        gregorianMonth: Number(entry.gregorian.month.number),
-        gregorianYear: Number(entry.gregorian.year),
-        weekdayEn: entry.hijri.weekday.en,
-        weekdayAr: entry.hijri.weekday.ar,
-        holidays: entry.hijri.holidays ?? [],
-      })
+      }) => {
+        const gYear = Number(entry.gregorian.year);
+        const gMonth = Number(entry.gregorian.month.number);
+        const gDay = Number(entry.gregorian.day);
+        const utc = new Date(Date.UTC(gYear, gMonth - 1, gDay));
+        const wd = utc.getUTCDay();
+        const mNum = Number(entry.hijri.month.number);
+        return {
+          hijriDay: Number(entry.hijri.day),
+          hijriMonth: mNum,
+          hijriMonthAr: HIJRI_MONTHS_AR[mNum - 1] ?? entry.hijri.month.ar,
+          hijriYear: Number(entry.hijri.year),
+          gregorianDate: formatUtcDDMMYYYY(utc),
+          gregorianDay: gDay,
+          gregorianMonth: gMonth,
+          gregorianYear: gYear,
+          weekdayEn: WEEKDAYS_EN[wd],
+          weekdayAr: WEEKDAYS_AR[wd],
+          holidays: entry.hijri.holidays ?? [],
+        };
+      }
     );
+    if (mapped.length === 0) throw new Error('Empty calendar');
     try {
       localStorage.setItem(cacheKey, JSON.stringify(mapped));
     } catch {
       // ignore
     }
-    return mapped;
+    return shiftCalendarDaysByOffset(mapped, dayOffset);
   } catch {
     try {
       const cached = localStorage.getItem(cacheKey);
-      if (cached) return JSON.parse(cached) as HijriCalendarDay[];
+      if (cached) {
+        return shiftCalendarDaysByOffset(JSON.parse(cached) as HijriCalendarDay[], dayOffset);
+      }
     } catch {
       // ignore
     }
-    return buildOfflineHijriMonth(hijriMonth, hijriYear);
+    return buildOfflineHijriMonth(hijriMonth, hijriYear, dayOffset);
   }
 }
 
-export async function convertGregorianToHijri(isoDate: string): Promise<string> {
-  const [y, m, d] = isoDate.split('-');
+export async function convertGregorianToHijri(
+  isoDate: string,
+  dayOffset = getHijriDayOffset()
+): Promise<string> {
+  const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return '';
+  const baseUtc = new Date(Date.UTC(y, m - 1, d));
+  const shiftedUtc = new Date(baseUtc.getTime() + dayOffset * 86400000);
+  const wd = baseUtc.getUTCDay();
+  const ddStr = String(shiftedUtc.getUTCDate()).padStart(2, '0');
+  const mmStr = String(shiftedUtc.getUTCMonth() + 1).padStart(2, '0');
+  const yyStr = shiftedUtc.getUTCFullYear();
   try {
-    const res = await fetch(`https://api.aladhan.com/v1/gToH/${d}-${m}-${y}`);
+    const res = await fetch(`https://api.aladhan.com/v1/gToH/${ddStr}-${mmStr}-${yyStr}?calendarMethod=UAQ`);
     if (!res.ok) throw new Error('Conversion failed');
     const json = await res.json();
     const h = json.data.hijri;
-    return `${h.weekday.ar} · ${h.day} ${h.month.ar} ${h.year} هـ`;
+    const mNum = Number(h.month.number);
+    return `${WEEKDAYS_AR[wd]} · ${Number(h.day)} ${HIJRI_MONTHS_AR[mNum - 1] ?? h.month.ar} ${Number(h.year)} هـ`;
   } catch {
-    const dt = new Date(Number(y), Number(m) - 1, Number(d));
-    const local = getLocalHijriParts(dt);
-    return `${local.weekdayAr} · ${local.day} ${local.monthAr} ${local.year} هـ`;
+    const raw = getRawUmmAlQuraParts(shiftedUtc);
+    return `${WEEKDAYS_AR[wd]} · ${raw.day} ${raw.monthAr} ${raw.year} هـ`;
   }
 }
 
 export async function convertHijriToGregorian(
   day: number,
   month: number,
-  year: number
+  year: number,
+  dayOffset = getHijriDayOffset()
 ): Promise<string> {
   const dd = String(day).padStart(2, '0');
   const mm = String(month).padStart(2, '0');
   try {
-    const res = await fetch(`https://api.aladhan.com/v1/hToG/${dd}-${mm}-${year}`);
+    const res = await fetch(`https://api.aladhan.com/v1/hToG/${dd}-${mm}-${year}?calendarMethod=UAQ`);
     if (!res.ok) throw new Error('Conversion failed');
     const json = await res.json();
     const g = json.data.gregorian;
-    return `${g.weekday.en} · ${g.day} / ${g.month.number} / ${g.year}`;
+    const baseUtc = new Date(Date.UTC(Number(g.year), Number(g.month.number) - 1, Number(g.day)));
+    const displayUtc = new Date(baseUtc.getTime() - dayOffset * 86400000);
+    const wd = displayUtc.getUTCDay();
+    return `${WEEKDAYS_EN[wd]} · ${displayUtc.getUTCDate()} / ${displayUtc.getUTCMonth() + 1} / ${displayUtc.getUTCFullYear()}`;
   } catch {
-    const monthDays = buildOfflineHijriMonth(month, year);
+    const monthDays = buildOfflineHijriMonth(month, year, dayOffset);
     const match = monthDays.find((item) => item.hijriDay === day) ?? monthDays[0];
     if (match) {
       return `${match.weekdayEn} · ${match.gregorianDay} / ${match.gregorianMonth} / ${match.gregorianYear}`;
     }
     return '';
   }
+}
+
+export type RamadanPhase = 'hidden' | 'countdown' | 'active';
+
+export interface RamadanStatus {
+  phase: RamadanPhase;
+  hijriYear: number;
+  daysUntilStart: number;
+  currentDay: number;
+  monthLength: number;
+  startGregorianISO: string;
+  endGregorianISO: string;
+  todayISO: string;
+  days: HijriCalendarDay[];
+}
+
+const WEEKDAYS_KU_SHORT: Record<string, string> = {
+  Sunday: 'ئێکشەممە',
+  Monday: 'دووشەممە',
+  Tuesday: 'سێشەممە',
+  Wednesday: 'چوارشەممە',
+  Thursday: 'پێنجشەممە',
+  Friday: 'ئەینی',
+  Saturday: 'شەممە',
+};
+
+export function getExactDaysUntilOccasion(
+  occDay: number,
+  occMonth: number,
+  now = new Date(),
+  dayOffset = getHijriDayOffset()
+): number {
+  const todayUtc = makeUtcDateFromLocalDay(now);
+  const todayHijri = getLocalHijriParts(now, dayOffset);
+  const candidateYears = [todayHijri.year, todayHijri.year + 1];
+
+  for (const yr of candidateYears) {
+    const monthDays = buildOfflineHijriMonth(occMonth, yr, dayOffset);
+    const match = monthDays.find((d) => d.hijriDay === occDay) ?? monthDays[monthDays.length - 1];
+    if (!match) continue;
+    const targetUtc = Date.UTC(match.gregorianYear, match.gregorianMonth - 1, match.gregorianDay);
+    const diff = Math.round((targetUtc - todayUtc.getTime()) / 86400000);
+    if (diff >= 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Evergreen yearly Ramadan lifecycle detector (Umm al-Qura + user sighting offset):
+ * - 'active': 1 Ramadan through 29/30 Ramadan
+ * - 'countdown': 1 to 30 days before 1 Ramadan
+ * - 'hidden': all other days of the year (automatically disappears on 1 Shawwal)
+ */
+export function getRamadanStatus(
+  now = new Date(),
+  dayOffset = getHijriDayOffset()
+): RamadanStatus {
+  const todayUtc = makeUtcDateFromLocalDay(now);
+  const todayISO = formatUtcISO(todayUtc);
+  const todayHijri = getLocalHijriParts(now, dayOffset);
+
+  if (todayHijri.month === 9) {
+    const days = buildOfflineHijriMonth(9, todayHijri.year, dayOffset);
+    const first = days[0];
+    const last = days[days.length - 1];
+    return {
+      phase: 'active',
+      hijriYear: todayHijri.year,
+      daysUntilStart: 0,
+      currentDay: todayHijri.day,
+      monthLength: days.length || 30,
+      startGregorianISO: first
+        ? formatUtcISO(new Date(Date.UTC(first.gregorianYear, first.gregorianMonth - 1, first.gregorianDay)))
+        : todayISO,
+      endGregorianISO: last
+        ? formatUtcISO(new Date(Date.UTC(last.gregorianYear, last.gregorianMonth - 1, last.gregorianDay)))
+        : todayISO,
+      todayISO,
+      days,
+    };
+  }
+
+  const targetYear = todayHijri.month < 9 ? todayHijri.year : todayHijri.year + 1;
+  const days = buildOfflineHijriMonth(9, targetYear, dayOffset);
+  const first = days[0];
+  const last = days[days.length - 1];
+  const startUtcMs = first
+    ? Date.UTC(first.gregorianYear, first.gregorianMonth - 1, first.gregorianDay)
+    : todayUtc.getTime();
+  const daysUntilStart = Math.round((startUtcMs - todayUtc.getTime()) / 86400000);
+
+  return {
+    phase: daysUntilStart >= 1 && daysUntilStart <= 30 ? 'countdown' : 'hidden',
+    hijriYear: targetYear,
+    daysUntilStart: Math.max(0, daysUntilStart),
+    currentDay: 0,
+    monthLength: days.length || 30,
+    startGregorianISO: first
+      ? formatUtcISO(new Date(Date.UTC(first.gregorianYear, first.gregorianMonth - 1, first.gregorianDay)))
+      : todayISO,
+    endGregorianISO: last
+      ? formatUtcISO(new Date(Date.UTC(last.gregorianYear, last.gregorianMonth - 1, last.gregorianDay)))
+      : todayISO,
+    todayISO,
+    days,
+  };
+}
+
+export interface ImsakiyahDay {
+  hijriDay: number;
+  weekdayKu: string;
+  gregorianLabel: string;
+  isoDate: string;
+  imsak: string;
+  fajr: string;
+  sunrise: string;
+  dhuhr: string;
+  asr: string;
+  maghrib: string;
+  isha: string;
+  isToday: boolean;
+}
+
+export async function fetchRamadanImsakiyah(
+  preset: CityPreset,
+  status: RamadanStatus,
+  offsets: PrayerOffsets = getPrayerOffsets()
+): Promise<ImsakiyahDay[]> {
+  const prefs = getPrayerCalcPrefs();
+  const monthPairs = new Set<string>();
+  for (const d of status.days) {
+    monthPairs.add(`${d.gregorianYear}-${d.gregorianMonth}`);
+  }
+
+  const mergedMap: Record<string, PrayerTimesData['timings']> = {};
+  await Promise.all(
+    Array.from(monthPairs).map(async (pair) => {
+      const [yStr, mStr] = pair.split('-');
+      const monthMap = await fetchMonthCalendarTimings(preset, Number(yStr), Number(mStr));
+      Object.assign(mergedMap, monthMap);
+    })
+  );
+
+  return status.days.map((d) => {
+    const gDate = new Date(d.gregorianYear, d.gregorianMonth - 1, d.gregorianDay);
+    const isoDate = `${d.gregorianYear}-${String(d.gregorianMonth).padStart(2, '0')}-${String(
+      d.gregorianDay
+    ).padStart(2, '0')}`;
+    const baseTimings =
+      mergedMap[isoDate] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, gDate, prefs.school);
+    const adjusted = applyPrayerOffsets(baseTimings, offsets);
+    return {
+      hijriDay: d.hijriDay,
+      weekdayKu: WEEKDAYS_KU_SHORT[d.weekdayEn] ?? d.weekdayAr,
+      gregorianLabel: `${d.gregorianDay}/${d.gregorianMonth}`,
+      isoDate,
+      imsak: shiftTimeHHMM(adjusted.Fajr, -10),
+      fajr: adjusted.Fajr,
+      sunrise: adjusted.Sunrise,
+      dhuhr: adjusted.Dhuhr,
+      asr: adjusted.Asr,
+      maghrib: adjusted.Maghrib,
+      isha: adjusted.Isha,
+      isToday: isoDate === status.todayISO,
+    };
+  });
+}
+
+export type HeroThemeId = 'normal' | 'ramadan' | 'eid';
+export type HeroThemePreference = 'auto' | HeroThemeId;
+
+export const HERO_THEME_STORAGE_KEY = 'quran_hero_theme_pref';
+export const HERO_THEME_EVENT = 'hero-theme-updated';
+
+export function getHeroThemePreference(): HeroThemePreference {
+  try {
+    const raw = localStorage.getItem(HERO_THEME_STORAGE_KEY);
+    if (raw === 'auto' || raw === 'normal' || raw === 'ramadan' || raw === 'eid') {
+      return raw;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'auto';
+}
+
+export function setHeroThemePreference(pref: HeroThemePreference): void {
+  try {
+    localStorage.setItem(HERO_THEME_STORAGE_KEY, pref);
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(HERO_THEME_EVENT));
+  }
+}
+
+/**
+ * Evergreen seasonal Hero card theme resolver (Umm al-Qura + sighting offset):
+ * - 'eid': 1–3 Shawwal (Eid al-Fitr) & 10–13 Dhul Hijjah (Eid al-Adha)
+ * - 'ramadan': 30 days before 1 Ramadan through 29/30 Ramadan
+ * - 'normal': all other days of the year
+ */
+export function getActiveHeroTheme(
+  now = new Date(),
+  dayOffset = getHijriDayOffset()
+): HeroThemeId {
+  const hijri = getLocalHijriParts(now, dayOffset);
+  if (hijri.month === 10 && hijri.day >= 1 && hijri.day <= 3) return 'eid';
+  if (hijri.month === 12 && hijri.day >= 10 && hijri.day <= 13) return 'eid';
+  const ramadan = getRamadanStatus(now, dayOffset);
+  if (ramadan.phase !== 'hidden') return 'ramadan';
+  return 'normal';
+}
+
+export function getEidGreetingLabel(
+  now = new Date(),
+  dayOffset = getHijriDayOffset()
+): string {
+  const hijri = getLocalHijriParts(now, dayOffset);
+  if (hijri.month === 10 && hijri.day >= 1 && hijri.day <= 3) {
+    return 'جەژنا ڕەمەزانێ پیرۆز بیت';
+  }
+  if (hijri.month === 12 && hijri.day >= 10 && hijri.day <= 13) {
+    return 'جەژنا قوربانیێ پیرۆز بیت';
+  }
+  return 'جەژنا هەوە پیرۆز بیت';
+}
+
+export type PrayerSkyPhase = 'fajr' | 'day' | 'maghrib' | 'night';
+
+function hhmmToMinutes(hhmm?: string, fallback = 0): number {
+  if (!hhmm) return fallback;
+  const clean = hhmm.split(' ')[0];
+  const [h, m] = clean.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
+  return h * 60 + m;
+}
+
+/**
+ * Determines the atmospheric sky phase for the Prayer Times hero card
+ * based on today's adjusted prayer schedule.
+ */
+export function getPrayerSkyPhase(
+  timings: Pick<PrayerTimesData['timings'], 'Fajr' | 'Sunrise' | 'Maghrib' | 'Isha'> | null | undefined,
+  now = new Date()
+): PrayerSkyPhase {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const fajr = hhmmToMinutes(timings?.Fajr, 5 * 60 + 30);
+  const sunrise = hhmmToMinutes(timings?.Sunrise, 7 * 60);
+  const maghrib = hhmmToMinutes(timings?.Maghrib, 17 * 60);
+  const isha = hhmmToMinutes(timings?.Isha, 18 * 60 + 30);
+
+  if (mins >= fajr - 45 && mins < sunrise + 30) return 'fajr';
+  if (mins >= sunrise + 30 && mins < maghrib - 40) return 'day';
+  if (mins >= maghrib - 40 && mins < isha) return 'maghrib';
+  return 'night';
+}
+
+export function getSkyArcProgress(
+  timings: Pick<PrayerTimesData['timings'], 'Fajr' | 'Sunrise' | 'Maghrib'> | null | undefined,
+  now = new Date()
+): { progress: number; isDaytime: boolean } {
+  const mins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const sunrise = hhmmToMinutes(timings?.Sunrise, 7 * 60);
+  const maghrib = hhmmToMinutes(timings?.Maghrib, 17 * 60);
+
+  if (mins >= sunrise && mins <= maghrib) {
+    const span = Math.max(1, maghrib - sunrise);
+    return { progress: Math.min(1, Math.max(0, (mins - sunrise) / span)), isDaytime: true };
+  }
+  const nightSpan = Math.max(1, 1440 - (maghrib - sunrise));
+  const elapsed = mins > maghrib ? mins - maghrib : 1440 - maghrib + mins;
+  return { progress: Math.min(1, Math.max(0, elapsed / nightSpan)), isDaytime: false };
+}
+
+export type MoonPhaseKind =
+  | 'new'
+  | 'waxing_crescent'
+  | 'first_quarter'
+  | 'waxing_gibbous'
+  | 'full'
+  | 'waning_gibbous'
+  | 'last_quarter'
+  | 'waning_crescent';
+
+export type MoonPhaseOverride = 'auto' | 'crescent' | 'full' | 'new';
+
+export interface MoonPhaseInfo {
+  /** Normalized cycle position in [0, 1): 0 = new, 0.25 = first quarter, 0.5 = full, 0.75 = last quarter */
+  phase: number;
+  /** Days since last astronomical new moon (0..29.53) */
+  ageDays: number;
+  /** Lit fraction of the lunar disc (0..1) */
+  illumination: number;
+  /** True when the moon is visibly lit (hidden during new moon / محاق) */
+  isVisible: boolean;
+  /** True during waxing half (right side lit in Northern Hemisphere / Kurdistan) */
+  isWaxing: boolean;
+  kind: MoonPhaseKind;
+  labelKu: string;
+}
+
+const SYNODIC_MONTH_DAYS = 29.530588853;
+const KNOWN_NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14, 0);
+
+/**
+ * Computes the astronomical lunar phase for any Date (or manual preview override).
+ * Accurate within a couple of hours globally using the J2000 synodic epoch.
+ */
+export function getMoonPhaseInfo(
+  date = new Date(),
+  override: MoonPhaseOverride = 'auto'
+): MoonPhaseInfo {
+  let phase: number;
+  if (override === 'new') {
+    phase = 0;
+  } else if (override === 'crescent') {
+    phase = 0.13;
+  } else if (override === 'full') {
+    phase = 0.5;
+  } else {
+    const daysSince = (date.getTime() - KNOWN_NEW_MOON_MS) / 86400000;
+    const raw = (daysSince % SYNODIC_MONTH_DAYS) / SYNODIC_MONTH_DAYS;
+    phase = raw < 0 ? raw + 1 : raw;
+  }
+
+  const ageDays = phase * SYNODIC_MONTH_DAYS;
+  const illumination = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+  const isWaxing = phase < 0.5;
+  const isVisible = illumination >= 0.04;
+
+  let kind: MoonPhaseKind;
+  let labelKu: string;
+  if (illumination < 0.04) {
+    kind = 'new';
+    labelKu = 'هەیڤا نەدیار';
+  } else if (illumination >= 0.95) {
+    kind = 'full';
+    labelKu = 'هەیڤا تەمام';
+  } else if (isWaxing) {
+    if (phase < 0.21) {
+      kind = 'waxing_crescent';
+      labelKu = 'هیلالا نوی';
+    } else if (phase < 0.29) {
+      kind = 'first_quarter';
+      labelKu = 'نیڤا ئێکێ';
+    } else {
+      kind = 'waxing_gibbous';
+      labelKu = 'بەرەڤ تەمامبوونێ';
+    }
+  } else {
+    if (phase < 0.71) {
+      kind = 'waning_gibbous';
+      labelKu = 'پشتی تەمامبوونێ';
+    } else if (phase < 0.79) {
+      kind = 'last_quarter';
+      labelKu = 'نیڤا دووماهێ';
+    } else {
+      kind = 'waning_crescent';
+      labelKu = 'هیلالا کێمبووی';
+    }
+  }
+
+  return { phase, ageDays, illumination, isVisible, isWaxing, kind, labelKu };
+}
+
+export type RealisticSkyOverride = 'auto' | 'sunrise' | 'day' | 'sunset' | 'night';
+
+export interface RealisticSkyState {
+  stage: 'night' | 'dawn' | 'sunrise' | 'day' | 'sunset' | 'dusk';
+  /** 0 = pure night photograph, 1 = pure daytime photograph */
+  dayOpacity: number;
+  /** Warm peach/gold horizon glow intensity during dawn & sunrise (0..1) */
+  sunriseGlow: number;
+  /** Crimson/amber horizon glow intensity during sunset & dusk (0..1) */
+  sunsetGlow: number;
+  /** Night star visibility (0..1) */
+  starOpacity: number;
+  /** Mosque balcony lantern intensity (0.12 quiet day .. 1.0 blazing night) */
+  lanternOpacity: number;
+  /** Sun disc visibility (0..1) and coordinates inside the 3:4 frame (%) */
+  sunOpacity: number;
+  sunX: number;
+  sunY: number;
+  /** Moon visibility multiplier based on ambient sky brightness (0..1) */
+  moonSkyOpacity: number;
+  stageLabelKu: string;
+}
+
+/**
+ * Computes continuous, physically grounded lighting, sun trajectory,
+ * horizon warmth, lantern brightness, and star/moon visibility from
+ * the city's actual prayer times.
+ */
+export function getRealisticSkyState(
+  timings: Pick<PrayerTimesData['timings'], 'Fajr' | 'Sunrise' | 'Dhuhr' | 'Maghrib' | 'Isha'> | null | undefined,
+  now = new Date(),
+  override: RealisticSkyOverride = 'auto'
+): RealisticSkyState {
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp01(t);
+
+  if (override === 'sunrise') {
+    return {
+      stage: 'sunrise',
+      dayOpacity: 0.56,
+      sunriseGlow: 0.92,
+      sunsetGlow: 0,
+      starOpacity: 0.16,
+      lanternOpacity: 0.52,
+      sunOpacity: 0.96,
+      sunX: 6,
+      sunY: 13,
+      moonSkyOpacity: 0,
+      stageLabelKu: 'ڕۆژهەڵات',
+    };
+  }
+  if (override === 'day') {
+    return {
+      stage: 'day',
+      dayOpacity: 1,
+      sunriseGlow: 0,
+      sunsetGlow: 0,
+      starOpacity: 0,
+      lanternOpacity: 0.14,
+      sunOpacity: 0.95,
+      sunX: 54.3,
+      sunY: 10.6,
+      moonSkyOpacity: 0,
+      stageLabelKu: 'ڕۆژ',
+    };
+  }
+  if (override === 'sunset') {
+    return {
+      stage: 'sunset',
+      dayOpacity: 0.34,
+      sunriseGlow: 0,
+      sunsetGlow: 0.96,
+      starOpacity: 0.32,
+      lanternOpacity: 0.78,
+      sunOpacity: 0.92,
+      sunX: 85.5,
+      sunY: 36.5,
+      moonSkyOpacity: 0,
+      stageLabelKu: 'ڕۆژئاڤا',
+    };
+  }
+  if (override === 'night') {
+    return {
+      stage: 'night',
+      dayOpacity: 0,
+      sunriseGlow: 0,
+      sunsetGlow: 0,
+      starOpacity: 1,
+      lanternOpacity: 1,
+      sunOpacity: 0,
+      sunX: 50,
+      sunY: 60,
+      moonSkyOpacity: 1,
+      stageLabelKu: 'شەڤ',
+    };
+  }
+
+  const mins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const fajr = hhmmToMinutes(timings?.Fajr, 5 * 60 + 30);
+  const sunrise = hhmmToMinutes(timings?.Sunrise, 7 * 60);
+  const maghrib = hhmmToMinutes(timings?.Maghrib, 17 * 60);
+  const isha = hhmmToMinutes(timings?.Isha, 18 * 60 + 30);
+
+  // Solar arc from 18 min before Sunrise (right/east horizon) to 12 min after Maghrib (left/west horizon)
+  const sunStart = sunrise - 18;
+  const sunEnd = maghrib + 12;
+  const daySpan = Math.max(1, sunEnd - sunStart);
+  const rawSunT = (mins - sunStart) / daySpan;
+  const sunT = clamp01(rawSunT);
+  // Smooth cubic Bezier path from upper-left sky (Sunrise) high over every minaret
+  // down to the distant city horizon on the far right (Sunset), passing cleanly
+  // between the brass lantern (x≈75%) and the rightmost minaret (x≈92%).
+  const invT = 1 - sunT;
+  const sunX =
+    invT * invT * invT * 6 +
+    3 * invT * invT * sunT * 32 +
+    3 * invT * sunT * sunT * 82 +
+    sunT * sunT * sunT * 86;
+  const sunY =
+    invT * invT * invT * 13 +
+    3 * invT * invT * sunT * 5 +
+    3 * invT * sunT * sunT * 6 +
+    sunT * sunT * sunT * 39;
+
+  let stage: RealisticSkyState['stage'] = 'night';
+  let dayOpacity = 0;
+  let sunriseGlow = 0;
+  let sunsetGlow = 0;
+  let sunOpacity = 0;
+  let stageLabelKu = 'شەڤ';
+
+  if (mins >= fajr - 35 && mins < sunrise - 12) {
+    // Pre-dawn twilight -> soft indigo warming at horizon
+    const t = (mins - (fajr - 35)) / Math.max(1, sunrise - 12 - (fajr - 35));
+    stage = 'dawn';
+    dayOpacity = lerp(0, 0.28, t);
+    sunriseGlow = lerp(0.15, 0.68, t);
+    sunOpacity = clamp01((t - 0.65) * 2.5) * 0.6;
+    stageLabelKu = 'سپێدە';
+  } else if (mins >= sunrise - 12 && mins < sunrise + 48) {
+    // Golden sunrise rising above the horizon
+    const t = (mins - (sunrise - 12)) / 60;
+    stage = 'sunrise';
+    dayOpacity = lerp(0.28, 1, t);
+    sunriseGlow = t < 0.35 ? lerp(0.68, 0.96, t / 0.35) : lerp(0.96, 0, (t - 0.35) / 0.65);
+    sunOpacity = lerp(0.6, 0.96, t);
+    stageLabelKu = 'ڕۆژهەڵات';
+  } else if (mins >= sunrise + 48 && mins < maghrib - 48) {
+    // Full sunlit daytime
+    stage = 'day';
+    dayOpacity = 1;
+    sunOpacity = 0.92;
+    stageLabelKu = 'ڕۆژ';
+  } else if (mins >= maghrib - 48 && mins < maghrib + 14) {
+    // Warm amber-crimson sunset sinking below horizon
+    const t = (mins - (maghrib - 48)) / 62;
+    stage = 'sunset';
+    dayOpacity = lerp(1, 0.16, t);
+    sunsetGlow = t < 0.55 ? lerp(0.15, 0.98, t / 0.55) : lerp(0.98, 0.48, (t - 0.55) / 0.45);
+    sunOpacity = lerp(0.96, 0.1, t);
+    stageLabelKu = 'ڕۆژئاڤا';
+  } else if (mins >= maghrib + 14 && mins < isha) {
+    // Dusk embers fading into deep night
+    const t = (mins - (maghrib + 14)) / Math.max(1, isha - (maghrib + 14));
+    stage = 'dusk';
+    dayOpacity = lerp(0.16, 0, t);
+    sunsetGlow = lerp(0.48, 0, t);
+    sunOpacity = 0;
+    stageLabelKu = 'مەغرەب';
+  }
+
+  const starOpacity = clamp01(1 - dayOpacity * 1.45);
+  const lanternOpacity = lerp(1, 0.14, dayOpacity);
+  // Hide the Moon completely during daytime, sunrise, and bright sunset
+  const moonSkyOpacity =
+    stage === 'day' || stage === 'sunrise'
+      ? 0
+      : dayOpacity >= 0.35
+      ? 0
+      : clamp01((0.35 - dayOpacity) / 0.35);
+
+  return {
+    stage,
+    dayOpacity,
+    sunriseGlow,
+    sunsetGlow,
+    starOpacity,
+    lanternOpacity,
+    sunOpacity,
+    sunX,
+    sunY,
+    moonSkyOpacity,
+    stageLabelKu,
+  };
 }
 
 const AUTO_LOCATION_STORAGE_KEY = 'quran_auto_location';

@@ -730,6 +730,29 @@ button:active svg {
   will-change: transform, opacity;
 }
 
+@keyframes balconyIncenseRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.55) rotate(-4deg);
+  }
+  22% {
+    opacity: 0.42;
+  }
+  58% {
+    opacity: 0.28;
+    transform: translate3d(8px, -38px, 0) scale(1.08) rotate(5deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-6px, -88px, 0) scale(1.55) rotate(-3deg);
+  }
+}
+
+.balcony-incense-wisp {
+  animation: balconyIncenseRise 7.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

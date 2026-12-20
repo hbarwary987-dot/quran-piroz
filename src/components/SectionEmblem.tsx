@@ -21,26 +21,26 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
   const gSapphire = `g-${uid}-sapphire`;
   const gGlow = `g-${uid}-glow`;
 
-  const cls = `${sizeClassName} ${ignited ? 'royal-icon-ignited' : ''}`;
+  const cls = `${sizeClassName} drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] ${ignited ? 'royal-icon-ignited' : ''}`;
 
   const renderDefs = () => (
     <defs>
       <linearGradient id={gGold} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#fff7d6" />
-        <stop offset="48%" stopColor="#ebc063" />
+        <stop offset="0%" stopColor="#fffbe8" />
+        <stop offset="44%" stopColor="#f0c869" />
         <stop offset="100%" stopColor="#9c6c1d" />
       </linearGradient>
       <linearGradient id={gGoldSoft} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#fae7a5" />
+        <stop offset="0%" stopColor="#fff2bd" />
         <stop offset="100%" stopColor="#b88428" />
       </linearGradient>
       <linearGradient id={gEmerald} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#268766" />
-        <stop offset="100%" stopColor="#0c3428" />
+        <stop offset="0%" stopColor="#2f9f79" />
+        <stop offset="100%" stopColor="#0a2e23" />
       </linearGradient>
       <linearGradient id={gEmeraldDeep} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#195946" />
-        <stop offset="100%" stopColor="#071e18" />
+        <stop offset="0%" stopColor="#1e6b54" />
+        <stop offset="100%" stopColor="#051712" />
       </linearGradient>
       <linearGradient id={gSapphire} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#e0f2fe" />
@@ -48,7 +48,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
         <stop offset="100%" stopColor="#0284c7" />
       </linearGradient>
       <radialGradient id={gGlow} cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#fff4c7" stopOpacity="0.72" />
+        <stop offset="0%" stopColor="#fff6d1" stopOpacity="0.82" />
         <stop offset="100%" stopColor="#d7b264" stopOpacity="0" />
       </radialGradient>
     </defs>

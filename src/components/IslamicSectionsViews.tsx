@@ -52,11 +52,16 @@ import { AyahData } from '../types/quran';
 import { fetchSurahWithTranslations, toArabicIndicNumber } from '../services/quranApi';
 import { getBadiniTafsirForAyah, loadBadiniTafsirLines } from '../services/badiniTafsir';
 import {
+  HIJRI_OFFSET_EVENT,
   HijriCalendarDay,
   convertGregorianToHijri,
   convertHijriToGregorian,
   fetchHijriMonthCalendar,
   fetchTodayHijri,
+  getExactDaysUntilOccasion,
+  getHijriDayOffset,
+  getTodayHijriSync,
+  setHijriDayOffset,
 } from '../services/prayerApi';
 
 type HeaderTone = 'gold' | 'amber' | 'teal' | 'sky' | 'rose' | 'emerald';
@@ -150,7 +155,7 @@ const SectionHeader: React.FC<BackBarProps> = ({
   );
 };
 
-/* 1. ZAKAT CALCULATOR (حاسبا زەکاتێ) */
+/* 1. ZAKAT CALCULATOR (هژمارتنا زەکاتێ) */
 export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [cash, setCash] = useState('0');
   const [goldGrams21, setGoldGrams21] = useState('0');
@@ -189,7 +194,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
 
   const handleCopySummary = () => {
-    const summary = `حەسابا زەکاتێ:\nسامانێ پاقژ: ${calc.netWealth.toLocaleString()} ${currency}\nنیساب: ${calc.nisabThreshold.toLocaleString()} ${currency}\nزەکاتا واجب (٢.٥٪): ${calc.zakatAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
+    const summary = `هژمارتنا زەکاتێ:\nسامانێ پاقژ: ${calc.netWealth.toLocaleString()} ${currency}\nنیساب: ${calc.nisabThreshold.toLocaleString()} ${currency}\nزەکاتا واجب (٢.٥٪): ${calc.zakatAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`;
     navigator.clipboard.writeText(summary);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -203,8 +208,8 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-6">
       <SectionHeader
-        title="حاسبا زەکاتێ"
-        subtitle="حەسابکرنا زەکاتا پارەی، زێڕی، زیڤی و بازرگانیێ ب ڕێژەیا ٢.٥٪ ل دویڤ نیسابێ زێڕی (٨٥ گرام) یان زیڤی (٥٩٥ گرام)"
+        title="هژمارتنا زەکاتێ"
+        subtitle="هژمارتنا زەکاتا پارەی، زێڕی، زیڤی و بازرگانیێ ب ڕێژەیا ٢.٥٪ ل دویڤ نیسابێ زێڕی (٨٥ گرام) یان زیڤی (٥٩٥ گرام)"
         icon={<Scale className="w-6 h-6" />}
         onBack={onBack}
         tone="amber"
@@ -717,7 +722,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
               <progress
                 value={progressPct}
                 max={100}
-                aria-label="پێشڤەچوونا خواندنا کتێبێ"
+                aria-label="پێشڤەچوونا خاندنا کتێبێ"
                 className="block w-full h-1.5 rounded-t-full overflow-hidden bg-black/15 accent-[#d7b264] [&::-webkit-progress-bar]:bg-black/15 [&::-webkit-progress-value]:bg-[#c8a951] [&::-moz-progress-bar]:bg-[#c8a951]"
               />
 
@@ -1230,13 +1235,13 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   }, [favIds]);
 
   const categories = useMemo(
-    () => ['هەمی', 'دڵخواز', ...Array.from(new Set(SAHIH_HADITHS.map((h) => h.categoryKu)))],
+    () => ['هەمی', 'دلخواز', ...Array.from(new Set(SAHIH_HADITHS.map((h) => h.categoryKu)))],
     []
   );
 
   const filtered = SAHIH_HADITHS.filter((h) => {
-    if (selectedCat === 'دڵخواز' && !favIds.includes(h.id)) return false;
-    if (selectedCat !== 'هەمی' && selectedCat !== 'دڵخواز' && h.categoryKu !== selectedCat) {
+    if (selectedCat === 'دلخواز' && !favIds.includes(h.id)) return false;
+    if (selectedCat !== 'هەمی' && selectedCat !== 'دلخواز' && h.categoryKu !== selectedCat) {
       return false;
     }
     return (
@@ -1275,7 +1280,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               }`}
             >
               {cat}
-              {cat === 'دڵخواز' && favIds.length > 0 ? ` (${favIds.length})` : ''}
+              {cat === 'دلخواز' && favIds.length > 0 ? ` (${favIds.length})` : ''}
             </button>
           ))}
         </div>
@@ -1316,7 +1321,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                         ? 'bg-rose-500/20 border-rose-400 text-rose-300'
                         : 'bg-[#071510] border-[#c8a951]/25 text-[#9eb2a5] hover:text-rose-300'
                     }`}
-                    aria-label="دڵخواز"
+                    aria-label="دلخواز"
                   >
                     <Heart className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} />
                   </button>
@@ -1943,47 +1948,15 @@ const WEEKDAY_KU_LABELS: Record<string, string> = {
   Friday: 'ئەینی',
 };
 
-function applyHijriOffset(
-  day: number,
-  month: number,
-  year: number,
-  offset: number
-): { day: number; month: number; year: number } {
-  let d = day + offset;
-  let m = month;
-  let y = year;
-  while (d > 30) {
-    d -= 30;
-    m += 1;
-    if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-  }
-  while (d < 1) {
-    m -= 1;
-    if (m < 1) {
-      m = 12;
-      y -= 1;
-    }
-    d += 29;
-  }
-  return { day: d, month: m, year: y };
-}
-
-function estimateDaysRemaining(
-  fromDay: number,
-  fromMonth: number,
-  targetDay: number,
-  targetMonth: number
-): number {
-  const fromTotal = (fromMonth - 1) * 29.53 + fromDay;
-  let targetTotal = (targetMonth - 1) * 29.53 + targetDay;
-  if (targetTotal < fromTotal) {
-    targetTotal += 354.36;
-  }
-  return Math.max(0, Math.round(targetTotal - fromTotal));
-}
+const WEEKDAY_KU_MOBILE: Record<string, { main: string; sub?: string }> = {
+  Saturday: { main: 'شەمبی' },
+  Sunday: { main: 'ئێک', sub: 'شەمب' },
+  Monday: { main: 'دوو', sub: 'شەمب' },
+  Tuesday: { main: 'سێ', sub: 'شەمب' },
+  Wednesday: { main: 'چوار', sub: 'شەمب' },
+  Thursday: { main: 'پێنج', sub: 'شەمب' },
+  Friday: { main: 'ئەینی' },
+};
 
 function formatRemainingKu(days: number): string {
   if (days === 0) return 'ئەڤرۆیە!';
@@ -1994,75 +1967,92 @@ function formatRemainingKu(days: number): string {
   return remDays > 0 ? `${months} هەیڤ و ${remDays} ڕۆژ مایە (${days} ڕۆژ)` : `${months} هەیڤ مایە`;
 }
 
+function getLocalTodayISO(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+}
+
 export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [dayOffset, setDayOffset] = useState<number>(() => getHijriDayOffset());
+
+  const initialHijri = useMemo(() => getTodayHijriSync(getHijriDayOffset()), []);
   const [todayHijri, setTodayHijri] = useState<{
     day: number;
     month: number;
     year: number;
     monthAr: string;
     weekdayAr: string;
-  }>({
-    day: 24,
-    month: 6,
-    year: 1448,
-    monthAr: 'جُمادى الآخرة',
-    weekdayAr: 'الجمعة',
-  });
+  }>(() => ({
+    day: initialHijri.day,
+    month: initialHijri.month,
+    year: initialHijri.year,
+    monthAr: initialHijri.monthAr,
+    weekdayAr: initialHijri.weekdayAr,
+  }));
 
-  const [dayOffset, setDayOffset] = useState<number>(() => {
-    try {
-      const saved = Number(localStorage.getItem('quran_hijri_offset') ?? '0');
-      return Number.isFinite(saved) ? Math.max(-2, Math.min(2, saved)) : 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  const [viewMonth, setViewMonth] = useState(6);
-  const [viewYear, setViewYear] = useState(1448);
+  const [viewMonth, setViewMonth] = useState<number>(initialHijri.month);
+  const [viewYear, setViewYear] = useState<number>(initialHijri.year);
   const [days, setDays] = useState<HijriCalendarDay[]>([]);
   const [selectedDay, setSelectedDay] = useState<HijriCalendarDay | null>(null);
   const [calLoading, setCalLoading] = useState(true);
 
-  const [gregInput, setGregInput] = useState(() => new Date().toISOString().slice(0, 10));
+  const [gregInput, setGregInput] = useState<string>(() => getLocalTodayISO());
   const [gregConverted, setGregConverted] = useState('');
   const [hijriInputDay, setHijriInputDay] = useState('1');
   const [hijriInputMonth, setHijriInputMonth] = useState('9');
-  const [hijriInputYear, setHijriInputYear] = useState('1448');
+  const [hijriInputYear, setHijriInputYear] = useState<string>(() =>
+    String(initialHijri.month <= 9 ? initialHijri.year : initialHijri.year + 1)
+  );
   const [hijriConverted, setHijriConverted] = useState('');
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('quran_hijri_offset', String(dayOffset));
-    } catch {
-      // ignore
-    }
-  }, [dayOffset]);
+  const handleChangeOffset = (next: number) => {
+    const clamped = Math.max(-2, Math.min(2, next));
+    setDayOffset(clamped);
+    setHijriDayOffset(clamped);
+  };
 
   useEffect(() => {
-    fetchTodayHijri()
-      .then((t) => {
-        setTodayHijri(t);
-        setViewMonth(t.month);
-        setViewYear(t.year);
-      })
-      .catch(() => null);
+    const onExternalOffset = () => {
+      setDayOffset(getHijriDayOffset());
+    };
+    window.addEventListener(HIJRI_OFFSET_EVENT, onExternalOffset);
+    return () => window.removeEventListener(HIJRI_OFFSET_EVENT, onExternalOffset);
   }, []);
 
+  useEffect(() => {
+    const syncNow = getTodayHijriSync(dayOffset);
+    setTodayHijri(syncNow);
+    let active = true;
+    fetchTodayHijri(dayOffset)
+      .then((t) => {
+        if (!active) return;
+        setTodayHijri(t);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [dayOffset]);
+
   const adjustedToday = useMemo(() => {
-    const res = applyHijriOffset(todayHijri.day, todayHijri.month, todayHijri.year, dayOffset);
-    const monthMeta = HIJRI_MONTHS_AND_OCCASIONS.find((m) => m.month === res.month);
+    const monthMeta = HIJRI_MONTHS_AND_OCCASIONS.find((m) => m.month === todayHijri.month);
     return {
-      ...res,
+      day: todayHijri.day,
+      month: todayHijri.month,
+      year: todayHijri.year,
       monthAr: monthMeta?.nameAr ?? todayHijri.monthAr,
       monthKu: monthMeta?.nameKu ?? '',
     };
-  }, [todayHijri, dayOffset]);
+  }, [todayHijri]);
 
   useEffect(() => {
+    let active = true;
     setCalLoading(true);
-    fetchHijriMonthCalendar(viewMonth, viewYear)
+    fetchHijriMonthCalendar(viewMonth, viewYear, dayOffset)
       .then((list) => {
+        if (!active) return;
         setDays(list);
         const matchToday = list.find(
           (d) =>
@@ -2072,25 +2062,48 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
         );
         setSelectedDay(matchToday ?? list[0] ?? null);
       })
-      .catch(() => setDays([]))
-      .finally(() => setCalLoading(false));
-  }, [viewMonth, viewYear, adjustedToday.day, adjustedToday.month, adjustedToday.year]);
+      .catch(() => {
+        if (active) setDays([]);
+      })
+      .finally(() => {
+        if (active) setCalLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [viewMonth, viewYear, dayOffset, adjustedToday.day, adjustedToday.month, adjustedToday.year]);
 
   useEffect(() => {
     if (!gregInput) return;
-    convertGregorianToHijri(gregInput)
-      .then(setGregConverted)
-      .catch(() => setGregConverted(''));
-  }, [gregInput]);
+    let active = true;
+    convertGregorianToHijri(gregInput, dayOffset)
+      .then((val) => {
+        if (active) setGregConverted(val);
+      })
+      .catch(() => {
+        if (active) setGregConverted('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [gregInput, dayOffset]);
 
   useEffect(() => {
     const d = Math.min(30, Math.max(1, Number(hijriInputDay) || 1));
     const m = Math.min(12, Math.max(1, Number(hijriInputMonth) || 1));
-    const y = Math.min(1600, Math.max(1300, Number(hijriInputYear) || 1448));
-    convertHijriToGregorian(d, m, y)
-      .then(setHijriConverted)
-      .catch(() => setHijriConverted(''));
-  }, [hijriInputDay, hijriInputMonth, hijriInputYear]);
+    const y = Math.min(1600, Math.max(1300, Number(hijriInputYear) || initialHijri.year));
+    let active = true;
+    convertHijriToGregorian(d, m, y, dayOffset)
+      .then((val) => {
+        if (active) setHijriConverted(val);
+      })
+      .catch(() => {
+        if (active) setHijriConverted('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [hijriInputDay, hijriInputMonth, hijriInputYear, dayOffset, initialHijri.year]);
 
   const handlePrevMonth = () => {
     if (viewMonth === 1) {
@@ -2119,19 +2132,20 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
   const activeMonthMeta = HIJRI_MONTHS_AND_OCCASIONS.find((m) => m.month === viewMonth);
 
   const upcomingOccasions = useMemo(() => {
+    const now = new Date();
     return ISLAMIC_BLESSED_OCCASIONS.map((occ) => {
-      const daysLeft = estimateDaysRemaining(
-        adjustedToday.day,
-        adjustedToday.month,
-        occ.day,
-        occ.month
-      );
-      return { ...occ, daysLeft };
+      const daysLeft = getExactDaysUntilOccasion(occ.day, occ.month, now, dayOffset);
+      const targetYear =
+        occ.month > adjustedToday.month ||
+        (occ.month === adjustedToday.month && occ.day >= adjustedToday.day)
+          ? adjustedToday.year
+          : adjustedToday.year + 1;
+      return { ...occ, daysLeft, targetYear };
     }).sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [adjustedToday.day, adjustedToday.month]);
+  }, [adjustedToday.day, adjustedToday.month, adjustedToday.year, dayOffset]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-6">
+    <div className="max-w-5xl mx-auto px-3 sm:px-4 py-6 pb-28 space-y-6">
       <SectionHeader
         title="ڕۆژژمێرا کۆچی یا پێشکەفتی"
         subtitle="ساڵناما هەیڤانە، گوهۆڕینا ڕۆژان ل دویڤ هەیڤدیتنێ (-٢ تا +٢)، و ژمارتنا ڕۆژێن مای بۆ بۆنێن پیرۆز"
@@ -2160,13 +2174,13 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Moon Sighting Adjustment Controls (- / + days) */}
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#071510] border border-[#c8a951]/35">
-            <span className="text-xs font-semibold text-[#c8d4cc] px-1">دیتنا هەیڤێ:</span>
+            <span className="text-xs font-semibold text-[#c8d4cc] px-1">ئوم ئولقورا · دیتنا هەیڤێ:</span>
             <button
               type="button"
-              onClick={() => setDayOffset((o) => Math.max(-2, o - 1))}
+              onClick={() => handleChangeOffset(dayOffset - 1)}
               disabled={dayOffset <= -2}
               aria-label="کێمکرنا ڕۆژەکێ"
-              className="w-8 h-8 rounded-lg bg-[#122b20] text-[#efd077] disabled:opacity-40 flex items-center justify-center cursor-pointer"
+              className="min-w-[36px] min-h-[36px] rounded-lg bg-[#122b20] text-[#efd077] disabled:opacity-40 flex items-center justify-center cursor-pointer"
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
@@ -2175,13 +2189,23 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
             </span>
             <button
               type="button"
-              onClick={() => setDayOffset((o) => Math.min(2, o + 1))}
+              onClick={() => handleChangeOffset(dayOffset + 1)}
               disabled={dayOffset >= 2}
               aria-label="زێدەکرنا ڕۆژەکێ"
-              className="w-8 h-8 rounded-lg bg-[#122b20] text-[#efd077] disabled:opacity-40 flex items-center justify-center cursor-pointer"
+              className="min-w-[36px] min-h-[36px] rounded-lg bg-[#122b20] text-[#efd077] disabled:opacity-40 flex items-center justify-center cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
+            {dayOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => handleChangeOffset(0)}
+                aria-label="ڤەگەڕاندن بۆ صفر"
+                className="min-w-[32px] min-h-[36px] px-2 rounded-lg text-[11px] font-semibold text-[#efd077] hover:bg-[#122b20] cursor-pointer"
+              >
+                ٠
+              </button>
+            )}
           </div>
 
           <button
@@ -2198,7 +2222,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
       </div>
 
       {/* Interactive Monthly Hijri Grid */}
-      <div className="emerald-card rounded-3xl p-4 sm:p-6 space-y-5">
+      <div className="emerald-card rounded-3xl p-3 sm:p-6 space-y-4 sm:space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
@@ -2267,12 +2291,29 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
         </div>
 
         {/* Weekday Headers */}
-        <div className="grid grid-cols-7 gap-1.5 text-center">
-          {WEEKDAY_KU_ORDER.map((wd) => (
-            <div key={wd} className="text-[11px] sm:text-xs font-bold text-[#efd077] py-1">
-              {WEEKDAY_KU_LABELS[wd]}
-            </div>
-          ))}
+        <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center">
+          {WEEKDAY_KU_ORDER.map((wd) => {
+            const isFri = wd === 'Friday';
+            const mobile = WEEKDAY_KU_MOBILE[wd];
+            return (
+              <div
+                key={wd}
+                className={`rounded-xl py-1.5 sm:py-2 px-0.5 flex flex-col items-center justify-center border whitespace-nowrap overflow-hidden ${
+                  isFri
+                    ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                    : 'bg-[#071510]/85 border-[#c8a951]/20 text-[#efd077]'
+                }`}
+              >
+                <span className="sm:hidden flex flex-col items-center leading-tight">
+                  <span className="text-[10.5px] font-bold">{mobile.main}</span>
+                  {mobile.sub && (
+                    <span className="text-[8.5px] font-medium opacity-70 mt-0.5">{mobile.sub}</span>
+                  )}
+                </span>
+                <span className="hidden sm:inline text-xs font-bold">{WEEKDAY_KU_LABELS[wd]}</span>
+              </div>
+            );
+          })}
         </div>
 
         {/* Days Grid */}
@@ -2281,7 +2322,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
             <div className="w-7 h-7 border-2 border-[#efd077] border-t-transparent rounded-full animate-spin mx-auto" />
           </div>
         ) : (
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {Array.from({ length: firstWeekdayIndex }).map((_, i) => (
               <div key={`pad-${i}`} />
             ))}
@@ -2385,7 +2426,10 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
               <button
                 key={occ.id}
                 type="button"
-                onClick={() => setViewMonth(occ.month)}
+                onClick={() => {
+                  setViewMonth(occ.month);
+                  setViewYear(occ.targetYear);
+                }}
                 className={`emerald-card rounded-2xl p-5 space-y-2.5 text-start cursor-pointer transition-colors ${
                   isSoon ? 'border-[#efd077]/70 bg-[#112e21]' : 'hover:border-[#c8a951]/55'
                 }`}

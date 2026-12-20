@@ -48,6 +48,11 @@ import {
   resolvePlayableAudioUrl,
 } from './services/offlineStorage';
 import {
+  restoreBackupFromNativeIfMissing,
+  scheduleNativeBackupSync,
+  syncBackupToNativeData,
+} from './services/backupStorage';
+import {
   showAppNotification,
   syncBrowserNotificationSchedules,
 } from './services/notifications';
@@ -275,6 +280,59 @@ export default function App() {
     refreshOfflineSummary();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reciterId]);
+
+  // Automatic Capacitor Directory.Data backup mirror & recovery for Android/iOS (no-op on web/PWA)
+  useEffect(() => {
+    let active = true;
+    const initNativeBackup = async () => {
+      const { restoredKeys } = await restoreBackupFromNativeIfMissing();
+      if (!active) return;
+      if (restoredKeys > 0) {
+        try {
+          if (!sessionStorage.getItem('quran_native_restore_reloaded')) {
+            sessionStorage.setItem('quran_native_restore_reloaded', '1');
+            window.location.reload();
+            return;
+          }
+        } catch {
+          // ignore sessionStorage error
+        }
+      }
+      scheduleNativeBackupSync(2000);
+    };
+    void initNativeBackup();
+
+    const handleSyncTrigger = () => scheduleNativeBackupSync(1500);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        void syncBackupToNativeData();
+      }
+    };
+    const handlePageHide = () => {
+      void syncBackupToNativeData();
+    };
+
+    window.addEventListener('adhan-settings-updated', handleSyncTrigger);
+    window.addEventListener('prayer-offsets-updated', handleSyncTrigger);
+    window.addEventListener('reminder-settings-updated', handleSyncTrigger);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void syncBackupToNativeData();
+      }
+    }, 60000);
+
+    return () => {
+      active = false;
+      window.removeEventListener('adhan-settings-updated', handleSyncTrigger);
+      window.removeEventListener('prayer-offsets-updated', handleSyncTrigger);
+      window.removeEventListener('reminder-settings-updated', handleSyncTrigger);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   // Persistent Audio Player State
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -1016,7 +1074,7 @@ export default function App() {
           { key: 'Dhuhr', label: 'نیڤرۆ', time: adjustedTimings.Dhuhr },
           { key: 'Asr', label: 'ئێڤار', time: adjustedTimings.Asr },
           { key: 'Maghrib', label: 'مەغرەب', time: adjustedTimings.Maghrib },
-          { key: 'Isha', label: 'عیشا', time: adjustedTimings.Isha },
+          { key: 'Isha', label: 'عەیشا', time: adjustedTimings.Isha },
         ]
       : [];
 
@@ -1133,7 +1191,7 @@ export default function App() {
         lastEveningAzkarKeyRef.current = today;
         triggerReminderNotification(
           'دەمێ زیکرێن ئێڤارێ یە',
-          'دەمێ خواندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
+          'دەمێ خاندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
           'adhkar',
           'زیکرێن ئێڤارێ'
         );
@@ -1855,6 +1913,9 @@ export default function App() {
             t={t}
             selectedCity={selectedCity}
             onSelectCity={handleSelectCity}
+            khatma={khatma}
+            onOpenMushafPage={(pg) => handleOpenPage(pg, 'mushaf')}
+            onOpenHijriCalendar={() => navigateTab('calendar')}
             onTriggerTestAdhan={(prayerLabel, muezzinId) =>
               triggerAdhanAlert(prayerLabel, muezzinId)
             }

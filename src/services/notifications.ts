@@ -17,7 +17,7 @@ const PRAYER_SCHED_LABELS: Array<{
   { key: 'Dhuhr', labelKu: 'نیڤرۆ' },
   { key: 'Asr', labelKu: 'ئێڤار' },
   { key: 'Maghrib', labelKu: 'مەغرەب' },
-  { key: 'Isha', labelKu: 'عیشا' },
+  { key: 'Isha', labelKu: 'عەیشا' },
 ];
 
 type TimestampTriggerCtor = new (timestamp: number) => unknown;

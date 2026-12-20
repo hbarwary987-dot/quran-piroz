@@ -5,6 +5,15 @@ import {
   getGlobalAyahIndex,
   loadBadiniTafsirLines,
 } from './badiniTafsir';
+import {
+  clearAllNativeAudioFiles,
+  deleteNativeAudioFile,
+  getCachedNativeAudioUrlSync,
+  hasNativeAudioFile,
+  isNativeFilesystemAvailable,
+  resolveNativeAudioUrl,
+  saveNativeAudioBlob,
+} from './nativeFilesystem';
 
 const DB_NAME = 'quran_offline_db';
 const DB_VERSION = 1;
@@ -683,13 +692,29 @@ export function getSurahAudioUrls(surahNumber: number, reciterId: string): strin
 }
 
 async function fetchAndCacheAudioWithRetry(
-  cache: Cache,
+  cache: Cache | null,
   url: string,
   signal?: AbortSignal,
   retries = 2
 ): Promise<void> {
-  const existing = await cache.match(url);
-  if (existing) return;
+  const useNative = isNativeFilesystemAvailable();
+  if (useNative && (await hasNativeAudioFile(url))) return;
+  if (cache) {
+    const existing = await cache.match(url);
+    if (existing) {
+      if (useNative) {
+        try {
+          const blob = await existing.blob();
+          await saveNativeAudioBlob(url, blob);
+        } catch {
+          // re-fetch below if migration fails
+        }
+        if (await hasNativeAudioFile(url)) return;
+      } else {
+        return;
+      }
+    }
+  }
 
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -697,8 +722,21 @@ async function fetchAndCacheAudioWithRetry(
     try {
       const res = await fetch(url, { mode: 'cors', signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await cache.put(url, res);
-      return;
+      if (useNative) {
+        const blob = await res.blob();
+        const saved = await saveNativeAudioBlob(url, blob);
+        if (saved) return;
+        if (cache) {
+          await cache.put(url, new Response(blob, { headers: res.headers }));
+          return;
+        }
+        throw new Error('Failed to save audio to native Directory.Data');
+      }
+      if (cache) {
+        await cache.put(url, res);
+        return;
+      }
+      throw new Error('Audio storage unavailable');
     } catch (err) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       lastErr = err;
@@ -771,15 +809,16 @@ async function getSurahWordPenEntries(
 }
 
 async function cacheWordPenEntryBestEffort(
-  cache: Cache,
+  cache: Cache | null,
   entry: { primary: string; fallback?: string | null },
   signal?: AbortSignal
 ): Promise<void> {
-  const cachedPrimary = await cache.match(entry.primary);
-  if (cachedPrimary) return;
+  const useNative = isNativeFilesystemAvailable();
+  if (useNative && (await hasNativeAudioFile(entry.primary))) return;
+  if (cache && (await cache.match(entry.primary))) return;
   if (entry.fallback) {
-    const cachedFallback = await cache.match(entry.fallback);
-    if (cachedFallback) return;
+    if (useNative && (await hasNativeAudioFile(entry.fallback))) return;
+    if (cache && (await cache.match(entry.fallback))) return;
   }
   try {
     await fetchAndCacheAudioWithRetry(cache, entry.primary, signal, 1);
@@ -805,7 +844,8 @@ export async function downloadSurahAudioOffline(
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('OFFLINE_NOW');
   }
-  if (typeof caches === 'undefined') {
+  const useNative = isNativeFilesystemAvailable();
+  if (!useNative && typeof caches === 'undefined') {
     throw new Error('Cache API unavailable');
   }
   try {
@@ -813,7 +853,7 @@ export async function downloadSurahAudioOffline(
   } catch {
     // ignore
   }
-  const cache = await caches.open(AUDIO_CACHE_NAME);
+  const cache = typeof caches !== 'undefined' ? await caches.open(AUDIO_CACHE_NAME) : null;
   const ayahUrls = getSurahAudioUrls(surahNumber, reciterId);
   const wordEntries = includeWordPenAudio
     ? await getSurahWordPenEntries(surahNumber, signal)
@@ -879,7 +919,8 @@ export async function downloadAllSurahsForReciterOffline(
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new Error('OFFLINE_NOW');
   }
-  if (typeof caches === 'undefined') {
+  const useNative = isNativeFilesystemAvailable();
+  if (!useNative && typeof caches === 'undefined') {
     throw new Error('Cache API unavailable');
   }
   try {
@@ -888,7 +929,7 @@ export async function downloadAllSurahsForReciterOffline(
     // ignore
   }
 
-  const cache = await caches.open(AUDIO_CACHE_NAME);
+  const cache = typeof caches !== 'undefined' ? await caches.open(AUDIO_CACHE_NAME) : null;
   const folder = normalizeOfflineReciterId(reciterId);
   const existingAudioMap = getOfflineAudioMap();
   const downloadedAudioSet = new Set<number>(existingAudioMap[folder] ?? []);
@@ -1011,9 +1052,12 @@ export async function deleteSurahAudioOffline(
   surahNumber: number,
   reciterId: string
 ): Promise<void> {
+  const urls = getSurahAudioUrls(surahNumber, reciterId);
+  if (isNativeFilesystemAvailable()) {
+    await Promise.all(urls.map((u) => deleteNativeAudioFile(u)));
+  }
   if (typeof caches !== 'undefined') {
     const cache = await caches.open(AUDIO_CACHE_NAME);
-    const urls = getSurahAudioUrls(surahNumber, reciterId);
     await Promise.all(urls.map((u) => cache.delete(u)));
   }
   const folder = normalizeOfflineReciterId(reciterId);
@@ -1025,6 +1069,9 @@ export async function deleteSurahAudioOffline(
 }
 
 export async function clearAllOfflineAudio(): Promise<void> {
+  if (isNativeFilesystemAvailable()) {
+    await clearAllNativeAudioFiles();
+  }
   if (typeof caches !== 'undefined') {
     await caches.delete(AUDIO_CACHE_NAME);
   }
@@ -1036,6 +1083,15 @@ export async function clearAllOfflineAudio(): Promise<void> {
 
 export async function cacheSingleAudioInBackground(url: string): Promise<void> {
   try {
+    if (isNativeFilesystemAvailable()) {
+      if (await hasNativeAudioFile(url)) return;
+      const res = await fetch(url, { mode: 'cors' });
+      if (res.ok) {
+        const blob = await res.blob();
+        await saveNativeAudioBlob(url, blob);
+      }
+      return;
+    }
     if (typeof caches === 'undefined') return;
     const cache = await caches.open(AUDIO_CACHE_NAME);
     const existing = await cache.match(url);
@@ -1048,19 +1104,24 @@ export async function cacheSingleAudioInBackground(url: string): Promise<void> {
 }
 
 /**
- * Synchronous lookup for already-materialized Blob URLs so user-gesture
- * audio playback never loses browser gesture activation waiting on CacheStorage.
+ * Synchronous lookup for already-resolved native file URIs or Blob URLs so user-gesture
+ * audio playback never loses browser gesture activation waiting on async storage.
  */
 export function getCachedAudioBlobUrlSync(url: string): string | null {
-  return activeBlobUrls.get(url) ?? null;
+  return getCachedNativeAudioUrlSync(url) ?? activeBlobUrls.get(url) ?? null;
 }
 
 /**
- * Checks local CacheStorage first; if the audio file was downloaded offline,
- * returns an in-memory Blob URL so <audio> plays seamlessly with zero internet.
- * Otherwise returns the original HTTPS URL.
+ * Checks native Directory.Data first on Android/iOS, then CacheStorage on web;
+ * if the audio file was downloaded offline, returns a local playable URL so <audio>
+ * plays seamlessly with zero internet. Otherwise returns the original HTTPS URL.
  */
 export async function resolvePlayableAudioUrl(url: string): Promise<string> {
+  if (isNativeFilesystemAvailable()) {
+    const nativeUrl = await resolveNativeAudioUrl(url);
+    if (nativeUrl) return nativeUrl;
+  }
+
   const existingBlob = activeBlobUrls.get(url);
   if (existingBlob) return existingBlob;
 

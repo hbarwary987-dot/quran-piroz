@@ -5,19 +5,14 @@ import {
   ArrowRight,
   BookOpen,
   BookText,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CloudUpload,
   Eye,
-  FileUp,
   List,
   Moon,
-  RotateCcw,
   Search,
   Sparkles,
   Sun,
-  Trash2,
   Type,
   X,
   ZoomIn,
@@ -36,10 +31,6 @@ const TEXT_SIZE_KEY = 'quran_fiqh_text_size';
 const READER_MODE_KEY = 'quran_fiqh_reader_mode';
 const FONT_MODE_KEY = 'quran_fiqh_font_mode_v2';
 const BLANK_LEAF_PAGES = new Set([2, 4]);
-
-const IDB_NAME = 'quran_fiqh_pdf_db';
-const IDB_STORE = 'pdf_files';
-const IDB_KEY = 'fiqh_book_main';
 
 type PaperTheme = 'ivory' | 'warm' | 'night';
 type ReaderMode = 'book' | 'text';
@@ -270,80 +261,6 @@ function isPdfSignature(bytes: Uint8Array): boolean {
   );
 }
 
-function openPdfDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-  return new Promise((resolve) => {
-    try {
-      const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) {
-          db.createObjectStore(IDB_STORE);
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
-}
-
-async function loadStoredPdfBytes(): Promise<{ bytes: Uint8Array; name: string } | null> {
-  const db = await openPdfDb();
-  if (!db) return null;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
-      req.onsuccess = () => {
-        const val = req.result as { buffer?: ArrayBuffer; name?: string } | undefined;
-        if (val?.buffer && val.buffer.byteLength > 0) {
-          const bytes = new Uint8Array(val.buffer);
-          if (isPdfSignature(bytes)) {
-            resolve({ bytes, name: val.name || 'فقهێ ئیسلامێ.pdf' });
-            return;
-          }
-        }
-        resolve(null);
-      };
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
-}
-
-async function saveStoredPdfBytes(buffer: ArrayBuffer, name: string): Promise<void> {
-  const db = await openPdfDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    try {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put({ buffer, name }, IDB_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    } catch {
-      resolve();
-    }
-  });
-}
-
-async function clearStoredPdfBytes(): Promise<void> {
-  const db = await openPdfDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    try {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).delete(IDB_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    } catch {
-      resolve();
-    }
-  });
-}
-
 /**
  * Enhances Arabic / Badini book text legibility on interior PDF pages:
  * Deepens anti-aliased grey ink strokes into crisp, dark charcoal-black ink
@@ -492,13 +409,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
   const [pdfLoading, setPdfLoading] = useState<boolean>(true);
   const [pdfAvailable, setPdfAvailable] = useState<boolean>(false);
   const [pdfSourceName, setPdfSourceName] = useState<string | null>(null);
-  const [localPdfLoaded, setLocalPdfLoaded] = useState<boolean>(false);
-  const [devMode, setDevMode] = useState<boolean>(false);
-  const [serverPdfExists, setServerPdfExists] = useState<boolean>(false);
-  const [serverSaving, setServerSaving] = useState<boolean>(false);
-  const [serverSaveMsg, setServerSaveMsg] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   const [pageRendering, setPageRendering] = useState<boolean>(false);
   const [extractedPageLines, setExtractedPageLines] = useState<string[]>([]);
@@ -511,7 +421,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const renderTaskRef = useRef<pdfjsLib.RenderTask | null>(null);
   const renderSeqRef = useRef<number>(0);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -604,21 +513,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
     }
   }, [fontRenderMode]);
 
-  useEffect(() => {
-    let active = true;
-    fetch('/api/dev/fiqh-status', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { devMode?: boolean; serverPdfExists?: boolean } | null) => {
-        if (!active || !data) return;
-        setDevMode(Boolean(data.devMode));
-        setServerPdfExists(Boolean(data.serverPdfExists));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [reloadNonce]);
-
   // Measure reading stage width responsively
   useEffect(() => {
     const node = stageRef.current;
@@ -635,7 +529,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
     return () => observer.disconnect();
   }, []);
 
-  // Load PDF cleanly from IndexedDB first, then server URL (validating %PDF- header so HTML fallback never triggers error screen)
+  // Load the official bundled PDF directly (read-only, validating %PDF- header so HTML fallback never triggers error screen)
   useEffect(() => {
     let cancelled = false;
     let loadedDoc: pdfjsLib.PDFDocumentProxy | null = null;
@@ -644,35 +538,22 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
     const initPdf = async () => {
       setPdfLoading(true);
       setLoadProgress(0);
-      setUploadError(null);
 
       try {
-        // 1) Check IndexedDB for a user-saved local PDF
-        const stored = await loadStoredPdfBytes();
+        let pdfData: Uint8Array | null = null;
+        setPdfSourceName(null);
+
+        const response = await fetch(FIQH_BOOK_URL, { cache: 'default' });
         if (cancelled) return;
 
-        let pdfData: Uint8Array | null = null;
-        if (stored) {
-          pdfData = stored.bytes;
-          setLocalPdfLoaded(true);
-          setPdfSourceName(stored.name);
-        } else {
-          setLocalPdfLoaded(false);
-          setPdfSourceName(null);
-
-          // 2) Safely probe & fetch bundled/server PDF
-          const response = await fetch(FIQH_BOOK_URL, { cache: 'default' });
+        const contentType = (response.headers.get('content-type') || '').toLowerCase();
+        if (response.ok && !contentType.includes('text/html')) {
+          const buffer = await response.arrayBuffer();
           if (cancelled) return;
-
-          const contentType = (response.headers.get('content-type') || '').toLowerCase();
-          if (response.ok && !contentType.includes('text/html')) {
-            const buffer = await response.arrayBuffer();
-            if (cancelled) return;
-            const bytes = new Uint8Array(buffer);
-            if (isPdfSignature(bytes)) {
-              pdfData = bytes;
-              setPdfSourceName('شڕۆڤەکرنا فقهێ ئیسلامێ');
-            }
+          const bytes = new Uint8Array(buffer);
+          if (isPdfSignature(bytes)) {
+            pdfData = bytes;
+            setPdfSourceName('شڕۆڤەکرنا فقهێ ئیسلامێ');
           }
         }
 
@@ -737,7 +618,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
         activeTask.destroy().catch(() => {});
       }
     };
-  }, [reloadNonce, fontRenderMode]);
+  }, [fontRenderMode]);
 
   const goToPage = useCallback(
     (target: number) => {
@@ -924,78 +805,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
     }
   };
 
-  const pushBufferToDevServer = useCallback(async (buffer: ArrayBuffer): Promise<boolean> => {
-    setServerSaving(true);
-    setUploadError(null);
-    setServerSaveMsg(null);
-    try {
-      const res = await fetch('/api/dev/save-fiqh-pdf', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/pdf',
-          'X-Fiqh-Pdf-Upload': '1',
-        },
-        body: buffer,
-      });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; sizeMB?: number; error?: string } | null;
-      if (!res.ok || !json?.ok) {
-        setUploadError(json?.error || 'نەشیا د ناڤ سێرڤەری دا بهێتە خەزنکرن');
-        return false;
-      }
-      setServerPdfExists(true);
-      setServerSaveMsg(
-        `✓ فایلا کتێبێ (${toArabicDigits(json.sizeMB ?? '')} MB) د ناڤ سێرڤەری دا هاتە خەزنکرن — نوکە بۆ هەمی خواندەڤانان بەردەستە!`,
-      );
-      return true;
-    } catch {
-      setUploadError('پەیوەندی ب سێرڤەری نەچوو، دووبارە هەولبدە.');
-      return false;
-    } finally {
-      setServerSaving(false);
-    }
-  }, []);
-
-  const handleSaveIndexedDbPdfToServer = async () => {
-    const stored = await loadStoredPdfBytes();
-    if (!stored) {
-      setUploadError('چ فایلا PDF د موبایلێ دا نەهاتە دیتن.');
-      return;
-    }
-    const copy = new Uint8Array(stored.bytes).buffer;
-    await pushBufferToDevServer(copy);
-  };
-
-  const handlePdfFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setUploadError(null);
-    setServerSaveMsg(null);
-    try {
-      const buffer = await file.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-      if (!isPdfSignature(bytes)) {
-        setUploadError('ئەڤ فایلە PDF یا دروست نینە. تکایە فایلا کتێبێ (.pdf) هەلبژێرە.');
-        return;
-      }
-      await saveStoredPdfBytes(buffer, file.name);
-      if (devMode) {
-        await pushBufferToDevServer(buffer);
-      }
-      setReaderMode('book');
-      setReloadNonce((n) => n + 1);
-    } catch {
-      setUploadError('نەشیا فایلا PDF بهێتە پاراستن، تکایە دووبارە هەولبدە.');
-    }
-  };
-
-  const handleRemoveLocalPdf = async () => {
-    await clearStoredPdfBytes();
-    setLocalPdfLoaded(false);
-    setReloadNonce((n) => n + 1);
-  };
-
   const frameThemeClasses =
     paperTheme === 'night'
       ? 'bg-[#081611] border-amber-400/25'
@@ -1041,14 +850,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
 
   return (
     <div dir="rtl" className="max-w-4xl mx-auto px-0.5 sm:px-5 pb-28 pt-2 space-y-3">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/pdf,.pdf"
-        onChange={handlePdfFileSelected}
-        className="hidden"
-      />
-
       {/* Header Banner */}
       <section className="emerald-card-featured rounded-3xl p-4 sm:p-5 text-white shadow-xl border border-amber-300/20">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1072,7 +873,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
             <p className="text-xs text-emerald-100/75 mt-0.5">
               {pdfAvailable && readerMode === 'book'
                 ? `${pdfSourceName || 'کتێبا فقهێ'} · ${toArabicDigits(effectiveTotalPages)} لاپەڕە`
-                : 'دەقێ ڕوون یێ خواندنێ · پاقژی، نڤێژ، ڕۆژی، زەکات و مامەڵە'}
+                : 'دەقێ ڕوون یێ خاندنێ · پاقژی، نڤێژ، ڕۆژی، زەکات و مامەڵە'}
             </p>
           </div>
 
@@ -1085,16 +886,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
               <List className="w-4 h-4" />
               <span>ناڤەڕۆک</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="min-h-[44px] gold-cta inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-emerald-950 font-bold text-xs sm:text-sm whitespace-nowrap shadow-md active:scale-[0.98] transition"
-            >
-              <FileUp className="w-4 h-4" />
-              <span>کتێبا PDF</span>
-            </button>
-          )}
+          ) : null}
         </div>
 
         {/* Mode Switcher Tabs + Progress */}
@@ -1111,7 +903,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
                 }`}
               >
                 <BookText className="w-3.5 h-3.5" />
-                <span>دەقێ ڕوون یێ خواندنێ</span>
+                <span>دەقێ ڕوون یێ خاندنێ</span>
               </button>
 
               {pdfAvailable && (
@@ -1366,43 +1158,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
         </section>
       ) : readerMode === 'book' && pdfAvailable ? (
         <>
-          {devMode && (!serverPdfExists || serverSaveMsg) && (
-            <div className="emerald-card rounded-2xl p-3.5 border border-amber-300/35 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-1">
-                {serverSaveMsg ? (
-                  <p className="text-xs sm:text-sm font-bold text-emerald-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{serverSaveMsg}</span>
-                  </p>
-                ) : (
-                  <>
-                    <p className="text-xs sm:text-sm font-bold text-amber-100">
-                      دا ئەڤ ١٩٢ لاپەڕە بۆ هەمی خواندەڤانان بمینیت (ب بێی تۆکن):
-                    </p>
-                    <p className="text-[11px] text-emerald-100/80">
-                      فایلا تە یا PDF د موبایلێ دا ئامادەیە — ل سەر دوگمێ کلک بکە دا ئێکسەر د ناڤ سێرڤەرێ ئەپێ دا بهێتە خەزنکرن.
-                    </p>
-                  </>
-                )}
-                {uploadError && (
-                  <p className="text-xs font-semibold text-red-300">{uploadError}</p>
-                )}
-              </div>
-
-              {!serverPdfExists && (
-                <button
-                  type="button"
-                  disabled={serverSaving}
-                  onClick={handleSaveIndexedDbPdfToServer}
-                  className="min-h-[42px] px-4 py-2 rounded-xl gold-cta text-emerald-950 font-bold text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap shadow disabled:opacity-60 active:scale-[0.98] transition"
-                >
-                  <CloudUpload className="w-4 h-4" />
-                  <span>{serverSaving ? 'دهێتە خەزنکرن...' : 'خەزنکرن د سێرڤەری دا'}</span>
-                </button>
-              )}
-            </div>
-          )}
-
           <section
             ref={stageRef}
             onTouchStart={handleTouchStart}
@@ -1513,60 +1268,6 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
       ) : (
         /* Crystal-Clear Vector Text Reading Stage (Auto-opens cleanly when PDF isn't bundled or user picks Clear Text Mode) */
         <section className="space-y-3">
-          {/* Compact PDF File Option Card (non-error, emerald-gold styling) */}
-          <div className="emerald-card rounded-2xl p-3.5 border border-amber-300/20 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-xs sm:text-sm font-bold text-amber-100">
-                {localPdfLoaded
-                  ? `فایلا کتێبێ یا پاراستی: ${pdfSourceName || 'PDF'}`
-                  : 'تە فایلا کتێبا «فقهێ ئیسلامێ.pdf» د موبایلا خۆ دا هەیە؟'}
-              </p>
-              <p className="text-[11px] sm:text-xs text-emerald-100/75">
-                {localPdfLoaded
-                  ? 'دشێی هەر دەمێ بڤێت بچیتە سەر لاپەڕێن کتێبێ یان ڤێرێ ب خەتەکێ زەلال بخوینی.'
-                  : 'دشێی ئێکسەر ژ موبایلا خۆ هەلبژێری دا هەمی لاپەڕە د ناڤ ئەپێ دا بهێنە خەزنکرن، یان ل خوارێ بابەتان ب خەتەکێ زۆر ڕوون بخوینە.'}
-              </p>
-              {uploadError && (
-                <p className="text-xs font-semibold text-red-300 pt-1">{uploadError}</p>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl gold-cta text-emerald-950 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow active:scale-[0.98] transition"
-              >
-                <FileUp className="w-4 h-4" />
-                <span>{localPdfLoaded ? 'گۆهۆڕینا PDF' : 'هەلبژارتنا فایلا PDF'}</span>
-              </button>
-
-              {localPdfLoaded && (
-                <button
-                  type="button"
-                  onClick={handleRemoveLocalPdf}
-                  aria-label="ژێبرنا فایلا PDF"
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-red-500/20 text-amber-100 text-xs font-semibold inline-flex items-center gap-1.5 border border-white/10 transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>لادان</span>
-                </button>
-              )}
-
-              {!pdfAvailable && (
-                <button
-                  type="button"
-                  onClick={() => setReloadNonce((n) => n + 1)}
-                  aria-label="پشکنینا کتێبێ"
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-emerald-100 text-xs font-semibold inline-flex items-center gap-1.5 border border-white/10 transition"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>نویژەنکرن</span>
-                </button>
-              )}
-            </div>
-          </div>
-
           {/* Search & Category Filter */}
           <div className="emerald-card rounded-2xl p-3 sm:p-4 border border-amber-300/15 space-y-3">
             <div className="relative">

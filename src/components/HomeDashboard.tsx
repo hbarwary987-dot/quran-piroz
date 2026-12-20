@@ -17,8 +17,10 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import royalHeroImg from '../assets/images/royal_mihrab_mushaf_hero_1796818937040.jpg';
 import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
+import prayerSkyFajrImg from '../assets/images/prayer_sky_fajr_1797690159643.jpg';
+import prayerSkyDayImg from '../assets/images/prayer_sky_day_1797690161507.jpg';
+import prayerSkyNightImg from '../assets/images/prayer_sky_night_1797690160953.jpg';
 import {
   AppTab,
   CityPreset,
@@ -30,15 +32,38 @@ import {
 import { DAILY_AYAH_QUOTES, DAILY_ZIKR_QUOTES } from '../data/islamicModules';
 import {
   CITY_PRESETS,
+  HERO_THEME_EVENT,
+  HIJRI_OFFSET_EVENT,
+  HeroThemeId,
+  HeroThemePreference,
+  PrayerSkyPhase,
   applyPrayerOffsets,
   detectUserLocationCity,
   fetchPrayerTimesByCity,
+  getActiveHeroTheme,
+  getEidGreetingLabel,
+  getHeroThemePreference,
+  getHijriDayOffset,
+  getMoonPhaseInfo,
   getPrayerOffsets,
+  getPrayerSkyPhase,
+  getRamadanStatus,
+  getRealisticSkyState,
+  getSkyArcProgress,
+  shiftTimeHHMM,
 } from '../services/prayerApi';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ApkUpdateFooterAction } from './ApkUpdateBanner';
 import { SectionEmblem } from './SectionEmblem';
+import { PrayerIcon, PrayerIconKey } from './PrayerIcon';
 import { SectionCardArt } from './SectionCardArt';
+import { RamadanCompanionCard } from './RamadanCompanionCard';
+import { RealisticMoon, RealisticSun } from './RealisticSkyCelestials';
+import { SeasonalMihrabHero } from './SeasonalMihrabHero';
+import { TOTAL_QUIZ_COUNT } from '../data/quizBank';
+
+const HERO_NIGHT_IMG = '/assets/aistudio/1797693867121_6d4af221.jpg';
+const HERO_DAY_IMG = '/assets/aistudio/1797694255202_76173640.jpg';
 
 interface HomeDashboardProps {
   khatma: KhatmaState;
@@ -114,9 +139,67 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [zikrPlaying, setZikrPlaying] = useState(false);
   const [ignitedCard, setIgnitedCard] = useState<string | null>(null);
   const [ignitedAction, setIgnitedAction] = useState<string | null>(null);
+  const [heroThemePref, setHeroThemePref] = useState<HeroThemePreference>(() =>
+    getHeroThemePreference()
+  );
+  const [hijriOffset, setHijriOffset] = useState<number>(() => getHijriDayOffset());
   const zikrAudioRef = useRef<HTMLAudioElement | null>(null);
   const navTimerRef = useRef<number | null>(null);
   const heroCardRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      setHeroThemePref(getHeroThemePreference());
+      setHijriOffset(getHijriDayOffset());
+    };
+    window.addEventListener(HERO_THEME_EVENT, syncTheme);
+    window.addEventListener(HIJRI_OFFSET_EVENT, syncTheme);
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      window.removeEventListener(HERO_THEME_EVENT, syncTheme);
+      window.removeEventListener(HIJRI_OFFSET_EVENT, syncTheme);
+      window.removeEventListener('storage', syncTheme);
+    };
+  }, []);
+
+  const autoHeroTheme = useMemo(
+    () => getActiveHeroTheme(now, hijriOffset),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [now.getFullYear(), now.getMonth(), now.getDate(), hijriOffset]
+  );
+
+  const activeHeroTheme: HeroThemeId =
+    heroThemePref === 'auto' ? autoHeroTheme : heroThemePref;
+
+  const ramadanMeta = useMemo(
+    () => getRamadanStatus(now, hijriOffset),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [now.getFullYear(), now.getMonth(), now.getDate(), hijriOffset]
+  );
+
+  const eidGreeting = useMemo(
+    () => getEidGreetingLabel(now, hijriOffset),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [now.getFullYear(), now.getMonth(), now.getDate(), hijriOffset]
+  );
+
+  const heroAlt =
+    activeHeroTheme === 'ramadan'
+      ? 'میحرابا شاهانە یا ڕەمەزانێ دگەل هەیڤ و فانوسان'
+      : activeHeroTheme === 'eid'
+      ? 'میحرابا شاهانە یا جەژنا پیرۆز ب ڕۆناهیا سپێدێ'
+      : 'میحرابا شاهانە و قورئانا پیرۆز';
+
+  const heroCrownLabel =
+    activeHeroTheme === 'eid'
+      ? eidGreeting
+      : activeHeroTheme === 'ramadan'
+      ? ramadanMeta.phase === 'active'
+        ? `ڕەمەزانا پیرۆز · ڕۆژا ${ramadanMeta.currentDay} · ${prayerData?.hijriDate ?? ''}`
+        : ramadanMeta.phase === 'countdown'
+        ? `${ramadanMeta.daysUntilStart} ڕۆژ بۆ ڕەمەزانێ · ${prayerData?.hijriDate ?? ''}`
+        : `کەشوهەوایێ ڕەمەزانێ · ${prayerData?.hijriDate ?? 'دەمێ کۆچی'}`
+      : prayerData?.hijriDate ?? 'دەمێ کۆچی';
 
   const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'touch') return;
@@ -172,9 +255,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     };
     load();
     window.addEventListener('prayer-calc-updated', load);
+    window.addEventListener(HIJRI_OFFSET_EVENT, load);
     window.addEventListener('storage', load);
     return () => {
       window.removeEventListener('prayer-calc-updated', load);
+      window.removeEventListener(HIJRI_OFFSET_EVENT, load);
       window.removeEventListener('storage', load);
     };
   }, [selectedCity]);
@@ -196,25 +281,78 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     };
   }, []);
 
+  const adjustedTimings = useMemo(
+    () => (prayerData ? applyPrayerOffsets(prayerData.timings, prayerOffsets) : null),
+    [prayerData, prayerOffsets]
+  );
+
+  const skyPhase: PrayerSkyPhase = useMemo(
+    () => getPrayerSkyPhase(adjustedTimings, now),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [adjustedTimings, now.getHours(), now.getMinutes()]
+  );
+
+  const realisticSky = useMemo(
+    () => getRealisticSkyState(adjustedTimings, now, 'auto'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [adjustedTimings, now.getHours(), now.getMinutes()]
+  );
+
+  const moonPhaseInfo = useMemo(
+    () => getMoonPhaseInfo(now, 'auto'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()]
+  );
+
+  const isHeroDayMode = realisticSky.dayOpacity >= 0.52;
+  const showNightLayer = realisticSky.dayOpacity < 0.98;
+  const showDayLayer = realisticSky.dayOpacity > 0.02;
+
+  const normalHeroImgSrc = isHeroDayMode ? HERO_DAY_IMG : HERO_NIGHT_IMG;
+  const normalHeroAlt = isHeroDayMode
+    ? 'بالکۆنا مەڕمەڕێ ل ڕۆژێ دگەل مزگەفتا مەزن و قورئانا پیرۆز و فانۆس و تەسبیحان'
+    : 'بالکۆنا مەڕمەڕێ ل شەڤێ دگەل مزگەفتا مەزن و هەیڤا هیلالێ و قورئان و فانۆسا گەش';
+
+  const skyArc = useMemo(
+    () => getSkyArcProgress(adjustedTimings, now),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [adjustedTimings, now.getHours(), now.getMinutes(), now.getSeconds()]
+  );
+
+  const skyArcTheta = Math.PI * (1 - skyArc.progress);
+  const skyArcCx = 48 + 42 * Math.cos(skyArcTheta);
+  const skyArcCy = 38 - 32 * Math.sin(skyArcTheta);
+  const skyPhaseMeta: Record<PrayerSkyPhase, { alt: string; badge: string }> = {
+    fajr: { alt: 'ئاسۆیا مزگەفتێ د دەمێ سپێدێ دا', badge: 'سپێدە' },
+    day: { alt: 'ئاسۆیا مزگەفتێ د ڕۆناهیا ڕۆژێ دا', badge: 'ڕۆژ' },
+    maghrib: { alt: 'ئاسۆیا مزگەفتێ د ئێڤارێ دا', badge: 'ئێڤار' },
+    night: { alt: 'ئاسۆیا مزگەفتێ د شەڤا ئەستێران دا', badge: 'شەڤ' },
+  };
+  const showStars = skyPhase === 'night' || skyPhase === 'maghrib' || skyPhase === 'fajr';
+  const starOpacityClass =
+    skyPhase === 'fajr' ? 'opacity-40' : skyPhase === 'maghrib' ? 'opacity-85' : 'opacity-100';
+  const showMosqueLamps = skyPhase !== 'day';
+  const lampOpacityClass = skyPhase === 'fajr' ? 'opacity-55' : 'opacity-100';
+  const isRamadanActive = ramadanMeta.phase === 'active';
+
   const prayerItems = useMemo(() => {
-    if (!prayerData) {
+    if (!adjustedTimings) {
       return [
         { key: 'Fajr', label: 'سپێدە', time: '05:33' },
         { key: 'Dhuhr', label: 'نیڤرۆ', time: '11:58' },
         { key: 'Asr', label: 'ئێڤار', time: '14:34' },
         { key: 'Maghrib', label: 'مەغرەب', time: '16:52' },
-        { key: 'Isha', label: 'عیشا', time: '18:19' },
+        { key: 'Isha', label: 'عەیشا', time: '18:19' },
       ];
     }
-    const adj = applyPrayerOffsets(prayerData.timings, prayerOffsets);
     return [
-      { key: 'Fajr', label: 'سپێدە', time: adj.Fajr },
-      { key: 'Dhuhr', label: 'نیڤرۆ', time: adj.Dhuhr },
-      { key: 'Asr', label: 'ئێڤار', time: adj.Asr },
-      { key: 'Maghrib', label: 'مەغرەب', time: adj.Maghrib },
-      { key: 'Isha', label: 'عیشا', time: adj.Isha },
+      { key: 'Fajr', label: 'سپێدە', time: adjustedTimings.Fajr },
+      { key: 'Dhuhr', label: 'نیڤرۆ', time: adjustedTimings.Dhuhr },
+      { key: 'Asr', label: 'ئێڤار', time: adjustedTimings.Asr },
+      { key: 'Maghrib', label: 'مەغرەب', time: adjustedTimings.Maghrib },
+      { key: 'Isha', label: 'عەیشا', time: adjustedTimings.Isha },
     ];
-  }, [prayerData, prayerOffsets]);
+  }, [adjustedTimings]);
 
   const format12h = (hhmm: string) => {
     const [hStr, mStr] = hhmm.split(':');
@@ -375,9 +513,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       gridClass: 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3',
       cards: [
         { id: 'kids', title: 'قورئان بۆ زارۆکان', subtitle: 'ئەکادیمیا · جزء عمّ', featuredGlow: true },
-        { id: 'quiz', title: 'پێشبرکیا ئایینی', subtitle: '٣٠ پرسیار بۆ گەنجان' },
+        { id: 'quiz', title: 'پێشبرکیا ئایینی', subtitle: `${TOTAL_QUIZ_COUNT} پرسیار ب چاڤکانی` },
         { id: 'seerah', title: 'سیرەت و ٩٩ ناڤ', subtitle: 'کتێبا سیرەتێ · ٩٩ ناڤ' },
-        { id: 'zakat', title: 'حاسبا زەکاتێ', subtitle: '٢.٥٪ · نیساب' },
+        { id: 'zakat', title: 'هژمارتنا زەکاتێ', subtitle: '٢.٥٪ · نیساب' },
         { id: 'calendar', title: 'ڕۆژژمێرا کۆچی', subtitle: 'بۆنە · گوهۆڕین' },
         { id: 'search', title: 'لێگەڕیانا قورئانی', subtitle: 'عەرەبی و بادینی' },
       ],
@@ -387,6 +525,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const mushafProgressPct = Math.max(2, Math.min(100, Math.round(((lastRead.page || 1) / 604) * 100)));
   const nextPrayerItem = prayerItems.find((p) => p.key === nextPrayerInfo.key) ?? prayerItems[0];
   const otherPrayerItems = prayerItems.filter((p) => p.key !== nextPrayerInfo.key);
+
+  const activePrayerSkySrc =
+    skyPhase === 'fajr'
+      ? prayerSkyFajrImg
+      : skyPhase === 'day'
+      ? prayerSkyDayImg
+      : skyPhase === 'night'
+      ? prayerSkyNightImg
+      : prayerHorizonImg;
 
   return (
     <div className="relative pb-28">
@@ -486,259 +633,507 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       {/* Main Imperial Content Column */}
       <div className="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-5">
-        {/* 1. 3D Royal Mihrab & Illuminated Mushaf Sanctuary Hero Card */}
+        {/* Evergreen Ramadan Hub (auto-activates 30 days before 1 Ramadan, hides on 1 Shawwal) */}
+        <RamadanCompanionCard
+          selectedCity={selectedCity}
+          khatma={khatma}
+          offsets={prayerOffsets}
+          onOpenMushafPage={onOpenMushafPage}
+          onOpenHijriCalendar={() => onNavigate('calendar')}
+        />
+
+        {/* 1. 3D Sculpted Emerald Horseshoe Archway Portal Fusion Hero Card (Normal / Ramadan / Eid) */}
         <div className="hero-3d-stage">
           <section
             ref={heroCardRef}
             onPointerMove={handleHeroPointerMove}
             onPointerLeave={handleHeroPointerLeave}
-            className="hero-3d-card relative rounded-[28px] border border-[#fae39c]/48 ring-1 ring-[#fff8dc]/12 shadow-[0_32px_74px_-18px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,248,214,0.3)] bg-[#04120e]"
+            className={`hero-3d-card relative rounded-[28px] border ring-1 shadow-[0_32px_76px_-18px_rgba(0,0,0,0.96),inset_0_1px_0_rgba(255,248,214,0.34)] transition-colors duration-500 ${
+              activeHeroTheme === 'ramadan'
+                ? 'border-[#8ed8cc]/50 ring-[#9ef0e4]/18 bg-[#031314]'
+                : activeHeroTheme === 'eid'
+                ? 'border-[#ffe599]/68 ring-[#fff8dc]/28 bg-[#0c1a12]'
+                : 'border-[#fae39c]/52 ring-[#fff8dc]/14 bg-[#04130f]'
+            }`}
           >
-            {/* Inner Clipped Container Preserving 3D Depth Layers Outside */}
-            <div className="relative rounded-[27px] overflow-hidden bg-[#04120e]">
-              {/* Crystal-Clear Unobstructed 3D Mihrab & Illuminated Mushaf Stage */}
-              <div className="relative aspect-[1376/768] sm:aspect-auto sm:h-[290px] lg:h-[340px] w-full overflow-hidden">
-                {/* Exact Aspect-Locked Artwork + Wall-Lantern Illumination Stage */}
-                <div className="relative w-full h-full sm:absolute sm:left-0 sm:top-1/2 sm:-translate-y-1/2 sm:aspect-[1376/768] sm:h-auto">
-                  <div className="relative w-full h-full">
-                    <img
-                      src={royalHeroImg}
-                      alt="میحرابا شاهانە و مصحەفا رۆناک"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover opacity-100 select-none contrast-[1.05] saturate-[1.1]"
-                    />
+            {/* Subtle Sculpted Apex Crest Peak Sitting Above Top Border */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none flex absolute -top-[9px] left-1/2 -translate-x-1/2 z-30 items-center justify-center"
+            >
+              <svg width="68" height="12" viewBox="0 0 74 14" fill="none">
+                <path
+                  d="M2 14C14 14 25 8 37 1C49 8 60 14 72 14Z"
+                  fill={
+                    activeHeroTheme === 'ramadan'
+                      ? '#041a1b'
+                      : activeHeroTheme === 'eid'
+                      ? '#0f2217'
+                      : '#061a14'
+                  }
+                  stroke={
+                    activeHeroTheme === 'ramadan'
+                      ? '#8ed8cc'
+                      : activeHeroTheme === 'eid'
+                      ? '#ffe599'
+                      : '#fae39c'
+                  }
+                  strokeOpacity="0.72"
+                  strokeWidth="1.3"
+                />
+              </svg>
+            </div>
 
-                    {/* Living Animated Candlelight Radiating Directly From the 2 Wall Lanterns Inside the Image */}
-                    {[
-                      { left: '8.3%', top: '49%', glowDelay: '0s' },
-                      { left: '91.7%', top: '49%', glowDelay: '-2.1s' },
-                    ].map((wallLantern, idx) => (
+            {/* Clipped Architectural Portal Container */}
+            <div
+              className={`relative rounded-[27px] overflow-hidden transition-colors duration-500 ${
+                activeHeroTheme === 'ramadan'
+                  ? 'bg-gradient-to-b from-[#041718] via-[#031314] to-[#020c0d]'
+                  : activeHeroTheme === 'eid'
+                  ? 'bg-gradient-to-b from-[#0f2217] via-[#0b1912] to-[#06100b]'
+                  : 'bg-gradient-to-b from-[#071f18] via-[#04140f] to-[#030d0a]'
+              }`}
+            >
+              {activeHeroTheme === 'normal' ? (
+                /* Primary Ottoman Mosque Balcony Sanctuary (Pixel-Aligned Night & Day Photographs) */
+                <div className="relative w-full aspect-[3/4] max-h-[468px] sm:aspect-auto sm:max-h-none sm:h-[476px] lg:h-[520px] overflow-hidden bg-[#020a08]">
+                  {/* Desktop Wide Ambient Blurred Sanctuary Backdrop (Zero Harsh Black Bars) */}
+                  <img
+                    src={normalHeroImgSrc}
+                    alt=""
+                    aria-hidden="true"
+                    className={`hidden sm:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl select-none transition-all duration-700 ${
+                      isHeroDayMode
+                        ? 'brightness-[0.44] saturate-[1.1]'
+                        : 'brightness-[0.34] saturate-[1.18]'
+                    }`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:block pointer-events-none absolute inset-0 bg-gradient-to-r from-[#020c09]/92 via-transparent to-[#020c09]/92"
+                  />
+
+                  {/* Crisp Centered 3:4 Sanctuary Frame (Edge-to-Edge on Mobile, Gold-Framed on Desktop) */}
+                  <div className="relative w-full h-full sm:w-auto sm:aspect-[3/4] sm:mx-auto sm:border-x sm:border-[#fae39c]/38 sm:shadow-[0_0_64px_rgba(0,0,0,0.92)] overflow-hidden">
+                    {/* Base Night Photograph (Rendered Whenever Sky Isn't Pure Noon Daylight) */}
+                    {showNightLayer && (
+                      <>
+                        <img
+                          src={HERO_NIGHT_IMG}
+                          alt={normalHeroAlt}
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 w-full h-full object-cover object-[50%_54%] select-none contrast-[1.03] saturate-[1.06]"
+                        />
+                        {/* Seamless feathered patch erasing the baked static crescent moon on Night photo */}
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            left: '75%',
+                            top: '16%',
+                            background:
+                              'radial-gradient(ellipse at 50% 44%, #112138 0%, #142742 52%, rgba(20,39,66,0.68) 72%, transparent 100%)',
+                          }}
+                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[23%] aspect-square rounded-full"
+                        />
+                      </>
+                    )}
+
+                    {/* Crossfaded Day Photograph (Smoothly Blends In During Dawn/Sunrise, Fades Out at Sunset/Dusk) */}
+                    {showDayLayer && (
                       <div
-                        key={idx}
-                        aria-hidden="true"
-                        style={{ left: wallLantern.left, top: wallLantern.top }}
-                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                        className="absolute inset-0 transition-opacity duration-1000"
+                        style={{ opacity: showNightLayer ? realisticSky.dayOpacity : 1 }}
                       >
-                        {/* Wide Warm Amber Spill Onto Adjacent Emerald Columns & Alcoves */}
-                        <div
-                          style={{
-                            animationDelay: wallLantern.glowDelay,
-                            background:
-                              'radial-gradient(circle, rgba(255,236,158,0.68) 0%, rgba(245,179,66,0.34) 36%, rgba(217,119,6,0.12) 60%, transparent 76%)',
-                          }}
-                          className="royal-lantern-light mix-blend-screen w-24 h-28 sm:w-40 sm:h-48 rounded-full blur-xl"
+                        <img
+                          src={HERO_DAY_IMG}
+                          alt={showNightLayer ? '' : normalHeroAlt}
+                          aria-hidden={showNightLayer}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover object-[50%_54%] select-none contrast-[1.03] saturate-[1.06]"
                         />
-                        {/* Soft Vertical Light Ray Grazing Marble Floor */}
-                        <div
+                        {/* Seamless feathered patch erasing the baked static crescent moon on Day photo */}
+                        <span
+                          aria-hidden="true"
                           style={{
-                            animationDelay: wallLantern.glowDelay,
+                            left: '75%',
+                            top: '16%',
                             background:
-                              'linear-gradient(to bottom, rgba(255,244,199,0.45) 0%, rgba(245,186,74,0.18) 55%, transparent 100%)',
+                              'radial-gradient(ellipse at 50% 44%, #c4d7e6 0%, #cfdce8 54%, rgba(207,220,232,0.58) 74%, transparent 100%)',
                           }}
-                          className="royal-lantern-light mix-blend-screen absolute top-2 w-8 h-20 sm:w-12 sm:h-32 rounded-full blur-md"
-                        />
-                        {/* Flickering Bright Candle Core Inside the Wall Lantern Glass */}
-                        <div
-                          style={{
-                            animationDelay: wallLantern.glowDelay,
-                            background:
-                              'radial-gradient(circle, rgba(255,253,235,0.95) 0%, rgba(253,224,71,0.58) 48%, transparent 78%)',
-                          }}
-                          className="royal-candle-core mix-blend-screen absolute w-6 h-10 sm:w-10 sm:h-14 rounded-full blur-[3px]"
+                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[23%] aspect-square rounded-full"
                         />
                       </div>
-                    ))}
+                    )}
 
-                    {/* Subtle Warm Volumetric Light & Motes Rising From the Open Mushaf */}
+                    {/* Atmospheric Sunrise Horizon Wash (Warm Apricot-Gold From Upper Left Sky) */}
+                    {realisticSky.sunriseGlow > 0.02 && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          opacity: realisticSky.sunriseGlow,
+                          background:
+                            'radial-gradient(ellipse 85% 48% at 16% 24%, rgba(255,214,130,0.62) 0%, rgba(251,146,60,0.34) 40%, rgba(190,108,132,0.16) 66%, transparent 88%), linear-gradient(180deg, rgba(253,186,116,0.18) 0%, rgba(251,146,60,0.22) 34%, transparent 56%)',
+                        }}
+                        className="mix-blend-screen pointer-events-none absolute inset-0 transition-opacity duration-1000"
+                      />
+                    )}
+
+                    {/* Atmospheric Sunset Horizon Wash (Rich Crimson-Amber Over Distant Right City) */}
+                    {realisticSky.sunsetGlow > 0.02 && (
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          opacity: realisticSky.sunsetGlow,
+                          background:
+                            'radial-gradient(ellipse 88% 50% at 86% 42%, rgba(255,190,92,0.66) 0%, rgba(234,88,12,0.42) 38%, rgba(153,27,76,0.22) 66%, transparent 88%), linear-gradient(180deg, rgba(234,88,12,0.2) 0%, rgba(251,146,60,0.24) 36%, transparent 58%)',
+                        }}
+                        className="mix-blend-screen pointer-events-none absolute inset-0 transition-opacity duration-1000"
+                      />
+                    )}
+
+                    {/* Real Solar Disc Traveling From Sunrise (East) -> Zenith -> Sunset (West) */}
+                    <RealisticSun
+                      stage={realisticSky.stage}
+                      opacity={realisticSky.sunOpacity}
+                      x={realisticSky.sunX}
+                      y={realisticSky.sunY}
+                    />
+
+                    {/* 1. Twinkling Stars (Fade Automatically With Daylight) */}
+                    {realisticSky.starOpacity > 0.04 && (
+                      <div
+                        aria-hidden="true"
+                        style={{ opacity: realisticSky.starOpacity }}
+                        className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
+                      >
+                        {[
+                          { left: '14%', top: '12%', size: 'w-1 h-1', delay: '0s' },
+                          { left: '26%', top: '8%', size: 'w-1.5 h-1.5', delay: '-1.3s' },
+                          { left: '38%', top: '14%', size: 'w-1 h-1', delay: '-2.6s' },
+                          { left: '49%', top: '7%', size: 'w-1 h-1', delay: '-0.8s' },
+                          { left: '58%', top: '18%', size: 'w-1.5 h-1.5', delay: '-3.1s' },
+                          { left: '64%', top: '10%', size: 'w-1 h-1', delay: '-1.9s' },
+                          { left: '74%', top: '13%', size: 'w-1 h-1', delay: '-1.5s' },
+                          { left: '84%', top: '9%', size: 'w-1 h-1', delay: '-2.2s' },
+                          { left: '91%', top: '19%', size: 'w-1.5 h-1.5', delay: '-0.5s' },
+                          { left: '8%', top: '24%', size: 'w-1 h-1', delay: '-3.5s' },
+                          { left: '44%', top: '23%', size: 'w-1 h-1', delay: '-1.1s' },
+                          { left: '86%', top: '26%', size: 'w-1 h-1', delay: '-2.9s' },
+                        ].map((star, idx) => (
+                          <span
+                            key={idx}
+                            style={{ left: star.left, top: star.top, animationDelay: star.delay }}
+                            className={`prayer-star-twinkle absolute ${star.size} rounded-full bg-[#fffef5] shadow-[0_0_8px_rgba(255,248,214,0.92)]`}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Exact Astronomical Moon Phase (Hidden Completely in Daytime & New Moon) */}
+                    {!isHeroDayMode && realisticSky.moonSkyOpacity > 0.02 && (
+                      <div
+                        style={{ left: '75%', top: '16%' }}
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                      >
+                        <RealisticMoon
+                          moon={moonPhaseInfo}
+                          skyOpacity={realisticSky.moonSkyOpacity}
+                          isDaytime={false}
+                        />
+                      </div>
+                    )}
+
+                    {/* 2. Living Stained-Glass Lantern Glow + Cast Golden Reflection (Scales Smoothly Night -> Day) */}
                     <div
                       aria-hidden="true"
-                      className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute left-1/2 top-[60%] -translate-x-1/2 -translate-y-1/2 w-48 sm:w-72 h-28 rounded-full blur-2xl"
+                      style={{ left: '75%', top: '64.5%', opacity: realisticSky.lanternOpacity }}
+                      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-1000"
+                    >
+                      <div
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(255,228,138,0.72) 0%, rgba(245,158,11,0.34) 42%, rgba(217,119,6,0.12) 64%, transparent 78%)',
+                        }}
+                        className="royal-lantern-light mix-blend-screen w-36 h-44 sm:w-44 sm:h-52 rounded-full blur-xl"
+                      />
+                      <div
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(255,253,235,0.92) 0%, rgba(253,210,72,0.55) 48%, transparent 78%)',
+                        }}
+                        className="royal-candle-core mix-blend-screen absolute w-10 h-14 sm:w-12 sm:h-16 rounded-full blur-[5px]"
+                      />
+                    </div>
+
+                    <div
+                      aria-hidden="true"
                       style={{
+                        left: '71%',
+                        top: '83.5%',
+                        opacity: Math.max(0, (realisticSky.lanternOpacity - 0.25) * 1.3),
                         background:
-                          'radial-gradient(circle, rgba(255,232,150,0.28) 0%, rgba(217,119,6,0.1) 48%, transparent 74%)',
+                          'radial-gradient(ellipse, rgba(255,222,125,0.42) 0%, rgba(234,158,38,0.18) 52%, transparent 76%)',
                       }}
+                      className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 sm:w-48 h-16 rounded-full blur-xl transition-opacity duration-1000"
                     />
+
+                    {/* 3. Gently Rising Incense Smoke Wisps From the Brass Mabkhara */}
                     {[
-                      { left: '46%', top: '54%', delay: '0s', size: 'w-1.5 h-1.5' },
-                      { left: '50%', top: '47%', delay: '1.1s', size: 'w-2 h-2' },
-                      { left: '54%', top: '53%', delay: '2.2s', size: 'w-1.5 h-1.5' },
-                      { left: '48%', top: '41%', delay: '1.7s', size: 'w-1 h-1' },
-                      { left: '52%', top: '40%', delay: '2.8s', size: 'w-1 h-1' },
+                      { left: '58.5%', top: '65%', size: 'w-9 h-16', delay: '0s', opacity: isHeroDayMode ? 'opacity-30' : 'opacity-80' },
+                      { left: '59.8%', top: '63%', size: 'w-11 h-20', delay: '-2.6s', opacity: isHeroDayMode ? 'opacity-25' : 'opacity-70' },
+                      { left: '57.6%', top: '64%', size: 'w-8 h-14', delay: '-5.1s', opacity: isHeroDayMode ? 'opacity-20' : 'opacity-65' },
+                    ].map((wisp, idx) => (
+                      <span
+                        key={idx}
+                        aria-hidden="true"
+                        style={{
+                          left: wisp.left,
+                          top: wisp.top,
+                          animationDelay: wisp.delay,
+                          background: isHeroDayMode
+                            ? 'radial-gradient(ellipse at 50% 70%, rgba(255,255,255,0.34) 0%, rgba(248,250,252,0.1) 52%, transparent 76%)'
+                            : 'radial-gradient(ellipse at 50% 70%, rgba(255,248,225,0.42) 0%, rgba(226,232,240,0.14) 52%, transparent 76%)',
+                        }}
+                        className={`balcony-incense-wisp pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 ${wisp.size} ${wisp.opacity} rounded-full blur-md`}
+                      />
+                    ))}
+
+                    {/* 4. Warm Reverent Glow Lifting the Open Quran on the Carved Wooden Rehal */}
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        left: '34%',
+                        top: '69%',
+                        background: isHeroDayMode
+                          ? 'radial-gradient(ellipse, rgba(255,250,224,0.42) 0%, rgba(250,204,92,0.16) 52%, transparent 76%)'
+                          : 'radial-gradient(ellipse, rgba(255,236,158,0.46) 0%, rgba(217,119,6,0.16) 50%, transparent 76%)',
+                      }}
+                      className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 sm:w-48 h-24 rounded-full blur-2xl"
+                    />
+
+                    {/* Serene Floating Golden Motes Rising Over the Quran & Balcony */}
+                    {[
+                      { left: '28%', top: '61%', delay: '0s', size: 'w-1.5 h-1.5' },
+                      { left: '36%', top: '54%', delay: '-1.4s', size: 'w-1.5 h-1.5' },
+                      { left: '43%', top: '62%', delay: '-2.7s', size: 'w-1 h-1' },
+                      { left: '66%', top: '52%', delay: '-0.9s', size: 'w-1 h-1' },
+                      { left: '78%', top: '48%', delay: '-3.3s', size: 'w-1.5 h-1.5' },
                     ].map((mote, idx) => (
                       <span
                         key={idx}
                         aria-hidden="true"
                         style={{ left: mote.left, top: mote.top, animationDelay: mote.delay }}
-                        className={`royal-mote pointer-events-none absolute ${mote.size} rounded-full bg-[#fff7d6] shadow-[0_0_10px_#fae39c]`}
+                        className={`royal-mote pointer-events-none absolute ${mote.size} rounded-full bg-[#fff8dc] shadow-[0_0_10px_#fae39c] ${
+                          isHeroDayMode ? 'opacity-55' : 'opacity-90'
+                        }`}
                       />
                     ))}
+
+                    {/* Subtle Corner Vignette Keeping Center Mosque & Quran Razor-Sharp */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 shadow-[inset_0_0_30px_rgba(0,0,0,0.38)]"
+                    />
+                  </div>
+
+                  {/* Soft Top Scrim for Crisp Unboxed Hijri Crown Readability Over Both Day & Night Skies */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#020c09]/78 via-[#020c09]/32 to-transparent z-10"
+                  />
+
+                  {/* Smooth Bottom Edge Blend Into Emerald Veined Marble Plinth */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#051a14] via-[#051a14]/42 to-transparent z-10"
+                  />
+
+                  {/* Unboxed Centered Hijri Date + Live Sky Stage + Real Moon Phase Crown (100% Automatic, Zero Buttons On Screen) */}
+                  <div className="pointer-events-none absolute inset-x-0 top-3.5 flex flex-col items-center justify-center gap-0.5 z-20 px-6 text-center">
+                    <div className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold tracking-wide text-[#fff7dc] drop-shadow-[0_2px_10px_rgba(0,0,0,0.96)]">
+                      <span className="h-px w-4 sm:w-8 bg-gradient-to-l from-[#fae39c]/90 to-transparent shrink-0" aria-hidden="true" />
+                      <span className="truncate">{heroCrownLabel}</span>
+                      <span className="h-px w-4 sm:w-8 bg-gradient-to-r from-[#fae39c]/90 to-transparent shrink-0" aria-hidden="true" />
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium text-[#f2e2b5]/95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]">
+                      <span>{realisticSky.stageLabelKu}</span>
+                      {realisticSky.moonSkyOpacity > 0.08 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{moonPhaseInfo.labelKu}</span>
+                          {moonPhaseInfo.isVisible && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono-num tabular-nums">
+                                {Math.round(moonPhaseInfo.illumination * 100)}٪
+                              </span>
+                            </>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
-
-                {/* Top Edge Scrim Only (Leaves Central Mihrab & Open Mushaf 100% Clear) */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#03100d]/75 via-[#03100d]/30 to-transparent"
+              ) : (
+                /* Seasonal Ramadan & Eid Clean 3:4 Emerald Marble Mihrab With Live Day/Night Atmosphere */
+                <SeasonalMihrabHero
+                  theme={activeHeroTheme}
+                  realisticSky={realisticSky}
+                  moonPhaseInfo={moonPhaseInfo}
+                  crownLabel={heroCrownLabel}
+                  alt={heroAlt}
                 />
-                {/* Soft Bottom Seam Blending Marble Floor Into Sanctuary Deck */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#04120e] via-[#04120e]/75 to-transparent"
-                />
+              )}
 
-                {/* 3D Pointed Mihrab Archway Gold Trim Frame */}
+              {/* Polished Emerald Veined Marble Plinth Threshold */}
+              <div
+                className={`hero-3d-depth-mid relative z-20 px-4 sm:px-6 lg:px-8 py-4 sm:py-4.5 border-t transition-colors duration-500 ${
+                  activeHeroTheme === 'ramadan'
+                    ? 'border-[#8ed8cc]/38'
+                    : activeHeroTheme === 'eid'
+                    ? 'border-[#ffe599]/52'
+                    : isHeroDayMode
+                    ? 'border-[#ffe49e]/55'
+                    : 'border-[#fae39c]/42'
+                } shadow-[inset_0_1px_0_rgba(255,250,224,0.22),0_-8px_24px_rgba(0,0,0,0.55)]`}
+                style={{
+                  backgroundImage:
+                    activeHeroTheme === 'ramadan'
+                      ? 'radial-gradient(ellipse at 18% 0%, rgba(45,212,191,0.16) 0%, transparent 55%), radial-gradient(ellipse at 78% 120%, rgba(250,224,140,0.1) 0%, transparent 52%), linear-gradient(125deg, #062122 0%, #031516 42%, #072221 72%, #020e0f 100%)'
+                      : activeHeroTheme === 'eid'
+                      ? 'radial-gradient(ellipse at 20% 0%, rgba(250,224,140,0.2) 0%, transparent 52%), radial-gradient(ellipse at 82% 100%, rgba(52,211,153,0.14) 0%, transparent 55%), linear-gradient(125deg, #132c1d 0%, #0a1b12 45%, #163221 76%, #07140d 100%)'
+                      : isHeroDayMode
+                      ? 'radial-gradient(ellipse at 22% 0%, rgba(255,226,145,0.2) 0%, transparent 54%), radial-gradient(ellipse at 76% 110%, rgba(52,168,128,0.18) 0%, transparent 52%), linear-gradient(125deg, #0f2c22 0%, #071b15 44%, #113529 76%, #04120e 100%)'
+                      : 'radial-gradient(ellipse at 16% 0%, rgba(45,155,120,0.22) 0%, transparent 52%), radial-gradient(ellipse at 74% 110%, rgba(240,200,105,0.12) 0%, transparent 50%), linear-gradient(125deg, #0a2920 0%, #051812 44%, #0d3226 76%, #03100c 100%)',
+                }}
+              >
+                {/* Subtle Sculpted Marble Vein Diagonal Highlights */}
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 900 260"
+                  viewBox="0 0 1000 100"
                   preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 w-full h-full"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-25 mix-blend-screen"
                   fill="none"
                 >
-                  <defs>
-                    <linearGradient id="archRim3D" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#8d5e14" stopOpacity="0.3" />
-                      <stop offset="18%" stopColor="#fae7a5" stopOpacity="0.72" />
-                      <stop offset="50%" stopColor="#fff9e2" stopOpacity="0.92" />
-                      <stop offset="82%" stopColor="#fae7a5" stopOpacity="0.72" />
-                      <stop offset="100%" stopColor="#8d5e14" stopOpacity="0.3" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M14 256 L14 115 Q16 26 146 22 Q325 18 450 5 Q575 18 754 22 Q884 26 886 115 L886 256"
-                    stroke="url(#archRim3D)"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M22 252 L22 118 Q24 34 152 30 Q330 26 450 13 Q570 26 748 30 Q876 34 878 118 L878 252"
-                    stroke="url(#archRim3D)"
-                    strokeWidth="0.7"
-                    strokeOpacity="0.55"
-                  />
+                  <path d="M-20 85 Q180 20 390 55 T790 22 T1040 60" stroke="#7fd1b9" strokeWidth="1" strokeOpacity="0.45" />
+                  <path d="M60 110 Q280 50 510 78 T920 18" stroke="#fae7a5" strokeWidth="0.7" strokeOpacity="0.35" />
+                  <path d="M-10 22 Q240 68 460 16 T880 80" stroke="#52b69a" strokeWidth="0.8" strokeOpacity="0.28" />
                 </svg>
 
-                {/* Quiet Unboxed Hijri Date Perched Cleanly at Top Crown Apex */}
-                <div className="pointer-events-none absolute inset-x-0 top-3 sm:top-4 flex items-center justify-center z-20 px-16">
-                  <div className="flex items-center gap-2 text-[10px] sm:text-xs font-semibold tracking-wide text-[#fff4c7] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
-                    <span className="h-px w-4 sm:w-8 bg-gradient-to-l from-[#fae39c]/80 to-transparent" aria-hidden="true" />
-                    <span>{prayerData?.hijriDate ?? 'دەمێ کۆچی'}</span>
-                    <span className="h-px w-4 sm:w-8 bg-gradient-to-r from-[#fae39c]/80 to-transparent" aria-hidden="true" />
-                  </div>
-                </div>
-              </div>
+                {/* Balanced Marble Plinth Layout: Title + Progress | Actions */}
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-5">
+                  {/* Right Side (RTL Start): Calligraphic Title + Reading Progress Track */}
+                  <div className="flex flex-col items-center sm:items-start text-center sm:text-start min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-baseline justify-center sm:justify-start gap-x-2.5 gap-y-0.5">
+                      <h1 className="font-amiri text-[30px] sm:text-[34px] lg:text-[38px] font-bold leading-none bg-gradient-to-b from-[#fffbe8] via-[#f0c768] to-[#9e6c1a] bg-clip-text text-transparent [filter:drop-shadow(0_2px_0_rgba(74,44,6,0.95))_drop-shadow(0_6px_14px_rgba(0,0,0,0.9))]">
+                        قورئانا پیرۆز
+                      </h1>
+                      <span className="text-[11px] sm:text-xs text-[#e6dfd0]/85 whitespace-nowrap">
+                        ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی
+                      </span>
+                    </div>
 
-              {/* Lower 3D Sanctuary Title, Progress & Tactile Actions Deck */}
-              <div className="hero-3d-depth-mid relative z-10 px-4 sm:px-10 pt-2 pb-6 sm:pb-8 flex flex-col items-center text-center bg-gradient-to-b from-[#04120e] via-[#051813] to-[#030d0a]">
-                {/* Carved 3D Gold Threshold Divider */}
-                <div className="mb-3 flex items-center justify-center gap-2.5 w-full max-w-xs" aria-hidden="true">
-                  <span className="h-px flex-1 bg-gradient-to-l from-[#f2d289]/80 via-[#d7b264]/35 to-transparent" />
-                  <svg className="w-3.5 h-3.5 text-[#fff3c4] drop-shadow-[0_0_8px_rgba(250,227,156,0.75)]" viewBox="0 0 16 16" fill="currentColor">
-                    <path d="M8 0L10.1 5.9L16 8L10.1 10.1L8 16L5.9 10.1L0 8L5.9 5.9Z" />
-                  </svg>
-                  <span className="h-px flex-1 bg-gradient-to-r from-[#f2d289]/80 via-[#d7b264]/35 to-transparent" />
-                </div>
-
-                {/* Single 3D Sculpted Gold Calligraphic Headline */}
-                <h1 className="font-amiri text-[34px] sm:text-[46px] font-bold leading-tight bg-gradient-to-b from-[#fffbe8] via-[#f0c768] to-[#9e6c1a] bg-clip-text text-transparent [filter:drop-shadow(0_2px_0_rgba(74,44,6,0.95))_drop-shadow(0_10px_22px_rgba(0,0,0,0.95))] text-balance">
-                  قورئانا پیرۆز
-                </h1>
-
-                {/* Clean Dot-Separated Metadata (Zero Pills) */}
-                <p className="mt-1 text-[11px] sm:text-[13px] text-[#e6dfd0]/90">
-                  ٦٠٤ پەڕە · تەجوید · تەفسیرا بادینی · ٣٠ قورئان خوین
-                </p>
-
-                {/* Unboxed 3D Recessed Groove Progress Track */}
-                <div className="w-full max-w-md mt-4 space-y-2">
-                  <div className="flex items-center justify-between gap-3 text-[11px] sm:text-xs text-[#fae7a5] font-medium">
-                    <span className="truncate">
-                      {hifzBookmark
-                        ? `نیشانا حفظێ · ${hifzBookmark.surahNameAr} (${hifzBookmark.ayahNumberInSurah})`
-                        : lastRead.page > 1
-                        ? `دووماهی پەڕێ خواندێ · پەڕا ${lastRead.page} ژ ٦٠٤`
-                        : 'ئامادەیە بۆ خواندنێ · پەڕا ١ ژ ٦٠٤'}
-                    </span>
-                    <span className="font-mono-num tabular-nums text-[#f2d289] shrink-0">{mushafProgressPct}٪</span>
-                  </div>
-                  <progress
-                    value={mushafProgressPct}
-                    max={100}
-                    aria-label="پێشکەفتنا خواندنا قورئانێ"
-                    className="block h-2 w-full overflow-hidden rounded-full bg-[#020a07] border border-[#d7b264]/30 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] [&::-webkit-progress-bar]:bg-[#020a07] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fff7d6] [&::-webkit-progress-value]:via-[#e5b95b] [&::-webkit-progress-value]:to-[#a6711c] [&::-moz-progress-bar]:bg-[#e5b95b]"
-                  />
-                </div>
-
-                {/* Tactile 3D Bevelled Sanctuary Buttons */}
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      igniteAndRun('mushaf-continue', () => {
-                        if (hifzBookmark && onOpenSurah) {
-                          onOpenSurah(hifzBookmark.surahNumber, hifzBookmark.ayahNumberInSurah);
-                        } else {
-                          onOpenMushafPage(lastRead.page || 1);
-                        }
-                      })
-                    }
-                    className="group inline-flex items-center gap-2 min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.72),0_10px_28px_rgba(227,182,90,0.4)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
-                  >
-                    <BookOpen
-                      className={`w-4 h-4 transition-transform ${
-                        ignitedCard === 'mushaf-continue'
-                          ? 'royal-icon-ignited'
-                          : 'royal-emblem-float group-hover:scale-110'
-                      }`}
-                    />
-                    <span>بەردەوامیا خواندنێ</span>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  </button>
-
-                  {onOpenOfflineManager && (() => {
-                    const fullMushafOk =
-                      (offlineSummary?.pagesCount ?? 0) >= 604 &&
-                      (offlineSummary?.wordsCount ?? 0) >= 604;
-                    const fullAudioOk = (offlineSummary?.surahsAudioCount ?? 0) >= 114;
-                    const isPackComplete = fullMushafOk && fullAudioOk;
-                    const hasAnyOffline =
-                      (offlineSummary?.pagesCount ?? 0) > 0 ||
-                      (offlineSummary?.surahsAudioCount ?? 0) > 0;
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => pulseActionGlow('offline-pack', onOpenOfflineManager)}
-                        className={`group inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl border border-b-[3px] text-xs sm:text-sm font-semibold cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-[inset_0_1px_0_rgba(255,248,214,0.16),0_8px_20px_rgba(0,0,0,0.45)] ${
-                          isPackComplete
-                            ? 'bg-emerald-500/20 border-emerald-400/50 border-b-emerald-700 text-emerald-100 hover:border-emerald-300'
-                            : 'bg-[#0b261f] border-[#d7b264]/45 border-b-[#695220] hover:border-[#fff3c4] text-[#fae7a5]'
-                        }`}
-                      >
-                        {isPackComplete ? (
-                          <Check className="w-4 h-4 text-emerald-300 shrink-0" />
-                        ) : (
-                          <CloudDownload
-                            className={`w-4 h-4 text-[#f2d289] shrink-0 transition-all ${
-                              ignitedAction === 'offline-pack'
-                                ? 'royal-icon-ignited'
-                                : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
-                            }`}
-                          />
-                        )}
-                        <span>
-                          {isPackComplete
-                            ? 'بێ ئینتەرنێت ئامادەیە'
-                            : hasAnyOffline
-                            ? `بێ ئینتەرنێت (${offlineSummary?.surahsAudioCount ?? 0}/١١٤)`
-                            : 'دابەزاندنا بێ ئینتەرنێت (١ کلیک)'}
+                    <div className="w-full max-w-sm space-y-1">
+                      <div className="flex items-center justify-between gap-3 text-[11px] text-[#fae7a5] font-medium">
+                        <span className="truncate">
+                          {hifzBookmark
+                            ? `نیشانا حفظێ · ${hifzBookmark.surahNameAr} (${hifzBookmark.ayahNumberInSurah})`
+                            : lastRead.page > 1
+                            ? `دووماهی پەڕ · پەڕا ${lastRead.page} / ٦٠٤`
+                            : 'ئامادەیە بۆ خاندنێ · پەڕا ١ / ٦٠٤'}
                         </span>
-                      </button>
-                    );
-                  })()}
+                        <span className="font-mono-num tabular-nums text-[#f2d289] font-bold shrink-0">
+                          {mushafProgressPct}٪
+                        </span>
+                      </div>
+                      <progress
+                        value={mushafProgressPct}
+                        max={100}
+                        aria-label="پێشکەفتنا خاندنا قورئانێ"
+                        className="block h-1.5 w-full overflow-hidden rounded-full bg-[#020a07] border border-[#d7b264]/30 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9)] [&::-webkit-progress-bar]:bg-[#020a07] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fff7d6] [&::-webkit-progress-value]:via-[#e5b95b] [&::-webkit-progress-value]:to-[#a6711c] [&::-moz-progress-bar]:bg-[#e5b95b]"
+                      />
+                    </div>
+                  </div>
 
-                  <PWAInstallButton />
+                  {/* Left Side (RTL End): Bevelled Gold CTA + Compact Offline Control */}
+                  <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        igniteAndRun('mushaf-continue', () => {
+                          if (hifzBookmark && onOpenSurah) {
+                            onOpenSurah(hifzBookmark.surahNumber, hifzBookmark.ayahNumberInSurah);
+                          } else {
+                            onOpenMushafPage(lastRead.page || 1);
+                          }
+                        })
+                      }
+                      className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.72),0_10px_28px_rgba(227,182,90,0.4)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0"
+                    >
+                      <BookOpen
+                        className={`w-4 h-4 transition-transform ${
+                          ignitedCard === 'mushaf-continue'
+                            ? 'royal-icon-ignited'
+                            : 'royal-emblem-float group-hover:scale-110'
+                        }`}
+                      />
+                      <span>بەردەوامیا خاندنێ</span>
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                    </button>
+
+                    {onOpenOfflineManager && (() => {
+                      const fullMushafOk =
+                        (offlineSummary?.pagesCount ?? 0) >= 604 &&
+                        (offlineSummary?.wordsCount ?? 0) >= 604;
+                      const fullAudioOk = (offlineSummary?.surahsAudioCount ?? 0) >= 114;
+                      const isPackComplete = fullMushafOk && fullAudioOk;
+                      const hasAnyOffline =
+                        (offlineSummary?.pagesCount ?? 0) > 0 ||
+                        (offlineSummary?.surahsAudioCount ?? 0) > 0;
+                      const offlineTitle = isPackComplete
+                        ? 'بێ ئینتەرنێت ئامادەیە'
+                        : hasAnyOffline
+                        ? `بێ ئینتەرنێت (${offlineSummary?.surahsAudioCount ?? 0}/١١٤)`
+                        : 'دابەزاندنا بێ ئینتەرنێت (١ کلیک)';
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => pulseActionGlow('offline-pack', onOpenOfflineManager)}
+                          aria-label={offlineTitle}
+                          title={offlineTitle}
+                          className={`group inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-3 sm:px-3.5 rounded-xl border border-b-[3px] text-xs font-semibold cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 shadow-[inset_0_1px_0_rgba(255,248,214,0.16),0_8px_20px_rgba(0,0,0,0.45)] ${
+                            isPackComplete
+                              ? 'bg-emerald-500/20 border-emerald-400/50 border-b-emerald-700 text-emerald-100 hover:border-emerald-300'
+                              : 'bg-[#08221b]/95 border-[#d7b264]/45 border-b-[#695220] hover:border-[#fff3c4] text-[#fae7a5]'
+                          }`}
+                        >
+                          {isPackComplete ? (
+                            <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                          ) : (
+                            <CloudDownload
+                              className={`w-4 h-4 text-[#f2d289] shrink-0 transition-all ${
+                                ignitedAction === 'offline-pack'
+                                  ? 'royal-icon-ignited'
+                                  : 'group-hover:scale-110 group-hover:text-[#fff3c4]'
+                              }`}
+                            />
+                          )}
+                          <span className="sm:hidden lg:inline">
+                            {isPackComplete
+                              ? 'ئۆفلاین ئامادەیە'
+                              : hasAnyOffline
+                              ? `ئۆفلاین (${offlineSummary?.surahsAudioCount ?? 0}/١١٤)`
+                              : 'ئۆفلاین'}
+                          </span>
+                        </button>
+                      );
+                    })()}
+
+                    <PWAInstallButton />
+                  </div>
                 </div>
               </div>
             </div>
-
           </section>
         </div>
 
@@ -766,210 +1161,293 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </section>
         )}
 
-        {/* 3. Illuminated Twilight Mosque & Twinkling Starlight Prayer Times Card */}
+        {/* 3. Dynamic 4-Phase Sky Mosque & Celestial Arc Prayer Times Card */}
         <section className="relative rounded-[24px] overflow-hidden border border-[#fae39c]/42 ring-1 ring-[#fff8dc]/10 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,248,214,0.22)] bg-[#04120e]">
-          {/* Crystal-Clear Unobstructed Twilight Mosque, Crescent Moon, Twinkling Stars & Lit Mosque Walls */}
+          {/* Crystal-Clear Crossfading Sky Horizon Artwork */}
           <div className="relative aspect-[1376/768] sm:aspect-auto sm:h-[245px] lg:h-[310px] w-full overflow-hidden">
             <div className="relative w-full h-full sm:absolute sm:left-0 sm:top-1/2 sm:-translate-y-1/2 sm:aspect-[1376/768] sm:h-auto">
               <div className="relative w-full h-full">
                 <img
-                  src={prayerHorizonImg}
-                  alt="ئاسۆیا مزگەفتێ د ئێڤارێ دا"
+                  key={skyPhase}
+                  src={activePrayerSkySrc}
+                  alt={skyPhaseMeta[skyPhase].alt}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover opacity-100 select-none contrast-[1.05] saturate-[1.08]"
+                  className="absolute inset-0 w-full h-full object-cover select-none contrast-[1.05] saturate-[1.08] transition-opacity duration-500"
                 />
 
-                {/* Soft Radiant Crescent Moon Aura */}
-                <div
-                  aria-hidden="true"
-                  style={{
-                    left: '80.4%',
-                    top: '28%',
-                    background:
-                      'radial-gradient(circle, rgba(255,244,196,0.42) 0%, rgba(250,204,21,0.16) 45%, transparent 74%)',
-                  }}
-                  className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-36 sm:h-36 rounded-full blur-xl"
-                />
-
-                {/* Realistic Astronomical Pinpoint Sky Stars with Soft Airy Coronae */}
-                {[
-                  { left: '28.0%', top: '24.5%', bright: true, delay: '0s', dur: '4.1s' },
-                  { left: '34.4%', top: '31.2%', bright: true, delay: '-1.4s', dur: '4.6s' },
-                  { left: '11.2%', top: '37.8%', bright: false, delay: '-0.6s', dur: '3.7s' },
-                  { left: '35.0%', top: '50.8%', bright: true, delay: '-2.3s', dur: '4.4s' },
-                  { left: '45.8%', top: '40.5%', bright: false, delay: '-0.9s', dur: '4.8s' },
-                  { left: '49.6%', top: '29.8%', bright: false, delay: '-1.9s', dur: '3.9s' },
-                  { left: '59.8%', top: '43.2%', bright: false, delay: '-2.7s', dur: '4.5s' },
-                  { left: '61.1%', top: '52.6%', bright: false, delay: '-0.4s', dur: '3.6s' },
-                  { left: '64.2%', top: '47.0%', bright: false, delay: '-1.6s', dur: '4.9s' },
-                  { left: '67.1%', top: '42.1%', bright: true, delay: '-3.1s', dur: '4.3s' },
-                  { left: '71.2%', top: '38.4%', bright: false, delay: '-1.0s', dur: '3.8s' },
-                  { left: '21.8%', top: '28.8%', bright: false, delay: '-2.2s', dur: '4.7s' },
-                  { left: '54.5%', top: '21.5%', bright: false, delay: '-0.7s', dur: '4.2s' },
-                  { left: '88.5%', top: '44.5%', bright: false, delay: '-2.5s', dur: '3.9s' },
-                  { left: '19.4%', top: '20.2%', bright: false, delay: '-1.3s', dur: '4.5s' },
-                  { left: '42.2%', top: '22.8%', bright: false, delay: '-2.9s', dur: '4.0s' },
-                ].map((star, idx) => (
+                {/* Soft Radiant Crescent Moon Aura (Night & Maghrib) */}
+                {(skyPhase === 'night' || skyPhase === 'maghrib') && (
                   <div
-                    key={`sky-star-${idx}`}
                     aria-hidden="true"
                     style={{
-                      left: star.left,
-                      top: star.top,
-                      animationDelay: star.delay,
-                      animationDuration: star.dur,
+                      left: skyPhase === 'maghrib' ? '80.4%' : '76%',
+                      top: skyPhase === 'maghrib' ? '28%' : '26%',
+                      background:
+                        skyPhase === 'night'
+                          ? 'radial-gradient(circle, rgba(224,242,254,0.34) 0%, rgba(125,211,252,0.14) 45%, transparent 74%)'
+                          : 'radial-gradient(circle, rgba(255,244,196,0.42) 0%, rgba(250,204,21,0.16) 45%, transparent 74%)',
                     }}
-                    className="prayer-star-twinkle mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
-                  >
-                    {/* Soft Atmospheric Optical Corona */}
-                    <div
-                      className={`rounded-full blur-[2px] ${
-                        star.bright ? 'w-3.5 h-3.5 sm:w-5 sm:h-5' : 'w-2 h-2 sm:w-3 sm:h-3'
-                      }`}
-                      style={{
-                        background: star.bright
-                          ? 'radial-gradient(circle, rgba(255,252,235,0.88) 0%, rgba(255,232,160,0.34) 42%, transparent 76%)'
-                          : 'radial-gradient(circle, rgba(255,250,228,0.75) 0%, rgba(250,224,140,0.22) 48%, transparent 76%)',
-                      }}
-                    />
-                    {/* Fine Hairline Optical Glint on Brightest Stars */}
-                    {star.bright && (
-                      <>
-                        <span className="absolute h-px w-3 sm:w-4 bg-gradient-to-r from-transparent via-[#fffbe8]/75 to-transparent" />
-                        <span className="absolute w-px h-3 sm:h-4 bg-gradient-to-b from-transparent via-[#fffbe8]/75 to-transparent" />
-                      </>
-                    )}
-                    {/* True Pinpoint Starlight Core */}
-                    <span
-                      className={`absolute rounded-full bg-[#fffef8] ${
-                        star.bright
-                          ? 'w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] shadow-[0_0_6px_rgba(255,248,214,0.95)]'
-                          : 'w-[1.5px] h-[1.5px] sm:w-[2px] sm:h-[2px] shadow-[0_0_4px_rgba(255,244,196,0.8)]'
-                      }`}
-                    />
-                  </div>
-                ))}
-
-                {/* Shimmering Golden Twilight Stardust Particles Above Horizon */}
-                {[
-                  { left: '24%', top: '44%', size: 'w-[2px] h-[2px]', delay: '0s', dur: '5.2s' },
-                  { left: '31%', top: '38%', size: 'w-[1.5px] h-[1.5px]', delay: '-1.4s', dur: '6.1s' },
-                  { left: '38%', top: '48%', size: 'w-[2.5px] h-[2.5px]', delay: '-2.6s', dur: '5.5s' },
-                  { left: '44%', top: '53%', size: 'w-[2px] h-[2px]', delay: '-0.8s', dur: '6.4s' },
-                  { left: '49%', top: '46%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.2s', dur: '5.8s' },
-                  { left: '53%', top: '55%', size: 'w-[2.5px] h-[2.5px]', delay: '-1.9s', dur: '5.1s' },
-                  { left: '57%', top: '49%', size: 'w-[2px] h-[2px]', delay: '-4.0s', dur: '6.2s' },
-                  { left: '62%', top: '58%', size: 'w-[2px] h-[2px]', delay: '-0.5s', dur: '5.7s' },
-                  { left: '66%', top: '52%', size: 'w-[1.5px] h-[1.5px]', delay: '-2.3s', dur: '6.0s' },
-                  { left: '52%', top: '39%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.6s', dur: '5.4s' },
-                  { left: '33%', top: '57%', size: 'w-[2px] h-[2px]', delay: '-1.1s', dur: '5.9s' },
-                  { left: '69%', top: '56%', size: 'w-[2px] h-[2px]', delay: '-2.8s', dur: '5.3s' },
-                ].map((dust, idx) => (
-                  <span
-                    key={`twilight-dust-${idx}`}
-                    aria-hidden="true"
-                    style={{
-                      left: dust.left,
-                      top: dust.top,
-                      animationDelay: dust.delay,
-                      animationDuration: dust.dur,
-                    }}
-                    className={`twilight-dust-shimmer mix-blend-screen pointer-events-none absolute ${dust.size} rounded-full bg-[#ffe89e] shadow-[0_0_8px_rgba(255,224,130,0.85)]`}
+                    className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-36 sm:h-36 rounded-full blur-xl"
                   />
-                ))}
+                )}
 
-                {/* Distant Grand Mosque Central Portal Sanctuary Light */}
-                <div
-                  aria-hidden="true"
-                  style={{
-                    left: '29.8%',
-                    top: '68.8%',
-                    background:
-                      'radial-gradient(ellipse, rgba(255,224,130,0.68) 0%, rgba(245,158,11,0.34) 45%, transparent 76%)',
-                  }}
-                  className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-8 h-10 sm:w-14 sm:h-16 rounded-full blur-[4px]"
-                />
-
-                {/* Distant Illuminated Wall Lanterns Along Mosque Facade & Colonnade Arches */}
-                {[
-                  // Left colonnade arches & wall sconces
-                  { left: '6.2%', top: '70.2%', delay: '0s', size: 'sm' },
-                  { left: '10.4%', top: '70.2%', delay: '-0.8s', size: 'sm' },
-                  { left: '13.8%', top: '70.0%', delay: '-1.5s', size: 'sm' },
-                  { left: '19.6%', top: '70.2%', delay: '-0.4s', size: 'md' },
-                  { left: '23.0%', top: '70.0%', delay: '-1.9s', size: 'md' },
-                  { left: '25.8%', top: '69.8%', delay: '-1.1s', size: 'md' },
-                  // Flanking grand central portal pillars
-                  { left: '27.9%', top: '67.2%', delay: '-0.2s', size: 'lg' },
-                  { left: '31.7%', top: '67.2%', delay: '-1.4s', size: 'lg' },
-                  // Right colonnade arches & side courtyard pavilion
-                  { left: '34.4%', top: '70.2%', delay: '-0.9s', size: 'md' },
-                  { left: '36.8%', top: '70.4%', delay: '-2.2s', size: 'sm' },
-                  { left: '38.9%', top: '70.6%', delay: '-0.5s', size: 'sm' },
-                  { left: '44.3%', top: '72.2%', delay: '-1.6s', size: 'sm' },
-                  { left: '46.5%', top: '72.2%', delay: '-0.3s', size: 'sm' },
-                  { left: '48.8%', top: '72.2%', delay: '-1.3s', size: 'sm' },
-                  { left: '51.6%', top: '72.2%', delay: '-2.0s', size: 'sm' },
-                  { left: '53.6%', top: '72.0%', delay: '-0.7s', size: 'sm' },
-                  // Minaret balcony crown lights (afar)
-                  { left: '3.6%', top: '39.2%', delay: '-0.5s', size: 'xs' },
-                  { left: '3.6%', top: '48.2%', delay: '-1.7s', size: 'xs' },
-                  { left: '16.5%', top: '27.8%', delay: '-0.9s', size: 'sm' },
-                  { left: '16.5%', top: '38.8%', delay: '-2.1s', size: 'sm' },
-                  { left: '28.0%', top: '43.2%', delay: '-1.2s', size: 'xs' },
-                  { left: '41.4%', top: '39.2%', delay: '-0.3s', size: 'sm' },
-                  { left: '41.4%', top: '48.6%', delay: '-1.8s', size: 'sm' },
-                ].map((lamp, idx) => (
+                {/* Faint Dawn Mist Glow (Fajr) */}
+                {skyPhase === 'fajr' && (
                   <div
-                    key={`mosque-lamp-${idx}`}
                     aria-hidden="true"
-                    style={{ left: lamp.left, top: lamp.top, animationDelay: lamp.delay }}
-                    className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
-                  >
-                    {/* Warm Amber Bloom on Stone Wall */}
-                    <div
-                      className={`rounded-full blur-[3px] ${
-                        lamp.size === 'lg'
-                          ? 'w-4 h-5 sm:w-6 sm:h-7'
-                          : lamp.size === 'md'
-                          ? 'w-3 h-4 sm:w-5 sm:h-6'
-                          : 'w-2.5 h-3 sm:w-4 sm:h-4.5'
-                      }`}
-                      style={{
-                        background:
-                          'radial-gradient(circle, rgba(255,232,145,0.82) 0%, rgba(245,172,54,0.42) 48%, transparent 78%)',
-                      }}
-                    />
-                    {/* Pinpoint Glowing Lantern Filament */}
+                    style={{
+                      left: '74%',
+                      top: '58%',
+                      background:
+                        'radial-gradient(ellipse, rgba(253,186,116,0.34) 0%, rgba(244,114,182,0.16) 42%, transparent 76%)',
+                    }}
+                    className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-48 h-28 sm:w-72 sm:h-40 rounded-full blur-2xl"
+                  />
+                )}
+
+                {/* Warm Midday Solar Shimmer (Day) */}
+                {skyPhase === 'day' && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      left: '76%',
+                      top: '28%',
+                      background:
+                        'radial-gradient(circle, rgba(255,250,220,0.46) 0%, rgba(250,204,21,0.18) 46%, transparent 76%)',
+                    }}
+                    className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-32 h-32 sm:w-48 sm:h-48 rounded-full blur-2xl"
+                  />
+                )}
+
+                {/* Realistic Astronomical Pinpoint Sky Stars (Hidden in Bright Daylight) */}
+                {showStars && (
+                  <div className={`transition-opacity duration-700 ${starOpacityClass}`}>
+                    {[
+                      { left: '28.0%', top: '24.5%', bright: true, delay: '0s', dur: '4.1s' },
+                      { left: '34.4%', top: '31.2%', bright: true, delay: '-1.4s', dur: '4.6s' },
+                      { left: '11.2%', top: '37.8%', bright: false, delay: '-0.6s', dur: '3.7s' },
+                      { left: '35.0%', top: '50.8%', bright: true, delay: '-2.3s', dur: '4.4s' },
+                      { left: '45.8%', top: '40.5%', bright: false, delay: '-0.9s', dur: '4.8s' },
+                      { left: '49.6%', top: '29.8%', bright: false, delay: '-1.9s', dur: '3.9s' },
+                      { left: '59.8%', top: '43.2%', bright: false, delay: '-2.7s', dur: '4.5s' },
+                      { left: '61.1%', top: '52.6%', bright: false, delay: '-0.4s', dur: '3.6s' },
+                      { left: '64.2%', top: '47.0%', bright: false, delay: '-1.6s', dur: '4.9s' },
+                      { left: '67.1%', top: '42.1%', bright: true, delay: '-3.1s', dur: '4.3s' },
+                      { left: '71.2%', top: '38.4%', bright: false, delay: '-1.0s', dur: '3.8s' },
+                      { left: '21.8%', top: '28.8%', bright: false, delay: '-2.2s', dur: '4.7s' },
+                      { left: '54.5%', top: '21.5%', bright: false, delay: '-0.7s', dur: '4.2s' },
+                      { left: '88.5%', top: '44.5%', bright: false, delay: '-2.5s', dur: '3.9s' },
+                      { left: '19.4%', top: '20.2%', bright: false, delay: '-1.3s', dur: '4.5s' },
+                      { left: '42.2%', top: '22.8%', bright: false, delay: '-2.9s', dur: '4.0s' },
+                    ].map((star, idx) => (
+                      <div
+                        key={`sky-star-${idx}`}
+                        aria-hidden="true"
+                        style={{
+                          left: star.left,
+                          top: star.top,
+                          animationDelay: star.delay,
+                          animationDuration: star.dur,
+                        }}
+                        className="prayer-star-twinkle mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                      >
+                        <div
+                          className={`rounded-full blur-[2px] ${
+                            star.bright ? 'w-3.5 h-3.5 sm:w-5 sm:h-5' : 'w-2 h-2 sm:w-3 sm:h-3'
+                          }`}
+                          style={{
+                            background: star.bright
+                              ? 'radial-gradient(circle, rgba(255,252,235,0.88) 0%, rgba(255,232,160,0.34) 42%, transparent 76%)'
+                              : 'radial-gradient(circle, rgba(255,250,228,0.75) 0%, rgba(250,224,140,0.22) 48%, transparent 76%)',
+                          }}
+                        />
+                        {star.bright && (
+                          <>
+                            <span className="absolute h-px w-3 sm:w-4 bg-gradient-to-r from-transparent via-[#fffbe8]/75 to-transparent" />
+                            <span className="absolute w-px h-3 sm:h-4 bg-gradient-to-b from-transparent via-[#fffbe8]/75 to-transparent" />
+                          </>
+                        )}
+                        <span
+                          className={`absolute rounded-full bg-[#fffef8] ${
+                            star.bright
+                              ? 'w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] shadow-[0_0_6px_rgba(255,248,214,0.95)]'
+                              : 'w-[1.5px] h-[1.5px] sm:w-[2px] sm:h-[2px] shadow-[0_0_4px_rgba(255,244,196,0.8)]'
+                          }`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Shimmering Golden Twilight Stardust Particles Above Horizon (Maghrib & Night) */}
+                {(skyPhase === 'maghrib' || skyPhase === 'night') &&
+                  [
+                    { left: '24%', top: '44%', size: 'w-[2px] h-[2px]', delay: '0s', dur: '5.2s' },
+                    { left: '31%', top: '38%', size: 'w-[1.5px] h-[1.5px]', delay: '-1.4s', dur: '6.1s' },
+                    { left: '38%', top: '48%', size: 'w-[2.5px] h-[2.5px]', delay: '-2.6s', dur: '5.5s' },
+                    { left: '44%', top: '53%', size: 'w-[2px] h-[2px]', delay: '-0.8s', dur: '6.4s' },
+                    { left: '49%', top: '46%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.2s', dur: '5.8s' },
+                    { left: '53%', top: '55%', size: 'w-[2.5px] h-[2.5px]', delay: '-1.9s', dur: '5.1s' },
+                    { left: '57%', top: '49%', size: 'w-[2px] h-[2px]', delay: '-4.0s', dur: '6.2s' },
+                    { left: '62%', top: '58%', size: 'w-[2px] h-[2px]', delay: '-0.5s', dur: '5.7s' },
+                    { left: '66%', top: '52%', size: 'w-[1.5px] h-[1.5px]', delay: '-2.3s', dur: '6.0s' },
+                    { left: '52%', top: '39%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.6s', dur: '5.4s' },
+                    { left: '33%', top: '57%', size: 'w-[2px] h-[2px]', delay: '-1.1s', dur: '5.9s' },
+                    { left: '69%', top: '56%', size: 'w-[2px] h-[2px]', delay: '-2.8s', dur: '5.3s' },
+                  ].map((dust, idx) => (
                     <span
-                      className={`absolute rounded-full bg-[#fff9dc] shadow-[0_0_6px_#fde047] ${
-                        lamp.size === 'lg'
-                          ? 'w-1 h-1.5 sm:w-1.5 sm:h-2'
-                          : 'w-[3px] h-[3px] sm:w-1 sm:h-1'
-                      }`}
+                      key={`twilight-dust-${idx}`}
+                      aria-hidden="true"
+                      style={{
+                        left: dust.left,
+                        top: dust.top,
+                        animationDelay: dust.delay,
+                        animationDuration: dust.dur,
+                      }}
+                      className={`twilight-dust-shimmer mix-blend-screen pointer-events-none absolute ${dust.size} rounded-full bg-[#ffe89e] shadow-[0_0_8px_rgba(255,224,130,0.85)]`}
+                    />
+                  ))}
+
+                {/* Distant Grand Mosque Illuminated Sanctuary & Wall Lanterns (Dusk, Night, Faint Dawn) */}
+                {showMosqueLamps && (
+                  <div className={`transition-opacity duration-700 ${lampOpacityClass}`}>
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        left: '29.8%',
+                        top: '68.8%',
+                        background:
+                          'radial-gradient(ellipse, rgba(255,224,130,0.68) 0%, rgba(245,158,11,0.34) 45%, transparent 76%)',
+                      }}
+                      className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-8 h-10 sm:w-14 sm:h-16 rounded-full blur-[4px]"
+                    />
+
+                    {[
+                      { left: '6.2%', top: '70.2%', delay: '0s', size: 'sm' },
+                      { left: '10.4%', top: '70.2%', delay: '-0.8s', size: 'sm' },
+                      { left: '13.8%', top: '70.0%', delay: '-1.5s', size: 'sm' },
+                      { left: '19.6%', top: '70.2%', delay: '-0.4s', size: 'md' },
+                      { left: '23.0%', top: '70.0%', delay: '-1.9s', size: 'md' },
+                      { left: '25.8%', top: '69.8%', delay: '-1.1s', size: 'md' },
+                      { left: '27.9%', top: '67.2%', delay: '-0.2s', size: 'lg' },
+                      { left: '31.7%', top: '67.2%', delay: '-1.4s', size: 'lg' },
+                      { left: '34.4%', top: '70.2%', delay: '-0.9s', size: 'md' },
+                      { left: '36.8%', top: '70.4%', delay: '-2.2s', size: 'sm' },
+                      { left: '38.9%', top: '70.6%', delay: '-0.5s', size: 'sm' },
+                      { left: '44.3%', top: '72.2%', delay: '-1.6s', size: 'sm' },
+                      { left: '46.5%', top: '72.2%', delay: '-0.3s', size: 'sm' },
+                      { left: '48.8%', top: '72.2%', delay: '-1.3s', size: 'sm' },
+                      { left: '51.6%', top: '72.2%', delay: '-2.0s', size: 'sm' },
+                      { left: '53.6%', top: '72.0%', delay: '-0.7s', size: 'sm' },
+                      { left: '3.6%', top: '39.2%', delay: '-0.5s', size: 'xs' },
+                      { left: '3.6%', top: '48.2%', delay: '-1.7s', size: 'xs' },
+                      { left: '16.5%', top: '27.8%', delay: '-0.9s', size: 'sm' },
+                      { left: '16.5%', top: '38.8%', delay: '-2.1s', size: 'sm' },
+                      { left: '28.0%', top: '43.2%', delay: '-1.2s', size: 'xs' },
+                      { left: '41.4%', top: '39.2%', delay: '-0.3s', size: 'sm' },
+                      { left: '41.4%', top: '48.6%', delay: '-1.8s', size: 'sm' },
+                    ].map((lamp, idx) => (
+                      <div
+                        key={`mosque-lamp-${idx}`}
+                        aria-hidden="true"
+                        style={{ left: lamp.left, top: lamp.top, animationDelay: lamp.delay }}
+                        className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                      >
+                        <div
+                          className={`rounded-full blur-[3px] ${
+                            lamp.size === 'lg'
+                              ? 'w-4 h-5 sm:w-6 sm:h-7'
+                              : lamp.size === 'md'
+                              ? 'w-3 h-4 sm:w-5 sm:h-6'
+                              : 'w-2.5 h-3 sm:w-4 sm:h-4.5'
+                          }`}
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(255,232,145,0.82) 0%, rgba(245,172,54,0.42) 48%, transparent 78%)',
+                          }}
+                        />
+                        <span
+                          className={`absolute rounded-full bg-[#fff9dc] shadow-[0_0_6px_#fde047] ${
+                            lamp.size === 'lg'
+                              ? 'w-1 h-1.5 sm:w-1.5 sm:h-2'
+                              : 'w-[3px] h-[3px] sm:w-1 sm:h-1'
+                          }`}
+                        />
+                      </div>
+                    ))}
+
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        left: '31%',
+                        top: '80%',
+                        background:
+                          'radial-gradient(ellipse, rgba(250,204,88,0.28) 0%, rgba(217,119,6,0.1) 50%, transparent 76%)',
+                      }}
+                      className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-36 h-7 sm:w-60 sm:h-10 rounded-full blur-md"
                     />
                   </div>
-                ))}
-
-                {/* Soft Warm Mosque Light Reflection Shimmer on River Surface */}
-                <div
-                  aria-hidden="true"
-                  style={{
-                    left: '31%',
-                    top: '80%',
-                    background:
-                      'radial-gradient(ellipse, rgba(250,204,88,0.28) 0%, rgba(217,119,6,0.1) 50%, transparent 76%)',
-                  }}
-                  className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-36 h-7 sm:w-60 sm:h-10 rounded-full blur-md"
-                />
+                )}
               </div>
             </div>
 
             {/* Whisper-Soft Bottom Horizon Seam Melting Into Emerald Prayer Deck */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#04120e] via-[#04120e]/70 to-transparent"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#04120e] via-[#04120e]/70 to-transparent"
             />
+
+            {/* Subtle Celestial Sun/Moon Arc Progress Indicator (Lower End Corner) */}
+            <div
+              aria-label={`دەمێ نها: ${skyPhaseMeta[skyPhase].badge}`}
+              className="pointer-events-none absolute bottom-2 end-3 sm:bottom-3 sm:end-5 z-10 flex flex-col items-center gap-0.5 rounded-xl bg-[#04120e]/62 backdrop-blur-sm border border-[#fae39c]/30 px-2.5 py-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+            >
+              <svg viewBox="0 0 96 44" className="w-[74px] sm:w-[90px] h-[34px] sm:h-[40px] overflow-visible">
+                <line
+                  x1="4"
+                  y1="38"
+                  x2="92"
+                  y2="38"
+                  stroke="#fae39c"
+                  strokeOpacity="0.28"
+                  strokeWidth="1"
+                />
+                <path
+                  d="M 6 38 A 42 32 0 0 1 90 38"
+                  fill="none"
+                  stroke="#fae39c"
+                  strokeOpacity="0.3"
+                  strokeWidth="1.25"
+                  strokeDasharray="3 3"
+                />
+                <path
+                  d={`M 6 38 A 42 32 0 0 1 ${skyArcCx.toFixed(1)} ${skyArcCy.toFixed(1)}`}
+                  fill="none"
+                  stroke={skyArc.isDaytime ? '#f6d475' : '#bae6fd'}
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+                <circle
+                  cx={skyArcCx}
+                  cy={skyArcCy}
+                  r="6"
+                  fill={skyArc.isDaytime ? '#facc15' : '#e0f2fe'}
+                  fillOpacity="0.28"
+                />
+                <circle
+                  cx={skyArcCx}
+                  cy={skyArcCy}
+                  r="3.2"
+                  fill={skyArc.isDaytime ? '#fff4bd' : '#f0f9ff'}
+                  stroke={skyArc.isDaytime ? '#d97706' : '#38bdf8'}
+                  strokeWidth="0.9"
+                />
+              </svg>
+              <div className="flex items-center justify-between w-full text-[9px] font-bold text-[#fae7a5]/90 leading-none px-0.5">
+                <span>{skyArc.isDaytime ? 'ڕۆژ' : 'شەڤ'}</span>
+                <span className="text-[#c9c3b6]">{skyPhaseMeta[skyPhase].badge}</span>
+              </div>
+            </div>
           </div>
 
           {/* Sleek Prayer Header & 5-Prayer Tactile Grid Deck */}
@@ -983,11 +1461,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               <span className="h-px flex-1 bg-gradient-to-r from-[#f2d289]/65 via-[#d7b264]/25 to-transparent" />
             </div>
 
-            {/* Header Row: Title + City Selector + Next Prayer Countdown CTA */}
+            {/* Header Row: Title + City Selector + Prominent Next Prayer Countdown CTA */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#071914] border border-[#f2d289]/45 shadow-[inset_0_1px_0_rgba(255,248,214,0.16)] flex items-center justify-center shrink-0">
-                  <SectionEmblem id="prayer" />
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#1e5a47] via-[#0c2d23] to-[#061812] border border-[#fae39c]/65 ring-1 ring-inset ring-[#fff8dc]/25 shadow-[inset_0_1px_0_rgba(255,248,214,0.3),0_8px_18px_rgba(0,0,0,0.65)] flex items-center justify-center shrink-0">
+                  <SectionEmblem id="prayer" sizeClassName="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1006,17 +1484,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       <ChevronDown className="w-3 h-3 text-[#f2d289]" />
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#c9c3b6] mt-0.5">بۆ قیبله‌نما و زەنگێ بانگان لێبدە</p>
+                  <p className="text-[11px] text-[#c9c3b6] mt-0.5">بۆ قیبلە و زەنگێ بانگان لێبدە</p>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => igniteAndNavigate('prayer-cta', 'prayer')}
-                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-1.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.68),0_8px_22px_rgba(227,182,90,0.3)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all shrink-0"
+                className="inline-flex items-center gap-2.5 min-h-[46px] px-4 py-1.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.68),0_8px_22px_rgba(227,182,90,0.34)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all shrink-0"
               >
-                <span>{nextPrayerInfo.label}</span>
-                <span className="font-mono-num tabular-nums" dir="ltr">
+                <span className="text-xs sm:text-sm">{nextPrayerInfo.label}</span>
+                <span className="font-mono-num text-sm sm:text-base font-extrabold tracking-tight tabular-nums" dir="ltr">
                   {nextPrayerInfo.countdown}
                 </span>
               </button>
@@ -1024,35 +1502,90 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
             {/* Mobile-Spacious Layout: Featured Active Prayer + 4 Breathing Tiles; Desktop: 5 Columns */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <button
-                type="button"
-                onClick={() => igniteAndNavigate(`prayer-${nextPrayerItem.key}`, 'prayer')}
-                data-ignited={ignitedCard === `prayer-${nextPrayerItem.key}` ? 'true' : undefined}
-                className="royal-medallion-btn col-span-2 sm:col-span-1 py-2.5 px-3 rounded-[14px] bg-gradient-to-b from-[#d7b264]/36 to-[#7a5b21]/22 border border-[#fae39c] text-[#fff4c7] shadow-[0_0_24px_rgba(242,210,137,0.3)] flex sm:flex-col items-center justify-between sm:justify-center text-start sm:text-center min-h-[54px] cursor-pointer active:scale-95 transition-all"
-              >
-                <div className="flex sm:flex-col items-center gap-1.5 sm:gap-0.5">
-                  <span className="text-xs sm:text-sm font-bold">{nextPrayerItem.label}</span>
-                  <span className="text-[10px] text-[#fae7a5]/85 sm:hidden">نڤێژا بهێت</span>
-                </div>
-                <p className="font-mono-num text-xs sm:text-sm font-bold mt-0 sm:mt-1 tabular-nums" dir="ltr">
-                  {format12h(nextPrayerItem.time)}
-                </p>
-              </button>
+              {(() => {
+                const isNextFajr = isRamadanActive && nextPrayerItem.key === 'Fajr';
+                const isNextMaghrib = isRamadanActive && nextPrayerItem.key === 'Maghrib';
+                return (
+                  <button
+                    type="button"
+                    onClick={() => igniteAndNavigate(`prayer-${nextPrayerItem.key}`, 'prayer')}
+                    data-ignited={ignitedCard === `prayer-${nextPrayerItem.key}` ? 'true' : undefined}
+                    className="royal-medallion-btn col-span-2 sm:col-span-1 py-2.5 px-3 rounded-[14px] bg-gradient-to-b from-[#d7b264]/38 to-[#7a5b21]/24 border border-[#fae39c] ring-1 ring-inset ring-[#fff8dc]/25 text-[#fff4c7] shadow-[0_0_24px_rgba(242,210,137,0.32)] flex sm:flex-col items-center justify-between sm:justify-center text-start sm:text-center min-h-[60px] cursor-pointer active:scale-95 transition-all gap-1"
+                  >
+                    <div className="flex sm:flex-col items-center gap-2 sm:gap-1">
+                      <PrayerIcon
+                        prayer={nextPrayerItem.key as PrayerIconKey}
+                        active
+                        className="w-5 h-5 sm:w-6 sm:h-6 shrink-0"
+                      />
+                      <div className="flex flex-col items-start sm:items-center">
+                        <span className="text-xs sm:text-sm font-bold leading-tight">{nextPrayerItem.label}</span>
+                        {isNextFajr ? (
+                          <span className="text-[10px] font-semibold text-[#ffe89e] tabular-nums leading-tight mt-0.5">
+                            ئیمساک {format12h(shiftTimeHHMM(nextPrayerItem.time, -10))}
+                          </span>
+                        ) : isNextMaghrib ? (
+                          <span className="text-[10px] font-semibold text-[#ffe89e] leading-tight mt-0.5">
+                            فتار
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-[#fae7a5]/85 sm:hidden leading-tight">نڤێژا بهێت</span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="font-mono-num text-xs sm:text-sm font-bold mt-0 sm:mt-0.5 tabular-nums" dir="ltr">
+                      {format12h(nextPrayerItem.time)}
+                    </p>
+                  </button>
+                );
+              })()}
 
-              {otherPrayerItems.map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => igniteAndNavigate(`prayer-${p.key}`, 'prayer')}
-                  data-ignited={ignitedCard === `prayer-${p.key}` ? 'true' : undefined}
-                  className="royal-medallion-btn py-2.5 px-3 rounded-[14px] bg-[#081915]/92 border border-[#d7b264]/24 hover:border-[#fae39c]/70 text-[#f5f1e8] flex sm:flex-col items-center justify-between sm:justify-center text-start sm:text-center min-h-[54px] cursor-pointer active:scale-95 transition-all"
-                >
-                  <p className="text-xs font-bold">{p.label}</p>
-                  <p className="font-mono-num text-[11px] sm:text-xs sm:mt-1 text-[#c6bfb2] tabular-nums" dir="ltr">
-                    {format12h(p.time)}
-                  </p>
-                </button>
-              ))}
+              {otherPrayerItems.map((p) => {
+                const isRamadanFajr = isRamadanActive && p.key === 'Fajr';
+                const isRamadanMaghrib = isRamadanActive && p.key === 'Maghrib';
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => igniteAndNavigate(`prayer-${p.key}`, 'prayer')}
+                    data-ignited={ignitedCard === `prayer-${p.key}` ? 'true' : undefined}
+                    className={`royal-medallion-btn py-2.5 px-3 rounded-[14px] border flex sm:flex-col items-center justify-between sm:justify-center text-start sm:text-center min-h-[60px] cursor-pointer active:scale-95 transition-all gap-1 ${
+                      isRamadanFajr || isRamadanMaghrib
+                        ? 'bg-[#0e261e]/95 border-[#f2d289]/55 text-[#fff4ce] hover:border-[#fae39c]'
+                        : 'bg-[#081915]/92 border-[#d7b264]/24 hover:border-[#fae39c]/70 text-[#f5f1e8]'
+                    }`}
+                  >
+                    <div className="flex sm:flex-col items-center gap-1.5 sm:gap-1 min-w-0">
+                      <PrayerIcon
+                        prayer={p.key as PrayerIconKey}
+                        active={isRamadanFajr || isRamadanMaghrib}
+                        className="w-4 h-4 sm:w-5 sm:h-5 shrink-0"
+                      />
+                      <div className="flex flex-col items-start sm:items-center min-w-0">
+                        <p className="text-xs font-bold leading-tight">{p.label}</p>
+                        {isRamadanFajr && (
+                          <span className="text-[9px] font-semibold text-[#fae39c] leading-tight mt-0.5 tabular-nums">
+                            ئیمساک {format12h(shiftTimeHHMM(p.time, -10))}
+                          </span>
+                        )}
+                        {isRamadanMaghrib && (
+                          <span className="text-[9px] font-semibold text-[#fae39c] leading-tight mt-0.5">
+                            فتار
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p
+                      className={`font-mono-num text-[11px] sm:text-xs sm:mt-0.5 tabular-nums shrink-0 ${
+                        isRamadanFajr || isRamadanMaghrib ? 'text-[#fae7a5]' : 'text-[#c6bfb2]'
+                      }`}
+                      dir="ltr"
+                    >
+                      {format12h(p.time)}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -1349,7 +1882,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           </svg>
 
                           <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
-                            <div className="royal-medallion-box relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-b from-[#205747] via-[#0e2f26] to-[#071914] border border-[#fae39c]/55 shadow-[inset_0_1px_0_rgba(255,248,214,0.34),0_8px_18px_rgba(0,0,0,0.65)] flex items-center justify-center shrink-0">
+                            <div className="royal-medallion-box relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-b from-[#205e4c] via-[#0e2f26] to-[#061812] border border-[#fae39c]/65 ring-1 ring-inset ring-[#fff8dc]/25 shadow-[inset_0_1px_0_rgba(255,248,214,0.34),0_8px_18px_rgba(0,0,0,0.65)] flex items-center justify-center shrink-0">
                               {isIgnited && (
                                 <span
                                   aria-hidden="true"
@@ -1408,7 +1941,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         )}
 
                         {/* Compact Tucked Jewel Crest */}
-                        <div className="royal-medallion-box absolute bottom-1.5 end-2 z-30 w-8 h-8 rounded-xl bg-[#051611]/90 border border-[#f2d289]/55 shadow-[0_4px_12px_rgba(0,0,0,0.8)] flex items-center justify-center">
+                        <div className="royal-medallion-box absolute bottom-1.5 end-2 z-30 w-9 h-9 rounded-xl bg-gradient-to-b from-[#174739]/95 to-[#051611]/95 border border-[#fae39c]/65 ring-1 ring-inset ring-[#fff8dc]/25 shadow-[0_6px_14px_rgba(0,0,0,0.82)] flex items-center justify-center">
                           {isIgnited && (
                             <span
                               aria-hidden="true"

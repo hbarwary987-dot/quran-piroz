@@ -98,7 +98,7 @@ const PRAYER_ITEMS: Array<{ key: keyof PrayerAlertsMap; labelKu: string }> = [
   { key: 'Dhuhr', labelKu: 'نیڤرۆ' },
   { key: 'Asr', labelKu: 'ئێڤار' },
   { key: 'Maghrib', labelKu: 'مەغرەب' },
-  { key: 'Isha', labelKu: 'عیشا' },
+  { key: 'Isha', labelKu: 'عەیشا' },
 ];
 
 function ensureDataDir(): void {
@@ -672,7 +672,7 @@ async function startServer(): Promise<void> {
             dirty = true;
             await sendPushToSubscriber(sub, {
               title: 'دەمێ زیکرێن ئێڤارێ یە',
-              body: 'دەمێ خواندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
+              body: 'دەمێ خاندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
               tag: 'reminder-adhkar-evening',
               url: '/?tab=adhkar',
             });
@@ -774,54 +774,8 @@ async function startServer(): Promise<void> {
   });
 
   const isDev = process.env.NODE_ENV !== 'production';
-  const fiqhAssetDir = path.resolve(process.cwd(), isDev ? 'public' : 'dist', 'assets', 'aistudio');
-  const fiqhPdfFilename = '_____________dc3bfdbc.pdf';
-  const fiqhPdfPath = path.join(fiqhAssetDir, fiqhPdfFilename);
-
-  app.get('/api/dev/fiqh-status', (_req, res) => {
-    const serverPdfExists = fs.existsSync(fiqhPdfPath) && fs.statSync(fiqhPdfPath).isFile();
-    res.json({ devMode: isDev, serverPdfExists });
-  });
 
   if (isDev) {
-    app.post(
-      '/api/dev/save-fiqh-pdf',
-      express.raw({ type: 'application/pdf', limit: '150mb' }),
-      (req, res) => {
-        if (req.headers['x-fiqh-pdf-upload'] !== '1') {
-          res.status(400).json({ ok: false, error: 'Missing upload header' });
-          return;
-        }
-        const buf = req.body;
-        if (!Buffer.isBuffer(buf) || buf.length < 1024) {
-          res.status(400).json({ ok: false, error: 'Empty PDF payload' });
-          return;
-        }
-        const isPdf =
-          buf[0] === 0x25 &&
-          buf[1] === 0x50 &&
-          buf[2] === 0x44 &&
-          buf[3] === 0x46 &&
-          buf[4] === 0x2d;
-        if (!isPdf) {
-          res.status(400).json({ ok: false, error: 'Invalid PDF signature' });
-          return;
-        }
-        try {
-          fs.mkdirSync(fiqhAssetDir, { recursive: true });
-          const tmpPath = `${fiqhPdfPath}.tmp`;
-          fs.writeFileSync(tmpPath, buf);
-          fs.renameSync(tmpPath, fiqhPdfPath);
-          res.json({
-            ok: true,
-            sizeMB: Number((buf.length / (1024 * 1024)).toFixed(2)),
-          });
-        } catch {
-          res.status(500).json({ ok: false, error: 'Failed to save PDF to workspace' });
-        }
-      },
-    );
-
     const publicDir = path.resolve(process.cwd(), 'public');
     app.use((req, res, next) => {
       if (req.path.startsWith('/assets/aistudio/') || req.path.toLowerCase().endsWith('.pdf')) {

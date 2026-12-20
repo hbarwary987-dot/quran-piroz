@@ -12,13 +12,13 @@ import {
   Droplets,
   Flame,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Square,
   Trophy,
   Volume2,
 } from 'lucide-react';
 import {
-  ADULT_QUIZ_QUESTIONS,
   ADULT_QUIZ_STATS_KEY,
   AdultQuizQuestion,
   IBADAH_HABIT_ITEMS,
@@ -33,6 +33,7 @@ import {
   loadReminderSettings,
   saveReminderSettings,
 } from '../data/newSections';
+import { ALL_QUIZ_QUESTIONS, TOTAL_QUIZ_COUNT } from '../data/quizBank';
 import { PrayerTimesData } from '../types/quran';
 import {
   applyPrayerOffsets,
@@ -729,7 +730,7 @@ export const NotificationsSettingsView: React.FC<{
     { key: 'Dhuhr', label: 'نیڤرۆ (الظهر)' },
     { key: 'Asr', label: 'ئێڤار (العصر)' },
     { key: 'Maghrib', label: 'مەغرەب (المغرب)' },
-    { key: 'Isha', label: 'عیشا (العشاء)' },
+    { key: 'Isha', label: 'عەیشا (العشاء)' },
   ];
 
   const adjustedTimings = useMemo(() => {
@@ -953,7 +954,7 @@ export const NotificationsSettingsView: React.FC<{
                   ? `پشتی بانگێ سپێدێ (الفجر) ب ١٥ خۆلەکان${
                       autoMorningAzkarTime ? ` · ئەڤرۆ: ${autoMorningAzkarTime}` : ''
                     }`
-                  : 'بیریانینا ڕۆژانە بۆ خواندنا زیکرێن سپێدێ'}
+                  : 'بیریانینا ڕۆژانە بۆ خاندنا زیکرێن سپێدێ'}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -1095,6 +1096,8 @@ export const FiqhQAView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
 export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [catFilter, setCatFilter] = useState<'all' | QuizCategory>('all');
   const [diffFilter, setDiffFilter] = useState<'all' | QuizDifficulty>('all');
+  const [roundSize, setRoundSize] = useState<10 | 25 | 50 | 'all'>(25);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(() => Date.now());
   const [index, setIndex] = useState(0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -1117,19 +1120,59 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   }, [stats]);
 
+  const catCounts = useMemo(() => {
+    const counts: Record<'all' | QuizCategory, number> = {
+      all: ALL_QUIZ_QUESTIONS.length,
+      quran: 0,
+      fiqh: 0,
+      seerah: 0,
+      aqidah: 0,
+    };
+    for (const q of ALL_QUIZ_QUESTIONS) {
+      counts[q.category] += 1;
+    }
+    return counts;
+  }, []);
+
+  const filteredCount = useMemo(() => {
+    return ALL_QUIZ_QUESTIONS.filter((q) => {
+      if (catFilter !== 'all' && q.category !== catFilter) return false;
+      if (diffFilter !== 'all' && q.difficulty !== diffFilter) return false;
+      return true;
+    }).length;
+  }, [catFilter, diffFilter]);
+
   const pool: AdultQuizQuestion[] = useMemo(() => {
-    return ADULT_QUIZ_QUESTIONS.filter((q) => {
+    const filtered = ALL_QUIZ_QUESTIONS.filter((q) => {
       if (catFilter !== 'all' && q.category !== catFilter) return false;
       if (diffFilter !== 'all' && q.difficulty !== diffFilter) return false;
       return true;
     });
-  }, [catFilter, diffFilter]);
+    // Deterministic Fisher-Yates shuffle keyed by shuffleSeed
+    const copy = [...filtered];
+    let seed = (shuffleSeed >>> 0) || 1;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(nextRand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return roundSize === 'all' ? copy : copy.slice(0, roundSize);
+  }, [catFilter, diffFilter, roundSize, shuffleSeed]);
 
   const current = pool[index];
 
-  const restartRound = (nextCat = catFilter, nextDiff = diffFilter) => {
+  const restartRound = (
+    nextCat = catFilter,
+    nextDiff = diffFilter,
+    nextSize: 10 | 25 | 50 | 'all' = roundSize
+  ) => {
     setCatFilter(nextCat);
     setDiffFilter(nextDiff);
+    setRoundSize(nextSize);
+    setShuffleSeed((s) => s + Math.floor(Math.random() * 9973) + 1);
     setIndex(0);
     setSelectedOpt(null);
     setScore(0);
@@ -1200,7 +1243,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 پێشبرکی و تاقیکرنا ئایینی
               </h1>
               <p className="text-xs sm:text-sm text-[#c8d4cc] mt-1">
-                تاقیکرنا زانینا ئایینی بۆ گەنجان و مەزنان ب شرۆڤەکرنا بادینی
+                بانکا <span className="tabular-nums font-bold text-[#efd077]">{TOTAL_QUIZ_COUNT}</span> پرسیارێن باوەرپێکری ب چاڤکانییێن خۆ یێن فەرمی
               </p>
             </div>
           </div>
@@ -1239,33 +1282,62 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <button
               key={c}
               type="button"
-              onClick={() => restartRound(c, diffFilter)}
-              className={`px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+              onClick={() => restartRound(c, diffFilter, roundSize)}
+              className={`px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 catFilter === c
                   ? 'gold-cta'
                   : 'bg-[#071510] border border-[#c8a951]/25 text-[#c8d4cc] hover:text-white'
               }`}
             >
-              {catLabels[c]}
+              {catLabels[c]} <span className="tabular-nums opacity-80">({catCounts[c]})</span>
             </button>
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-[#c8a951]/15">
-          {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#c8a951]/15">
+          <div className="flex flex-wrap gap-1.5">
+            {(['all', 'easy', 'medium', 'hard'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => restartRound(catFilter, d, roundSize)}
+                className={`px-3 min-h-[36px] rounded-lg text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                  diffFilter === d
+                    ? 'bg-emerald-500 text-[#07140d]'
+                    : 'bg-[#071510] border border-white/10 text-[#9eb2a5] hover:text-white'
+                }`}
+              >
+                {diffLabels[d]}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-[#9eb2a5] ml-1">گەڕ:</span>
+            {([10, 25, 50, 'all'] as const).map((sz) => (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => restartRound(catFilter, diffFilter, sz)}
+                className={`px-2.5 min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer transition-colors tabular-nums whitespace-nowrap ${
+                  roundSize === sz
+                    ? 'bg-[#c8a951]/30 border border-[#efd077]/60 text-[#fae39c]'
+                    : 'bg-[#071510] border border-white/10 text-[#9eb2a5] hover:text-white'
+                }`}
+              >
+                {sz === 'all' ? `هەمی (${filteredCount})` : sz}
+              </button>
+            ))}
             <button
-              key={d}
               type="button"
-              onClick={() => restartRound(catFilter, d)}
-              className={`px-3 min-h-[34px] rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                diffFilter === d
-                  ? 'bg-emerald-500 text-[#07140d]'
-                  : 'bg-[#071510] border border-white/10 text-[#9eb2a5] hover:text-white'
-              }`}
+              onClick={() => restartRound(catFilter, diffFilter, roundSize)}
+              title="گەڕەکا نوی و تێکەلکری"
+              className="inline-flex items-center gap-1 px-2.5 min-h-[34px] rounded-lg border border-[#c8a951]/35 bg-[#0b231c] text-[11px] font-bold text-[#efd077] hover:border-[#fae39c] cursor-pointer whitespace-nowrap"
             >
-              {diffLabels[d]}
+              <Shuffle className="w-3.5 h-3.5" />
+              <span>گەڕا نوی</span>
             </button>
-          ))}
+          </div>
         </div>
       </div>
 
@@ -1353,10 +1425,18 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
             {selectedOpt !== null && (
               <div className="space-y-3 pt-3 border-t border-[#c8a951]/20">
-                <p className="text-xs sm:text-sm text-[#dce5df] bg-[#071510] p-4 rounded-2xl border border-[#c8a951]/25 leading-relaxed">
-                  <span className="text-[#efd077] font-bold">✦ شرۆڤە: </span>
-                  {current.explanationKu}
-                </p>
+                <div className="bg-[#071510] p-4 rounded-2xl border border-[#c8a951]/25 space-y-2">
+                  <p className="text-xs sm:text-sm text-[#dce5df] leading-relaxed">
+                    <span className="text-[#efd077] font-bold">✦ شرۆڤە: </span>
+                    {current.explanationKu}
+                  </p>
+                  {current.sourceKu && (
+                    <p className="text-[11px] sm:text-xs text-[#c8a951] border-t border-[#c8a951]/15 pt-2">
+                      <span className="font-bold">چاڤکانی: </span>
+                      <span>{current.sourceKu}</span>
+                    </p>
+                  )}
+                </div>
                 <div className="flex justify-end">
                   <button
                     type="button"

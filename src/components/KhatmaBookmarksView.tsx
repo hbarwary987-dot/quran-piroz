@@ -169,7 +169,7 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
               <span className="text-base font-normal text-[#c8d4cc]">({percent}%)</span>
             </p>
             <p className="text-xs text-[#c8d4cc] tabular-nums">
-              {readPagesCount} / ٦٠٤ لاپەڕێن موسحەفێ هاتینە خواندن
+              {readPagesCount} / ٦٠٤ لاپەڕێن موسحەفێ هاتینە خاندن
             </p>
           </div>
 
@@ -257,7 +257,7 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
                   onClick={() => onJumpToAyah(juz.startSurah, juz.startAyah)}
                   className="w-full inline-flex items-center justify-between text-[11px] font-semibold text-[#9eb2a5] hover:text-[#efd077] pt-1.5 border-t border-white/10 cursor-pointer"
                 >
-                  <span>خواندن</span>
+                  <span>خاندن</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>

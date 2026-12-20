@@ -22,7 +22,7 @@ export default defineConfig(() => {
           name: 'قورئانا پیرۆز و تەفسیرا بادینی',
           short_name: 'قورئان',
           description:
-            'قورئانا پیرۆز ب ٦٠٤ لاپەڕان، قەلەمێ خواندنێ، تەفسیرا بادینی (م. تەحسین دوسکی) و دەمێن بانگان.',
+            'قورئانا پیرۆز ب ٦٠٤ لاپەڕان، قەلەمێ خاندنێ، تەفسیرا بادینی (م. تەحسین دوسکی) و دەمێن بانگان.',
           lang: 'ku',
           dir: 'rtl',
           theme_color: '#020403',
@@ -131,7 +131,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'classic',
           suppressWarnings: true,
         },

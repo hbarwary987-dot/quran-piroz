@@ -917,7 +917,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 <span>
                   {surahHifzHide
                     ? 'ئایەت هاتنە ڤەشارتن؛ ل سەر ئایەتێ بدە بۆ دیتنێ یان ل سەر پەیڤێ بدە بۆ گوهداریکرنێ'
-                    : 'ل سەر هەر پەیڤەکێ بدە دا قەلەمێ خواندنێ بۆ تە بخوینیت'}
+                    : 'ل سەر هەر پەیڤەکێ بدە دا قەلەمێ خاندنێ بۆ تە بخوینیت'}
                 </span>
               </p>
             </div>
@@ -956,7 +956,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               </div>
               <div>
                 <p className="text-[11px] text-[#9eb2a5]">
-                  قەلەمێ خواندنێ
+                  قەلەمێ خاندنێ
                   {activeWord.transliteration ? ` · ${activeWord.transliteration}` : ''}
                 </p>
                 <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#efd077]">
@@ -2161,7 +2161,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                           playAudioClip(word.audioUrl);
                         }}
                         className="font-quran text-4xl sm:text-5xl text-white hover:text-[#fae7a5] transition-colors cursor-pointer pt-1"
-                        title="لێبدە بۆ خواندنا تەماما پەیڤێ"
+                        title="لێبدە بۆ خاندنا تەماما پەیڤێ"
                       >
                         {word.wordAr}
                       </button>

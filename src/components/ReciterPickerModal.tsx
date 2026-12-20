@@ -73,7 +73,7 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
                 لیستا قورئان خوینان ({toArabicIndicNumber(RECITERS.length)} قورئان خوین)
               </h3>
               <p className="text-[11px] text-[#a6bbb0]">
-                قورئان خوینێ دڵخوازێ خۆ بۆ گوهداریکرنا قورئانێ هەلبژێرە
+                قورئان خوینێ دلخوازێ خۆ بۆ گوهداریکرنا قورئانێ هەلبژێرە
               </p>
             </div>
           </div>

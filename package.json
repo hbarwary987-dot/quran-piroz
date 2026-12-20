@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor/filesystem": "^9.0.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "web-push": "^4.0.0"
