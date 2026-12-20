@@ -73,6 +73,62 @@ jobs:
           </vector>
           EOF
           npx cap sync android
+          node -e '
+            const fs = require("fs");
+
+            // 1. Align Kotlin & Coroutines in android/build.gradle
+            const rootGradlePath = "android/build.gradle";
+            if (fs.existsSync(rootGradlePath)) {
+              let gradle = fs.readFileSync(rootGradlePath, "utf8");
+              if (!gradle.includes("ext.kotlin_version")) {
+                gradle = gradle.replace(
+                  /buildscript\s*\{/,
+                  "buildscript {\n    ext.kotlin_version = \x272.2.20\x27\n    ext.kotlinxCoroutinesVersion = \x271.10.2\x27"
+                );
+              }
+              if (!gradle.includes("kotlin-gradle-plugin")) {
+                gradle = gradle.replace(
+                  /(classpath\s+[\x27"]com\.android\.tools\.build:gradle:[^\x27"]+[\x27"])/,
+                  "$1\n        classpath \"org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version\""
+                );
+              }
+              if (!gradle.includes("resolutionStrategy")) {
+                gradle += `\nallprojects {\n    configurations.all {\n        resolutionStrategy {\n            force "org.jetbrains.kotlin:kotlin-stdlib:2.2.20"\n            force "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2"\n            force "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"\n        }\n    }\n}\n`;
+              }
+              fs.writeFileSync(rootGradlePath, gradle, "utf8");
+            }
+
+            // 2. Align properties in android/variables.gradle
+            const varsPath = "android/variables.gradle";
+            if (fs.existsSync(varsPath)) {
+              let vars = fs.readFileSync(varsPath, "utf8");
+              if (!vars.includes("kotlin_version")) {
+                vars = vars.replace(
+                  /ext\s*\{/,
+                  "ext {\n    kotlin_version = \x272.2.20\x27\n    kotlinxCoroutinesVersion = \x271.10.2\x27"
+                );
+              }
+              fs.writeFileSync(varsPath, vars, "utf8");
+            }
+
+            // 3. Ensure Gradle properties & heap size
+            const propsPath = "android/gradle.properties";
+            if (fs.existsSync(propsPath)) {
+              let props = fs.readFileSync(propsPath, "utf8");
+              props = props.replace(/org\.gradle\.jvmargs=-Xmx\d+m/, "org.gradle.jvmargs=-Xmx2048m");
+              if (!props.includes("kotlin_version=")) {
+                props += "\nkotlin_version=2.2.20\nkotlinxCoroutinesVersion=1.10.2\n";
+              }
+              fs.writeFileSync(propsPath, props, "utf8");
+            }
+
+            // 4. Log resolved Capacitor plugin versions
+            for (const pkg of ["@capacitor/core", "@capacitor/android", "@capacitor/filesystem", "@capacitor/local-notifications"]) {
+              try {
+                console.log(pkg, require(`./node_modules/${pkg}/package.json`).version);
+              } catch {}
+            }
+          '
 
       - name: Generate App Icons
         run: |
@@ -98,7 +154,34 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug
+          set -o pipefail
+          if ! ./gradlew assembleDebug -Pkotlin_version=2.2.20 -PkotlinxCoroutinesVersion=1.10.2 --no-daemon --stacktrace 2>&1 | tee gradle.log; then
+            SUMMARY=$(node -e '
+              const fs = require("fs");
+              const text = fs.readFileSync("gradle.log", "utf8");
+              const lines = text.split(/\r?\n/);
+              const picked = [];
+              let capture = false;
+              for (const line of lines) {
+                if (line.includes("FAILURE:") || line.includes("* What went wrong:") || line.includes("Execution failed for task") || line.startsWith("e: ") || line.includes("Caused by:")) {
+                  capture = true;
+                }
+                if (capture) {
+                  picked.push(line);
+                  if (line.trim() === "" && picked.length > 6) capture = false;
+                }
+                if (picked.length >= 20) break;
+              }
+              const out = (picked.length ? picked : lines.slice(-20)).join(" | ")
+                .replace(/%/g, "%25")
+                .replace(/\r/g, "")
+                .replace(/\n/g, " ")
+                .slice(0, 1500);
+              console.log(out);
+            ')
+            echo "::error title=Gradle Build Error::${SUMMARY}"
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
