@@ -325,7 +325,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const skyPhaseMeta: Record<PrayerSkyPhase, { alt: string; badge: string }> = {
     fajr: { alt: 'ئاسۆیا مزگەفتێ د دەمێ سپێدێ دا', badge: 'سپێدە' },
     day: { alt: 'ئاسۆیا مزگەفتێ د ڕۆناهیا ڕۆژێ دا', badge: 'ڕۆژ' },
-    maghrib: { alt: 'ئاسۆیا مزگەفتێ د ئێڤارێ دا', badge: 'ئێڤار' },
+    maghrib: { alt: 'ئاسۆیا مزگەفتێ د دەمێ مەغرەبێ دا', badge: 'مەغرەب' },
     night: { alt: 'ئاسۆیا مزگەفتێ د شەڤا ئەستێران دا', badge: 'شەڤ' },
   };
   const showStars = skyPhase === 'night' || skyPhase === 'maghrib' || skyPhase === 'fajr';
@@ -1399,10 +1399,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
             {/* Subtle Celestial Sun/Moon Arc Progress Indicator (Lower End Corner) */}
             <div
+              dir="ltr"
               aria-label={`دەمێ نها: ${skyPhaseMeta[skyPhase].badge}`}
-              className="pointer-events-none absolute bottom-2 end-3 sm:bottom-3 sm:end-5 z-10 flex flex-col items-center gap-0.5 rounded-xl bg-[#04120e]/62 backdrop-blur-sm border border-[#fae39c]/30 px-2.5 py-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
+              className="pointer-events-none absolute bottom-2 end-3 sm:bottom-3 sm:end-5 z-10 flex flex-col items-center gap-0.5 rounded-xl bg-[#04120e]/68 backdrop-blur-sm border border-[#fae39c]/32 px-2.5 py-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.48)]"
             >
-              <svg viewBox="0 0 96 44" className="w-[74px] sm:w-[90px] h-[34px] sm:h-[40px] overflow-visible">
+              <svg viewBox="0 0 96 44" className="w-[96px] sm:w-[112px] h-[38px] sm:h-[42px] overflow-visible">
                 <line
                   x1="4"
                   y1="38"
@@ -1420,13 +1421,28 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   strokeWidth="1.25"
                   strokeDasharray="3 3"
                 />
-                <path
-                  d={`M 6 38 A 42 32 0 0 1 ${skyArcCx.toFixed(1)} ${skyArcCy.toFixed(1)}`}
-                  fill="none"
-                  stroke={skyArc.isDaytime ? '#f6d475' : '#bae6fd'}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
+                {skyArc.progress > 0.004 && (
+                  <path
+                    d={`M 6 38 A 42 32 0 0 1 ${skyArcCx.toFixed(1)} ${skyArcCy.toFixed(1)}`}
+                    fill="none"
+                    stroke={skyArc.isDaytime ? '#f6d475' : '#bae6fd'}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                )}
+                <circle cx="6" cy="38" r="1.8" fill="#fae39c" fillOpacity="0.55" />
+                <circle cx="90" cy="38" r="1.8" fill="#fae39c" fillOpacity="0.55" />
+                <text
+                  x="48"
+                  y="32"
+                  textAnchor="middle"
+                  fill={skyArc.isDaytime ? '#fae7a5' : '#bae6fd'}
+                  fillOpacity="0.88"
+                  fontSize="9.5"
+                  fontWeight="700"
+                >
+                  {skyArc.isDaytime ? 'ڕۆژ' : 'شەڤ'}
+                </text>
                 <circle
                   cx={skyArcCx}
                   cy={skyArcCy}
@@ -1443,9 +1459,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   strokeWidth="0.9"
                 />
               </svg>
-              <div className="flex items-center justify-between w-full text-[9px] font-bold text-[#fae7a5]/90 leading-none px-0.5">
-                <span>{skyArc.isDaytime ? 'ڕۆژ' : 'شەڤ'}</span>
-                <span className="text-[#c9c3b6]">{skyPhaseMeta[skyPhase].badge}</span>
+              <div className="flex items-center justify-between w-full text-[9px] font-bold leading-none px-0.5 gap-2 whitespace-nowrap">
+                <span className={skyArc.isDaytime ? 'text-[#fae7a5]/90' : 'text-[#e9c87a]/95'}>
+                  {skyArc.isDaytime ? 'ڕۆژهەڵات' : 'مەغرەب'}
+                </span>
+                <span className={skyArc.isDaytime ? 'text-[#e9c87a]/95' : 'text-[#bae6fd]/90'}>
+                  {skyArc.isDaytime ? 'مەغرەب' : 'ڕۆژهەڵات'}
+                </span>
               </div>
             </div>
           </div>
