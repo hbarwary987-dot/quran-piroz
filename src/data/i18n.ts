@@ -1,5 +1,7 @@
 import { UILanguage } from '../types/quran';
 
+export const MUSHAF_BISMILLAH = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِيمِ';
+
 export interface Translations {
   brand: string;
   navQuran: string;
@@ -161,7 +163,7 @@ export const I18N: Record<UILanguage, Translations> = {
     nextSurah: 'سوورەتا پشتی ڤێ',
     prevPage: 'لاپەڕێ بەری نوکە',
     nextPage: 'لاپەڕێ پشتی ڤێ',
-    goToPage: 'هەڕە',
+    goToPage: 'بەرپەڕ',
     loadingSurah: 'لاپەڕێ موسحەفێ دهێتە بارکرن...',
     errorLoading: 'کێشەیەک د ئینانا داتایان دا هەبوو، ژ کەرەما خۆ دوبارە هەولبدە.',
     retry: 'دوبارە هەولبدە',
@@ -172,10 +174,10 @@ export const I18N: Record<UILanguage, Translations> = {
     speed: 'لەزاتی',
     repeatAyah: 'دوبارەکرن',
     repeatOff: '١×',
-    hifzLoopTitle: 'دوبارەکرنا لەبەرکرنێ',
-    searchTitle: 'گەڕیانا تەمام د قورئانا پیرۆز و تەفسیرا بادینی دا',
-    searchHint: 'پەیڤەکێ بنڤیسە دا ل ناڤ ئایەتێن قورئانێ یان تەفسیرا بادینی دا بگەڕیێی.',
-    searchInArabic: 'قورئان (عەرەبی)',
+    hifzLoopTitle: 'دوبارەکرنا ژبەرکرنێ',
+    searchTitle: 'لێگەڕیانا پێشکەفتی د قورئانا پیرۆز دا',
+    searchHint: 'پەیڤ، ڕستە، ناڤێ سوورەتێ یان ژمارە (٢:٢٥٥) بنڤیسە — ب تنێ د دەقێ قورئانێ دا.',
+    searchInArabic: 'دەقێ قورئانێ (عەرەبی)',
     searchInKurdish: 'تەفسیرا بادینی',
     searchInEnglish: 'ئینگلیزی',
     searchBtn: 'بگەڕێ',
@@ -183,7 +185,7 @@ export const I18N: Record<UILanguage, Translations> = {
     noResults: 'چ ئەنجام نەهاتنە دیتن.',
     resultsCount: 'ئەنجام هاتنە دیتن',
     khatmaTitle: 'خەتمەیا قورئانێ و ئایەتێن نیشانکری',
-    khatmaSubtitle: 'پێشکەفتنا خۆ د خاندنا ٣٠ جوزئێن قورئانێ دا بشۆپینە و تێبینیێن خۆ بپارێزە.',
+    khatmaSubtitle: 'دویڤچوونا خاندنا ٣٠ جوزئێن قورئانێ بکە و تێبینیێن خۆ بپارێزە.',
     juzCompleted: 'جوزئـ تەمام بووینە',
     targetDaysLabel: 'ئارمانجا تەمامکرنێ (ڕۆژ)',
     dailyGoalLabel: 'پێدڤیا ڕۆژانە',
@@ -283,9 +285,9 @@ export const I18N: Record<UILanguage, Translations> = {
     repeatAyah: 'تكرار',
     repeatOff: '١×',
     hifzLoopTitle: 'تكرار للحفظ',
-    searchTitle: 'البحث الشامل في القرآن والتفسير الباديني',
-    searchHint: 'أدخل كلمة أو عبارة للبحث في آيات القرآن أو التفسير الباديني.',
-    searchInArabic: 'القرآن (العربية)',
+    searchTitle: 'البحث المتقدم في القرآن الكريم',
+    searchHint: 'اكتب كلمة أو آية أو اسم سورة أو مرجعاً (2:255) — في نص القرآن فقط.',
+    searchInArabic: 'نص القرآن الكريم',
     searchInKurdish: 'التفسير الباديني',
     searchInEnglish: 'الإنجليزية',
     searchBtn: 'بحث',
@@ -393,9 +395,9 @@ export const I18N: Record<UILanguage, Translations> = {
     repeatAyah: 'Repeat',
     repeatOff: '1x',
     hifzLoopTitle: 'Hifz Memorization Repeat',
-    searchTitle: 'Search Quran & Badini Tafsir',
-    searchHint: 'Enter a word or phrase to search across the Quran or Tafsira Sanahi (Badini).',
-    searchInArabic: 'Quran (Arabic)',
+    searchTitle: 'Advanced Quran Search',
+    searchHint: 'Enter an Arabic word, phrase, Surah name, or ref (2:255) — Quran text only.',
+    searchInArabic: 'Quran Text (Arabic)',
     searchInKurdish: 'Badini Tafsir',
     searchInEnglish: 'English',
     searchBtn: 'Search',

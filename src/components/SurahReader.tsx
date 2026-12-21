@@ -1938,7 +1938,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       onClick={onJumpToHifzBookmark}
                       className="px-2 py-0.5 rounded-md gold-cta font-bold cursor-pointer shrink-0"
                     >
-                      بچە سەر
+                      ڤەکرن
                     </button>
                   )}
                 </div>
@@ -2695,7 +2695,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     className="w-2.5 h-2.5 rounded-full"
                     style={{ backgroundColor: isNightPaper ? '#9ca3af' : '#78716c' }}
                   />
-                  <span>بێدەنگ / نەخوێندراو</span>
+                  <span>بێدەنگ / نەخاندی</span>
                 </span>
               </div>
             )}
@@ -3759,7 +3759,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     className="w-2.5 h-2.5 rounded-full"
                     style={{ backgroundColor: isNightPaper ? '#9ca3af' : '#78716c' }}
                   />
-                  <span>بێدەنگ / نەخوێندراو</span>
+                  <span>بێدەنگ / نەخاندی</span>
                 </span>
               </div>
             )}

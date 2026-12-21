@@ -53,6 +53,25 @@ import {
   getHarakatPhoneticKu,
   getLetterAudioUrl,
 } from '../data/kidsAcademy';
+import { MUSHAF_BISMILLAH } from '../data/i18n';
+
+function renderWithMushafBismillah(text: string): React.ReactNode {
+  if (!text.includes(MUSHAF_BISMILLAH)) return text;
+  const parts = text.split(MUSHAF_BISMILLAH);
+  return parts.map((part, idx) => (
+    <React.Fragment key={idx}>
+      {part}
+      {idx < parts.length - 1 && (
+        <span
+          dir="rtl"
+          className="font-quran font-normal text-[1.22em] text-[#efd077] leading-none select-none inline-block px-0.5"
+        >
+          {MUSHAF_BISMILLAH}
+        </span>
+      )}
+    </React.Fragment>
+  ));
+}
 
 export interface KidsQuranViewProps {
   playingGlobalAyah: number | null;
@@ -271,7 +290,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     if (totalStars >= 35)
       return {
         level: 3,
-        title: 'خوێندەکارێ زیرەک',
+        title: 'خاندەڤانێ زیرەک',
         nextTarget: 70,
         progress: Math.round(((totalStars - 35) / 35) * 100),
       };
@@ -539,7 +558,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
     const medial = item.joinsNext ? `\u0640${item.letter}\u0640` : `\u0640${item.letter}`;
     const final = `\u0640${item.letter}`;
     return [
-      { key: 'isolated', label: 'تەنیا', glyph: isolated, word: item.exampleWord },
+      { key: 'isolated', label: 'جودا', glyph: isolated, word: item.exampleWord },
       { key: 'initial', label: 'دەستپێک', glyph: initial, word: item.initialSample },
       { key: 'medial', label: 'ناڤەڕاست', glyph: medial, word: item.medialSample },
       { key: 'final', label: 'دوماهی', glyph: final, word: item.finalSample },
@@ -947,6 +966,18 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </div>
         </div>
 
+        {/* Mushaf Bismillah Header (omitted for Al-Fatiha where Ayah 1 is Bismillah, and At-Tawbah) */}
+        {selectedSurah !== 1 && selectedSurah !== 9 && (
+          <div className="py-2 text-center">
+            <p
+              dir="rtl"
+              className="font-quran font-normal text-2xl sm:text-3xl text-emerald-300 leading-tight select-none"
+            >
+              {MUSHAF_BISMILLAH}
+            </p>
+          </div>
+        )}
+
         {/* Word Reading Pen Spotlight */}
         {activeWord && (
           <div className="emerald-card rounded-2xl p-4 border-[#efd077]/70 flex flex-wrap items-center justify-between gap-3">
@@ -1165,6 +1196,16 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
       {/* Starlight Kids Academy Sanctuary Banner */}
       <div className="emerald-card-featured rounded-3xl p-5 sm:p-7 space-y-5 relative overflow-hidden">
+        {/* Mushaf Bismillah Header across all Kids Academy sections */}
+        <div className="text-center pb-3.5 border-b border-[#c8a951]/25">
+          <p
+            dir="rtl"
+            className="font-quran font-normal text-2xl sm:text-3xl text-emerald-300 leading-tight select-none"
+          >
+            {MUSHAF_BISMILLAH}
+          </p>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#215946] to-[#0a231b] border border-[#f2d289]/55 flex items-center justify-center shrink-0 shadow-lg">
@@ -2320,7 +2361,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 [
                   { id: 'all', label: `هەمی (${toArabicIndicNumber(KIDS_QUIZ.length)})` },
                   { id: 'quran', label: 'ئایەت و سوورەت' },
-                  { id: 'prophets', label: 'پێغەمبەر و سیرەت' },
+                  { id: 'prophets', label: 'پێغەمبەر و ژیاننامە' },
                   { id: 'worship', label: 'نڤێژ و ڕەوشت' },
                 ] as const
               ).map((cat) => (
@@ -2368,7 +2409,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </div>
 
           <h2 className="text-lg sm:text-xl font-bold text-white leading-relaxed">
-            {currentQuestion.questionKu}
+            {renderWithMushafBismillah(currentQuestion.questionKu)}
           </h2>
 
           {currentQuestion.arabicSnippet && (

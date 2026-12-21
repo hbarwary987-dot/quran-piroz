@@ -21,15 +21,15 @@ const NAV_ITEMS: Array<{
   { id: 'khatma', label: 'خەتما قورئانێ', shortLabel: 'خەتمە' },
   { id: 'adhkar', label: 'زکر و تەسبیح', shortLabel: 'تەسبیح' },
   { id: 'duas', label: 'دوعا و ڕوقیە', shortLabel: 'دوعا' },
-  { id: 'scholar', label: 'تەحسین دوسکی', shortLabel: 'دوسکی' },
+  { id: 'scholar', label: 'م. تەحسین دوسکی', shortLabel: 'م. دوسکی' },
   { id: 'tajweed', label: 'تەجوید', shortLabel: 'تەجوید' },
   { id: 'hadith', label: 'فەرموودە', shortLabel: 'فەرموودە' },
   { id: 'wudu_prayer', label: 'دەستنڤێژ و نڤێژ', shortLabel: 'دەستنڤێژ' },
   { id: 'fiqh_qa', label: 'شڕۆڤەکرنا فقهی', shortLabel: 'فقهـ' },
-  { id: 'quiz', label: 'پێشبرکی', shortLabel: 'پێشبرکی' },
-  { id: 'seerah', label: 'سیرەت و ٩٩ ناڤ', shortLabel: 'سیرەت' },
+  { id: 'quiz', label: 'پێشبڕکێ', shortLabel: 'پێشبڕکێ' },
+  { id: 'seerah', label: 'ژیاننامە و ٩٩ ناڤ', shortLabel: 'ژیاننامە' },
   { id: 'zakat', label: 'زەکات', shortLabel: 'زەکات' },
-  { id: 'calendar', label: 'ڕۆژژمێرا کۆچی', shortLabel: 'ڕۆژژمێر' },
+  { id: 'calendar', label: 'ڕۆژ ژمێریا کۆچی', shortLabel: 'ڕۆژ ژمێری' },
   { id: 'search', label: 'لێگەڕیان', shortLabel: 'گەڕیان' },
 ];
 
@@ -131,7 +131,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 />
               </span>
 
-              <span className="sm:hidden truncate max-w-[58px]">{item.shortLabel}</span>
+              <span className="sm:hidden truncate max-w-[70px]">{item.shortLabel}</span>
               <span className="hidden sm:inline">{item.label}</span>
 
               {isActive && (

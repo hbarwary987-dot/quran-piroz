@@ -13,6 +13,9 @@ import cardHadithImg from '../assets/images/card_hadith_scroll_1797418565385.jpg
 import cardKidsImg from '../assets/images/card_kids_academy_1797418565988.jpg';
 import cardSeerahImg from '../assets/images/card_seerah_nabawi_1797418566357.jpg';
 import cardFiqhImg from '../assets/images/card_fiqh_jurisprudence_1797418566859.jpg';
+import cardQuizImg from '../assets/images/card_quiz_knowledge_1797857330365.jpg';
+import cardZakatImg from '../assets/images/card_zakat_charity_1797857331821.jpg';
+import cardCalendarImg from '../assets/images/card_hijri_calendar_1797857331957.jpg';
 
 const CARD_IMAGE_MAP: Partial<Record<AppTab, string>> = {
   khatma: mushafBannerImg,
@@ -27,6 +30,9 @@ const CARD_IMAGE_MAP: Partial<Record<AppTab, string>> = {
   kids: cardKidsImg,
   seerah: cardSeerahImg,
   search: quranRaysImg,
+  quiz: cardQuizImg,
+  zakat: cardZakatImg,
+  calendar: cardCalendarImg,
 };
 
 interface SectionCardArtProps {

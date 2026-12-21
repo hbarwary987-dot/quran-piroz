@@ -28,7 +28,7 @@ const PAGE_STORAGE_KEY = 'quran_fiqh_book_page';
 const THEME_STORAGE_KEY = 'quran_fiqh_book_theme';
 const INK_ENHANCE_KEY = 'quran_fiqh_ink_enhance';
 const TEXT_SIZE_KEY = 'quran_fiqh_text_size';
-const READER_MODE_KEY = 'quran_fiqh_reader_mode';
+const READER_MODE_KEY = 'quran_fiqh_reader_mode_v2';
 const FONT_MODE_KEY = 'quran_fiqh_font_mode_v2';
 const BLANK_LEAF_PAGES = new Set([2, 4]);
 
@@ -498,12 +498,13 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
   }, [textScale]);
 
   useEffect(() => {
+    if (!pdfAvailable) return;
     try {
       localStorage.setItem(READER_MODE_KEY, readerMode);
     } catch {
       // ignore
     }
-  }, [readerMode]);
+  }, [readerMode, pdfAvailable]);
 
   useEffect(() => {
     try {
@@ -1087,7 +1088,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
                   type="submit"
                   className="min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-amber-100 border border-white/10 whitespace-nowrap transition"
                 >
-                  بچە
+                  بەرپەڕ
                 </button>
               </form>
 
@@ -1216,7 +1217,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
                           onClick={() => goToPage(currentPage + 1)}
                           className="min-h-[44px] gold-cta inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-emerald-950 font-bold text-xs whitespace-nowrap shadow"
                         >
-                          <span>بچە لاپەڕێ {toArabicDigits(currentPage + 1)}</span>
+                          <span>بەرپەڕێ {toArabicDigits(currentPage + 1)}</span>
                           <ChevronLeft className="w-4 h-4" />
                         </button>
                       </div>
@@ -1276,7 +1277,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
                 type="text"
                 value={qaSearch}
                 onChange={(e) => setQaSearch(e.target.value)}
-                placeholder="ل گەرەیا پسیار یان حوکمەکێ فقهی (وەک: دەستنڤێژ، نڤێژ، ڕۆژی، زەکات)..."
+                placeholder="لێگەڕیان ل پرسیار یان حوکمەکێ فقهی (وەک: دەستنڤێژ، نڤێژ، ڕۆژی، زەکات)..."
                 className="w-full min-h-[44px] rounded-xl bg-black/30 border border-white/15 pr-10 pl-4 text-sm text-white placeholder:text-emerald-100/50 focus:outline-none focus:border-amber-300/60"
               />
             </div>
@@ -1376,7 +1377,7 @@ export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack })
                   type="text"
                   value={tocSearch}
                   onChange={(e) => setTocSearch(e.target.value)}
-                  placeholder="ل گەرەیا ناڤێ کتێبێ یان ژمارا لاپەڕی..."
+                  placeholder="لێگەڕیان ل ناڤێ کتێبێ یان ژمارا لاپەڕی..."
                   className="w-full min-h-[44px] rounded-2xl bg-black/30 border border-white/15 pr-10 pl-4 text-sm text-white placeholder:text-emerald-100/45 focus:outline-none focus:border-amber-300/50"
                 />
               </div>

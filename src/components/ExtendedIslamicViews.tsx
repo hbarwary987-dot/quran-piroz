@@ -34,6 +34,7 @@ import {
   saveReminderSettings,
 } from '../data/newSections';
 import { ALL_QUIZ_QUESTIONS, TOTAL_QUIZ_COUNT } from '../data/quizBank';
+import { MUSHAF_BISMILLAH } from '../data/i18n';
 import { PrayerTimesData } from '../types/quran';
 import {
   applyPrayerOffsets,
@@ -1221,7 +1222,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     all: 'هەمی بەش',
     quran: 'قورئان و تەفسیر',
     fiqh: 'فقهـ و عیبادەت',
-    seerah: 'سیرەت و مێژوو',
+    seerah: 'ژیاننامە و مێژوو',
     aqidah: 'عەقیدە و فەرموودە',
   };
 
@@ -1240,7 +1241,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             </div>
             <div className="min-w-0">
               <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f8f3e3] leading-snug">
-                پێشبرکی و تاقیکرنا ئایینی
+                پێشبڕکێ و تاقیکرنا ئایینی
               </h1>
               <p className="text-xs sm:text-sm text-[#c8d4cc] mt-1">
                 بانکا <span className="tabular-nums font-bold text-[#efd077]">{TOTAL_QUIZ_COUNT}</span> پرسیارێن باوەرپێکری ب چاڤکانییێن خۆ یێن فەرمی
@@ -1388,7 +1389,21 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             </div>
 
             <h2 className="text-base sm:text-lg font-bold text-white leading-relaxed">
-              {current.questionKu}
+              {current.questionKu.includes(MUSHAF_BISMILLAH)
+                ? current.questionKu.split(MUSHAF_BISMILLAH).map((part, idx, arr) => (
+                    <React.Fragment key={idx}>
+                      {part}
+                      {idx < arr.length - 1 && (
+                        <span
+                          dir="rtl"
+                          className="font-quran font-normal text-[1.22em] text-[#efd077] leading-none select-none inline-block px-0.5"
+                        >
+                          {MUSHAF_BISMILLAH}
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))
+                : current.questionKu}
             </h2>
 
             <div className="space-y-2.5">

@@ -468,7 +468,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
             {t.adhkarTitle}
           </h1>
           <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
-            تەسبیحا دەستی · زکرێ سپێدە و ئێڤاران · پشتی نڤێژان و خەو
+            تەسبیحا دەستی · زکرێ سپێدە و ئێڤاران · پشتی نڤێژان و نڤستنێ
           </p>
         </div>
 
@@ -530,7 +530,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
           }`}
         >
           <Sun className="w-4 h-4 shrink-0" />
-          <span className="truncate">پشتی نڤێژان و خەو</span>
+          <span className="truncate">پشتی نڤێژان و نڤستنێ</span>
         </button>
       </div>
 

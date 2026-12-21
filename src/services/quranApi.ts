@@ -1,7 +1,6 @@
 import { AyahData, MushafPageData, SearchMatch, WordToken } from '../types/quran';
 import { SURAHS } from '../data/surahs';
 import {
-  getAllCachedMushafPagesFromIDB,
   getMushafPageFromIDB,
   getPageWordsFromIDB,
   saveMushafPageToIDB,
@@ -11,6 +10,7 @@ import {
   getBadiniTafsirForAyah,
   loadBadiniTafsirLines,
 } from './badiniTafsir';
+import { searchQuranAccurate } from './quranSearchEngine';
 
 export { loadBadiniTafsirLines };
 
@@ -474,16 +474,6 @@ function resolveGlobalAyah(globalNumber: number): {
   return { surahNumber: 1, numberInSurah: 1 };
 }
 
-function normalizeKurdishSearch(text: string): string {
-  return text
-    .replace(/ي/g, 'ی')
-    .replace(/ك/g, 'ک')
-    .replace(/ه‌/g, 'ە')
-    .replace(/ه‍/g, 'ە')
-    .replace(/\u200c/g, '')
-    .toLowerCase();
-}
-
 export async function fetchAyahPageNumber(
   surahNumber: number,
   ayahNumber: number
@@ -515,103 +505,25 @@ export async function fetchAyahPageNumber(
   }
 }
 
-function stripArabicDiacriticsForSearch(text: string): string {
-  return text
-    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه');
-}
-
 export async function searchQuranText(
   query: string,
-  editionKey: 'ar' | 'ku' | 'en'
+  _editionKey: 'ar' = 'ar'
 ): Promise<SearchMatch[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
 
-  // Search directly in local Tafsira Sanahi (Badini) when Kurdish is selected
-  if (editionKey === 'ku') {
-    const lines = await loadBadiniTafsirLines();
-    const normQuery = normalizeKurdishSearch(trimmed);
-    const results: SearchMatch[] = [];
-    for (let i = 0; i < lines.length && results.length < 60; i++) {
-      const line = lines[i];
-      if (line && normalizeKurdishSearch(line).includes(normQuery)) {
-        const globalNum = i + 1;
-        const { surahNumber, numberInSurah } = resolveGlobalAyah(globalNum);
-        const surah = SURAHS.find((s) => s.number === surahNumber);
-        results.push({
-          number: globalNum,
-          numberInSurah,
-          surahNumber,
-          surahNameAr: surah?.nameAr ?? '',
-          surahNameEn: surah?.nameEn ?? '',
-          text: line,
-          edition: 'ku',
-        });
-      }
-    }
-    return results;
-  }
+  const res = await searchQuranAccurate(trimmed, {
+    mode: 'smart',
+    sort: 'relevance',
+  });
 
-  const editionMap = {
-    ar: 'quran-simple-clean',
-    en: 'en.sahih',
-  };
-
-  try {
-    const res = await fetch(
-      `${API_BASE}/search/${encodeURIComponent(trimmed)}/all/${editionMap[editionKey]}`
-    );
-    if (!res.ok) {
-      if (res.status === 404) return [];
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const json = await res.json();
-    const matches = json.data?.matches ?? [];
-
-    return matches.slice(0, 60).map((m: {
-      number: number;
-      numberInSurah: number;
-      text: string;
-      surah: { number: number; name: string; englishName: string };
-    }) => ({
-      number: m.number,
-      numberInSurah: m.numberInSurah,
-      surahNumber: m.surah.number,
-      surahNameAr: m.surah.name,
-      surahNameEn: m.surah.englishName,
-      text: m.text,
-      edition: editionKey,
-    }));
-  } catch (err) {
-    // Offline fallback search across IndexedDB cached Mushaf pages
-    if (editionKey === 'ar') {
-      const cachedPages = await getAllCachedMushafPagesFromIDB();
-      if (cachedPages.length > 0) {
-        const normQ = stripArabicDiacriticsForSearch(trimmed);
-        const results: SearchMatch[] = [];
-        for (const pg of cachedPages) {
-          for (const a of pg.ayahs) {
-            if (stripArabicDiacriticsForSearch(a.textAr).includes(normQ)) {
-              const s = SURAHS.find((item) => item.number === a.surahNumber);
-              results.push({
-                number: a.number,
-                numberInSurah: a.numberInSurah,
-                surahNumber: a.surahNumber,
-                surahNameAr: a.surahNameAr || s?.nameAr || '',
-                surahNameEn: a.surahNameEn || s?.nameEn || '',
-                text: a.textAr,
-                edition: 'ar',
-              });
-              if (results.length >= 60) return results;
-            }
-          }
-        }
-        return results;
-      }
-    }
-    throw err;
-  }
+  return res.results.map((m) => ({
+    number: m.number,
+    numberInSurah: m.numberInSurah,
+    surahNumber: m.surahNumber,
+    surahNameAr: m.surahNameAr,
+    surahNameEn: m.surahNameEn,
+    text: m.textUthmani,
+    edition: 'ar',
+  }));
 }

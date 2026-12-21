@@ -21,7 +21,7 @@ const EXISTING_SOURCES: Record<string, string> = {
   qz5: 'قورئانا پیرۆز · الأحزاب: ٣٧',
   qz6: 'تەفسیرا ساناهی · الحديد، الحشر، الصف، الجمعة، التغابن، الأعلى',
   qz7: 'صحیح البخاري',
-  qz8: 'قورئانا پیرۆز · چاپی مەدینێ',
+  qz8: 'قورئانا پیرۆز · چاپا مەدینێ',
   qz9: 'جامع الترمذي و سنن النسائي',
   qz10: 'الدرر البهية (الإمام الشوكاني)',
   qz11: 'متفق عليه (البخاري و مسلم)',
@@ -190,11 +190,11 @@ function buildAllQuizQuestions(): AdultQuizQuestion[] {
           : s.number >= 78
           ? 'medium'
           : 'hard',
-      questionKu: `سوورەتا «${s.nameAr}» ب هژمارتنا چاپی مەدینێ ژ چەند ئایەتان پێکدهێت؟`,
+      questionKu: `سوورەتا «${s.nameAr}» ل گۆری چاپا مەدینێ ژ چەند ئایەتان پێکدهێت؟`,
       optionsKu,
       correctIndex,
-      explanationKu: `سوورەتا ${s.nameAr} (ڕیزا ${s.number} د موسحەفێ دا) ژ ${s.ayahCount} ئایەتان پێکدهێت و ژ لاپەڕا ${s.startPage} دەستپێدکەت.`,
-      sourceKu: 'قورئانا پیرۆز · چاپی مەدینێ (مصحف المدينة)',
+      explanationKu: `سوورەتا ${s.nameAr} (ڕیزا ${s.number} د موسحەفێ دا) ژ ${s.ayahCount} ئایەتان پێکدهێت و ل لاپەڕا ${s.startPage} دەستپێدکەت.`,
+      sourceKu: 'قورئانا پیرۆز · چاپا مەدینێ (مصحف المدينة)',
     });
   }
 
@@ -212,7 +212,7 @@ function buildAllQuizQuestions(): AdultQuizQuestion[] {
         questionKu: `کیژ سوورەت ڕاست پشتی سوورەتا «${prev.nameAr}» دهێت د ڕیزبەندییا موسحەفێ دا؟`,
         optionsKu,
         correctIndex,
-        explanationKu: `د موسحەفێ دا سوورەتا ${prev.nameAr} (${prev.number}) ڕاست بەرێ سوورەتا ${next.nameAr} (${next.number}) دهێت.`,
+        explanationKu: `د موسحەفێ دا سوورەتا ${prev.nameAr} (${prev.number}) ڕاست بەری سوورەتا ${next.nameAr} (${next.number}) دهێت.`,
         sourceKu: 'قورئانا پیرۆز · ڕیزبەندییا موسحەفێ',
       });
     } else {
@@ -292,7 +292,7 @@ function buildAllQuizQuestions(): AdultQuizQuestion[] {
       optionsKu,
       correctIndex,
       explanationKu: `جوزئێ ${j.number} ل لاپەڕا ${j.startPage} ژ سوورەتا ${st?.nameAr ?? j.startSurah} ئایەتا ${j.startAyah} دەستپێدکەت.`,
-      sourceKu: 'قورئانا پیرۆز · دابەشکرنا ٣٠ جوزئان (چاپی مەدینێ)',
+      sourceKu: 'قورئانا پیرۆز · دابەشکرنا ٣٠ جوزئان (چاپا مەدینێ)',
     });
   }
 
@@ -314,8 +314,8 @@ function buildAllQuizQuestions(): AdultQuizQuestion[] {
       questionKu: `دەستپێکا سوورەتا «${s.nameAr}» د کیژ جوزئێ قورئانا پیرۆز دا یە؟`,
       optionsKu,
       correctIndex,
-      explanationKu: `سوورەتا ${s.nameAr} (${s.meaningKu}) د جوزئێ ${s.startJuz} دا ژ لاپەڕا ${s.startPage} دەستپێدکەت.`,
-      sourceKu: 'قورئانا پیرۆز · چاپی مەدینێ',
+      explanationKu: `سوورەتا ${s.nameAr} (${s.meaningKu}) د جوزئێ ${s.startJuz} دا ل لاپەڕا ${s.startPage} دەستپێدکەت.`,
+      sourceKu: 'قورئانا پیرۆز · چاپا مەدینێ',
     });
   }
 
@@ -438,7 +438,7 @@ function buildAllQuizQuestions(): AdultQuizQuestion[] {
       id: `occ_${idx + 1}`,
       category: 'seerah',
       difficulty: 'medium',
-      questionKu: `بۆنەیا پیرۆز یا «${o.titleKu}» ل کیژ ڕۆژا سالنامەیا کۆچی دهێتە زاندن؟`,
+      questionKu: `بۆنەیا پیرۆز یا «${o.titleKu}» د سالنامەیا کۆچی دا دکەڤیتە کیژ ڕۆژێ؟`,
       optionsKu,
       correctIndex,
       explanationKu: `${o.titleKu} (${o.hijriLabelKu}): ${o.virtueKu}.`,
@@ -455,7 +455,7 @@ function buildAllQuizQuestions(): AdultQuizQuestion[] {
       id: `st_${idx + 1}`,
       category: 'seerah',
       difficulty: idx < 4 ? 'easy' : 'medium',
-      questionKu: `ڕوودانا مێژوویی یا «${e.titleKu}» ل چ سالەکێ بوو؟`,
+      questionKu: `ڕوودانا مێژوویی یا «${e.titleKu}» د کیژ سالێ دا ڕوودا؟`,
       optionsKu,
       correctIndex,
       explanationKu: e.summaryKu,

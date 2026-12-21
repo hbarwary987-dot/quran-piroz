@@ -496,7 +496,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       cards: [
         {
           id: 'scholar',
-          title: 'تەحسین دوسکی',
+          title: 'م. تەحسین دوسکی',
           subtitle: 'تەفسیر و ژیاننامە و کتێبێن زانای ب دەنگ و نڤیسین',
           featuredWide: true,
           featuredGlow: true,
@@ -509,15 +509,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     },
     {
       id: 'family_service',
-      heading: 'پەروەردە، سیرەت و ئامراز',
+      heading: 'پەروەردە، ژیاننامە و ئامراز',
       gridClass: 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3',
       cards: [
         { id: 'kids', title: 'قورئان بۆ زارۆکان', subtitle: 'ئەکادیمیا · جزء عمّ', featuredGlow: true },
-        { id: 'quiz', title: 'پێشبرکیا ئایینی', subtitle: `${TOTAL_QUIZ_COUNT} پرسیار ب چاڤکانی` },
-        { id: 'seerah', title: 'سیرەت و ٩٩ ناڤ', subtitle: 'کتێبا سیرەتێ · ٩٩ ناڤ' },
+        { id: 'quiz', title: 'پێشبڕکێیا ئایینی', subtitle: `${TOTAL_QUIZ_COUNT} پرسیار ب چاڤکانی` },
+        { id: 'seerah', title: 'ژیاننامە و ٩٩ ناڤ', subtitle: 'کتێبا ژیاننامێ · ٩٩ ناڤ' },
         { id: 'zakat', title: 'هژمارتنا زەکاتێ', subtitle: '٢.٥٪ · نیساب' },
-        { id: 'calendar', title: 'ڕۆژژمێرا کۆچی', subtitle: 'بۆنە · گوهۆڕین' },
-        { id: 'search', title: 'لێگەڕیانا قورئانی', subtitle: 'عەرەبی و بادینی' },
+        { id: 'calendar', title: 'ڕۆژ ژمێریا کۆچی', subtitle: 'بۆنە · گوهۆڕین' },
+        { id: 'search', title: 'لێگەڕیانا قورئانی', subtitle: 'ب تنێ د دەقێ قورئانێ دا' },
       ],
     },
   ];
@@ -1806,7 +1806,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   }
                 })
               }
-              title="گوهداری بکە"
+              title="گوهلێبوون"
               className={`inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl border border-b-[3px] text-xs font-semibold cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 ${
                 dailyMode === 'zikr' && zikrPlaying
                   ? 'gold-cta border-[#fff3c4] border-b-[#8b5e16] font-bold shadow-[0_0_18px_rgba(250,227,156,0.45)]'
@@ -1818,7 +1818,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               ) : (
                 <Volume2 className={`w-3.5 h-3.5 ${ignitedAction === 'listen' ? 'royal-icon-ignited' : ''}`} />
               )}
-              <span>ببهیسە</span>
+              <span>گوهلێبوون</span>
             </button>
           </div>
         </section>

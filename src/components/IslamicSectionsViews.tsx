@@ -48,6 +48,7 @@ import {
 } from '../data/islamicModules';
 import { QURAN_DUAS } from '../data/adhkar';
 import { SURAHS } from '../data/surahs';
+import { MUSHAF_BISMILLAH } from '../data/i18n';
 import { AyahData } from '../types/quran';
 import { fetchSurahWithTranslations, toArabicIndicNumber } from '../services/quranApi';
 import { getBadiniTafsirForAyah, loadBadiniTafsirLines } from '../services/badiniTafsir';
@@ -486,7 +487,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-6">
       <SectionHeader
-        title="کتێبا سیرەتا پێغەمبەری ﷺ و ٩٩ ناڤێن خودێ"
+        title="کتێبا ژیانناما پێغەمبەری ﷺ و ٩٩ ناڤێن خودێ"
         subtitle="پەرتووکا «ژیاننامەیا پێغەمبەرێ خودێ ﷺ» یا مامۆستا تەحسین ئیبراهیم دوسکی (لاپەڕ ب لاپەڕ) دگەل أسماء الله الحسنى"
         icon={<BookOpen className="w-6 h-6" />}
         onBack={onBack}
@@ -503,7 +504,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>کتێبا سیرەتێ (م. تەحسین دوسکی)</span>
+            <span>کتێبا ژیاننامێ (م. تەحسین دوسکی)</span>
           </button>
           <button
             type="button"
@@ -756,11 +757,11 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                   >
                     <p
                       dir="rtl"
-                      className={`font-amiri text-xl sm:text-2xl font-bold ${
-                        isIvory ? 'text-[#7c5c1f]' : 'text-[#efd077]'
+                      className={`font-quran font-normal text-2xl sm:text-3xl leading-tight select-none ${
+                        isIvory ? 'text-[#114B36]' : 'text-emerald-300'
                       }`}
                     >
-                      بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِيمِ
+                      {MUSHAF_BISMILLAH}
                     </p>
                     <h2
                       className={`font-amiri text-2xl sm:text-4xl font-bold leading-snug ${
@@ -1162,7 +1163,7 @@ export const TajweedView: React.FC<{
                   <span className="text-xs font-bold text-[#efd077]">
                     پرسیارا {toArabicIndicNumber(q.id)}
                   </span>
-                  <span dir="rtl" className="font-quran text-2xl sm:text-3xl font-bold" style={{ color: q.colorHex }}>
+                  <span dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl" style={{ color: q.colorHex }}>
                     {q.arabicSnippet}
                   </span>
                 </div>
@@ -2147,7 +2148,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-4 py-6 pb-28 space-y-6">
       <SectionHeader
-        title="ڕۆژژمێرا کۆچی یا پێشکەفتی"
+        title="ڕۆژ ژمێریا کۆچی یا پێشکەفتی"
         subtitle="ساڵناما هەیڤانە، گوهۆڕینا ڕۆژان ل دویڤ هەیڤدیتنێ (-٢ تا +٢)، و ژمارتنا ڕۆژێن مای بۆ بۆنێن پیرۆز"
         icon={<Calendar className="w-6 h-6" />}
         onBack={onBack}

@@ -179,28 +179,38 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
-          <circle cx="18" cy="16" r="11" fill={`url(#${gGlow})`} />
-          <path d="M11 10.5H8C7.2 10.5 6.5 11.2 6.5 12V14.2C6.5 16.4 8.3 18 11 18.2" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M25 10.5H28C28.8 10.5 29.5 11.2 29.5 12V14.2C29.5 16.4 27.7 18 25 18.2" stroke={`url(#${gGold})`} strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M11 8H25V16.2C25 20.4 22 23.5 18 23.5C14 23.5 11 20.4 11 16.2V8Z" fill={`url(#${gGold})`} stroke="#fff4c7" strokeWidth="1.2" />
-          <path d="M18 23.5V28M13 29.8H23" stroke={`url(#${gGold})`} strokeWidth="1.9" strokeLinecap="round" />
-          <path d="M18 11.5L19 13.8L21.5 14L19.6 15.6L20.1 18L18 16.7L15.9 18L16.4 15.6L14.5 14L17 13.8L18 11.5Z" fill="#0d261f" />
+          <circle cx="18" cy="15.5" r="11.5" fill={`url(#${gGlow})`} />
+          {/* Ribbons */}
+          <path d="M14.2 22.8L11.2 31L15.4 28.9L17.2 31.2L17.9 23.6" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1" strokeLinejoin="round" />
+          <path d="M21.8 22.8L24.8 31L20.6 28.9L18.8 31.2L18.1 23.6" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1" strokeLinejoin="round" />
+          {/* Islamic 8-Point Star Medallion (Rub el Hizb) */}
+          <rect x="9.8" y="7.3" width="16.4" height="16.4" rx="1.6" fill={`url(#${gGold})`} stroke="#fff7d6" strokeWidth="1" />
+          <rect x="9.8" y="7.3" width="16.4" height="16.4" rx="1.6" transform="rotate(45 18 15.5)" fill={`url(#${gGold})`} stroke="#fff7d6" strokeWidth="1" />
+          {/* Inner Emerald Medallion Jewel */}
+          <circle cx="18" cy="15.5" r="6.6" fill={`url(#${gEmeraldDeep})`} stroke="#fff5cc" strokeWidth="1" />
+          <path d="M18 11L19.4 14L22.6 14.3L20.1 16.4L20.9 19.6L18 17.9L15.1 19.6L15.9 16.4L13.4 14.3L16.6 14L18 11Z" fill={`url(#${gGold})`} />
         </svg>
       );
     case 'zakat':
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
-          <rect x="7" y="7" width="16" height="22" rx="2.5" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
-          <rect x="10" y="10" width="10" height="4.5" rx="1" fill={`url(#${gGold})`} />
-          <circle cx="11.5" cy="18.5" r="1.1" fill="#fae7a5" />
-          <circle cx="15" cy="18.5" r="1.1" fill="#fae7a5" />
-          <circle cx="18.5" cy="18.5" r="1.1" fill="#fae7a5" />
-          <circle cx="11.5" cy="22.5" r="1.1" fill="#fae7a5" />
-          <circle cx="15" cy="22.5" r="1.1" fill="#fae7a5" />
-          <circle cx="18.5" cy="22.5" r="1.1" fill="#fae7a5" />
-          <ellipse cx="25.5" cy="26.5" rx="4.6" ry="2.1" fill={`url(#${gGold})`} stroke="#fff3c4" strokeWidth="0.9" />
-          <ellipse cx="25.5" cy="23.2" rx="4.6" ry="2.1" fill={`url(#${gGoldSoft})`} stroke="#7a5614" strokeWidth="0.9" />
+          <circle cx="18" cy="17" r="11" fill={`url(#${gGlow})`} />
+          {/* Balance Scale (Mizan) Stand */}
+          <path d="M12 29.8H24L22.2 26.8H13.8L12 29.8Z" fill={`url(#${gGold})`} stroke="#fff4c7" strokeWidth="0.9" strokeLinejoin="round" />
+          <path d="M18 7.5V26.8" stroke={`url(#${gGold})`} strokeWidth="2.1" strokeLinecap="round" />
+          <circle cx="18" cy="7.2" r="2.2" fill={`url(#${gEmerald})`} stroke="#fff5cc" strokeWidth="1.2" />
+          {/* Curved Crossbeam */}
+          <path d="M6.8 12.2Q18 9.2 29.2 12.2" stroke={`url(#${gGold})`} strokeWidth="2" strokeLinecap="round" />
+          {/* Left Scale Pan */}
+          <path d="M7.6 12.4L5 19.8M7.6 12.4L10.4 19.8" stroke="#fae7a5" strokeWidth="1" strokeLinecap="round" />
+          <path d="M3.6 19.8Q7.7 23.8 11.8 19.8Z" fill={`url(#${gGold})`} stroke="#fff7d6" strokeWidth="0.9" strokeLinejoin="round" />
+          {/* Right Scale Pan with Gold Coin */}
+          <path d="M28.4 12.4L25.6 19.8M28.4 12.4L31 19.8" stroke="#fae7a5" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="28.3" cy="18.2" r="2" fill="#fff3c4" stroke="#9c6c1d" strokeWidth="0.7" />
+          <path d="M24.2 19.8Q28.3 23.8 32.4 19.8Z" fill={`url(#${gGold})`} stroke="#fff7d6" strokeWidth="0.9" strokeLinejoin="round" />
+          {/* Emerald Accent Coin Base */}
+          <circle cx="18" cy="18.2" r="2.4" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.1" />
         </svg>
       );
     case 'duas':
@@ -284,10 +294,21 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
-          <rect x="7.5" y="9" width="21" height="20" rx="3" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
-          <path d="M7.5 15H28.5" stroke={`url(#${gGold})`} strokeWidth="1.3" />
-          <path d="M13 6.5V11M23 6.5V11" stroke="#fff3c4" strokeWidth="1.7" strokeLinecap="round" />
-          <path d="M20.2 18.8A3.8 3.8 0 1 0 23 24.5A3 3 0 1 1 20.2 18.8Z" fill={`url(#${gGold})`} />
+          <circle cx="18" cy="18.5" r="11.5" fill={`url(#${gGlow})`} />
+          {/* Hijri Tablet Body */}
+          <rect x="6.5" y="8.5" width="23" height="21" rx="3.4" fill={`url(#${gEmeraldDeep})`} stroke={`url(#${gGold})`} strokeWidth="1.5" />
+          {/* Gold Top Header Band */}
+          <path d="M6.5 11.9C6.5 10 8 8.5 9.9 8.5H26.1C28 8.5 29.5 10 29.5 11.9V14.4H6.5V11.9Z" fill={`url(#${gGold})`} />
+          {/* Binding Rings */}
+          <path d="M12.5 5.8V10.5M23.5 5.8V10.5" stroke="#fff6d1" strokeWidth="2.1" strokeLinecap="round" />
+          {/* Luminous Crescent Moon + Star */}
+          <path d="M18.6 17A4.2 4.2 0 1 0 21.8 23.3A3.3 3.3 0 1 1 18.6 17Z" fill={`url(#${gGold})`} />
+          <path d="M22.2 16.5L22.8 18L24.3 18.6L22.8 19.2L22.2 20.7L21.6 19.2L20.1 18.6L21.6 18L22.2 16.5Z" fill="#fff7d6" />
+          {/* Subtle Day Grid Dots */}
+          <circle cx="12.2" cy="26.1" r="1" fill="#fae7a5" opacity="0.72" />
+          <circle cx="16.1" cy="26.1" r="1" fill="#fae7a5" opacity="0.72" />
+          <circle cx="20" cy="26.1" r="1" fill="#fae7a5" opacity="0.72" />
+          <circle cx="23.9" cy="26.1" r="1" fill="#fae7a5" opacity="0.45" />
         </svg>
       );
     case 'search':
