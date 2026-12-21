@@ -720,6 +720,30 @@ button:active svg {
   will-change: transform, opacity;
 }
 
+@keyframes heroRealStarTwinkle {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.86);
+  }
+  38% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+  65% {
+    opacity: 0.5;
+    transform: scale(0.94);
+  }
+  84% {
+    opacity: 0.98;
+    transform: scale(1.1);
+  }
+}
+
+.hero-real-star {
+  animation: heroRealStarTwinkle 5.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .twilight-dust-shimmer {
   animation: twilightDustShimmer 5.6s ease-in-out infinite;
   will-change: transform, opacity;

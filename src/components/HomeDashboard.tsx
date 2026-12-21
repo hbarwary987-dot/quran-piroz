@@ -696,7 +696,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             >
               {activeHeroTheme === 'normal' ? (
                 /* Primary Ottoman Mosque Balcony Sanctuary (Pixel-Aligned Night & Day Photographs) */
-                <div className="relative w-full aspect-[3/4] max-h-[468px] sm:aspect-auto sm:max-h-none sm:h-[476px] lg:h-[520px] overflow-hidden bg-[#020a08]">
+                <div className="relative w-full aspect-[3/4] max-h-[510px] sm:aspect-auto sm:max-h-none sm:h-[476px] lg:h-[520px] overflow-hidden bg-[#020a08]">
                   {/* Desktop Wide Ambient Blurred Sanctuary Backdrop (Zero Harsh Black Bars) */}
                   <img
                     src={normalHeroImgSrc}
@@ -713,35 +713,39 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     className="hidden sm:block pointer-events-none absolute inset-0 bg-gradient-to-r from-[#020c09]/92 via-transparent to-[#020c09]/92"
                   />
 
-                  {/* Crisp Centered 3:4 Sanctuary Frame (Edge-to-Edge on Mobile, Gold-Framed on Desktop) */}
-                  <div className="relative w-full h-full sm:w-auto sm:aspect-[3/4] sm:mx-auto sm:border-x sm:border-[#fae39c]/38 sm:shadow-[0_0_64px_rgba(0,0,0,0.92)] overflow-hidden">
+                  {/* Crisp Pixel-Locked 3:4 Sanctuary Frame (keeps moon, patch, stars, lantern & Quran aligned on every screen width) */}
+                  <div className="relative w-full aspect-[3/4] sm:w-auto sm:h-full sm:mx-auto sm:border-x sm:border-[#fae39c]/38 sm:shadow-[0_0_64px_rgba(0,0,0,0.92)] overflow-hidden">
                     {/* Base Night Photograph (Rendered Whenever Sky Isn't Pure Noon Daylight) */}
                     {showNightLayer && (
-                      <>
+                      <div className="absolute inset-0 contrast-[1.03] saturate-[1.06]">
                         <img
                           src={HERO_NIGHT_IMG}
                           alt={normalHeroAlt}
                           referrerPolicy="no-referrer"
-                          className="absolute inset-0 w-full h-full object-cover object-[50%_54%] select-none contrast-[1.03] saturate-[1.06]"
+                          className="w-full h-full object-cover select-none"
                         />
-                        {/* Seamless feathered patch erasing the baked static crescent moon on Night photo */}
+                        {/* Seamless gradient-matched sky veil erasing the baked static crescent moon with zero dark ring */}
                         <span
                           aria-hidden="true"
                           style={{
-                            left: '75%',
-                            top: '16%',
+                            left: '75.3%',
+                            top: '16.2%',
                             background:
-                              'radial-gradient(ellipse at 50% 44%, #112138 0%, #142742 52%, rgba(20,39,66,0.68) 72%, transparent 100%)',
+                              'linear-gradient(180deg, #101a2c 0%, #131e31 24%, #162336 48%, #19273b 70%, #1e2d44 88%, #22324a 100%)',
+                            WebkitMaskImage:
+                              'radial-gradient(ellipse 50% 48% at 50% 50%, #000 56%, rgba(0,0,0,0.92) 68%, rgba(0,0,0,0.42) 84%, transparent 100%)',
+                            maskImage:
+                              'radial-gradient(ellipse 50% 48% at 50% 50%, #000 56%, rgba(0,0,0,0.92) 68%, rgba(0,0,0,0.42) 84%, transparent 100%)',
                           }}
-                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[23%] aspect-square rounded-full"
+                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[19%] h-[15.5%] blur-[2px]"
                         />
-                      </>
+                      </div>
                     )}
 
                     {/* Crossfaded Day Photograph (Smoothly Blends In During Dawn/Sunrise, Fades Out at Sunset/Dusk) */}
                     {showDayLayer && (
                       <div
-                        className="absolute inset-0 transition-opacity duration-1000"
+                        className="absolute inset-0 transition-opacity duration-1000 contrast-[1.03] saturate-[1.06]"
                         style={{ opacity: showNightLayer ? realisticSky.dayOpacity : 1 }}
                       >
                         <img
@@ -749,18 +753,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           alt={showNightLayer ? '' : normalHeroAlt}
                           aria-hidden={showNightLayer}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-[50%_54%] select-none contrast-[1.03] saturate-[1.06]"
+                          className="w-full h-full object-cover select-none"
                         />
                         {/* Seamless feathered patch erasing the baked static crescent moon on Day photo */}
                         <span
                           aria-hidden="true"
                           style={{
-                            left: '75%',
-                            top: '16%',
+                            left: '75.3%',
+                            top: '16.2%',
                             background:
                               'radial-gradient(ellipse at 50% 44%, #c4d7e6 0%, #cfdce8 54%, rgba(207,220,232,0.58) 74%, transparent 100%)',
                           }}
-                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[23%] aspect-square rounded-full"
+                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[20%] aspect-square rounded-full blur-[1px]"
                         />
                       </div>
                     )}
@@ -799,7 +803,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       y={realisticSky.sunY}
                     />
 
-                    {/* 1. Twinkling Stars (Fade Automatically With Daylight) */}
+                    {/* 1. Delicate Astronomical Pinpoint Stars (Natural Varying Sizes, Tints & Twinkle) */}
                     {realisticSky.starOpacity > 0.04 && (
                       <div
                         aria-hidden="true"
@@ -807,24 +811,70 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
                       >
                         {[
-                          { left: '14%', top: '12%', size: 'w-1 h-1', delay: '0s' },
-                          { left: '26%', top: '8%', size: 'w-1.5 h-1.5', delay: '-1.3s' },
-                          { left: '38%', top: '14%', size: 'w-1 h-1', delay: '-2.6s' },
-                          { left: '49%', top: '7%', size: 'w-1 h-1', delay: '-0.8s' },
-                          { left: '58%', top: '18%', size: 'w-1.5 h-1.5', delay: '-3.1s' },
-                          { left: '64%', top: '10%', size: 'w-1 h-1', delay: '-1.9s' },
-                          { left: '74%', top: '13%', size: 'w-1 h-1', delay: '-1.5s' },
-                          { left: '84%', top: '9%', size: 'w-1 h-1', delay: '-2.2s' },
-                          { left: '91%', top: '19%', size: 'w-1.5 h-1.5', delay: '-0.5s' },
-                          { left: '8%', top: '24%', size: 'w-1 h-1', delay: '-3.5s' },
-                          { left: '44%', top: '23%', size: 'w-1 h-1', delay: '-1.1s' },
-                          { left: '86%', top: '26%', size: 'w-1 h-1', delay: '-2.9s' },
+                          { left: '6%', top: '11%', s: 1.0, c: '#dbeafe', delay: '-0.4s', dur: '5.6s', glint: false },
+                          { left: '11%', top: '19%', s: 1.2, c: '#ffffff', delay: '-2.1s', dur: '4.9s', glint: false },
+                          { left: '15%', top: '9%', s: 1.5, c: '#fff8e7', delay: '-1.2s', dur: '6.3s', glint: false },
+                          { left: '19%', top: '15%', s: 1.0, c: '#e0f2fe', delay: '-3.4s', dur: '4.5s', glint: false },
+                          { left: '24%', top: '7%', s: 1.8, c: '#fffdf5', delay: '-0.8s', dur: '6.8s', glint: true },
+                          { left: '28%', top: '14%', s: 1.0, c: '#f8fafc', delay: '-2.7s', dur: '5.1s', glint: false },
+                          { left: '33%', top: '10%', s: 1.3, c: '#e8f1ff', delay: '-1.5s', dur: '4.7s', glint: false },
+                          { left: '37%', top: '18%', s: 1.0, c: '#fff6e0', delay: '-3.9s', dur: '6.0s', glint: false },
+                          { left: '41%', top: '6%', s: 1.1, c: '#dbeafe', delay: '-0.2s', dur: '5.4s', glint: false },
+                          { left: '44%', top: '13%', s: 1.4, c: '#ffffff', delay: '-2.3s', dur: '6.6s', glint: false },
+                          { left: '48%', top: '21%', s: 1.0, c: '#e2e8f0', delay: '-1.8s', dur: '4.4s', glint: false },
+                          { left: '52%', top: '8%', s: 1.9, c: '#fffbf0', delay: '-3.1s', dur: '7.1s', glint: true },
+                          { left: '56%', top: '16%', s: 1.1, c: '#e0f2fe', delay: '-0.9s', dur: '5.2s', glint: false },
+                          { left: '60%', top: '11%', s: 1.4, c: '#fff7e6', delay: '-2.5s', dur: '4.8s', glint: false },
+                          { left: '63%', top: '22%', s: 1.0, c: '#dbeafe', delay: '-1.1s', dur: '5.9s', glint: false },
+                          { left: '66%', top: '7%', s: 1.2, c: '#ffffff', delay: '-3.6s', dur: '6.2s', glint: false },
+                          { left: '68.5%', top: '14.5%', s: 1.0, c: '#f1f5f9', delay: '-0.6s', dur: '4.6s', glint: false },
+                          { left: '70.5%', top: '19.5%', s: 1.1, c: '#e0f2fe', delay: '-2.9s', dur: '5.5s', glint: false },
+                          { left: '73.5%', top: '10.8%', s: 1.0, c: '#fffaf0', delay: '-1.7s', dur: '6.4s', glint: false },
+                          { left: '77%', top: '11.4%', s: 1.1, c: '#dbeafe', delay: '-3.2s', dur: '5.0s', glint: false },
+                          { left: '80.5%', top: '21.8%', s: 1.0, c: '#f8fafc', delay: '-0.3s', dur: '5.8s', glint: false },
+                          { left: '82.8%', top: '14.2%', s: 1.3, c: '#fff8e7', delay: '-2.0s', dur: '4.9s', glint: false },
+                          { left: '85.5%', top: '8.5%', s: 1.7, c: '#f0f7ff', delay: '-1.4s', dur: '6.9s', glint: true },
+                          { left: '89%', top: '16.5%', s: 1.0, c: '#e2e8f0', delay: '-3.7s', dur: '4.3s', glint: false },
+                          { left: '92.5%', top: '12%', s: 1.3, c: '#fff7e6', delay: '-0.7s', dur: '5.7s', glint: false },
+                          { left: '94.5%', top: '23%', s: 1.0, c: '#dbeafe', delay: '-2.4s', dur: '5.3s', glint: false },
+                          { left: '8.5%', top: '25%', s: 1.1, c: '#fffaf0', delay: '-1.9s', dur: '6.1s', glint: false },
+                          { left: '22%', top: '22%', s: 1.0, c: '#e0f2fe', delay: '-3.0s', dur: '4.8s', glint: false },
+                          { left: '30%', top: '26%', s: 1.1, c: '#f8fafc', delay: '-0.5s', dur: '5.6s', glint: false },
+                          { left: '47%', top: '27%', s: 1.0, c: '#dbeafe', delay: '-2.6s', dur: '6.5s', glint: false },
+                          { left: '58%', top: '24%', s: 1.2, c: '#fff8e7', delay: '-1.3s', dur: '5.1s', glint: false },
+                          { left: '66%', top: '28%', s: 1.0, c: '#e0f2fe', delay: '-3.8s', dur: '4.7s', glint: false },
+                          { left: '78%', top: '26.5%', s: 1.1, c: '#ffffff', delay: '-1.0s', dur: '5.9s', glint: false },
+                          { left: '88%', top: '27.5%', s: 1.5, c: '#fffdf2', delay: '-2.8s', dur: '7.3s', glint: true },
                         ].map((star, idx) => (
                           <span
                             key={idx}
-                            style={{ left: star.left, top: star.top, animationDelay: star.delay }}
-                            className={`prayer-star-twinkle absolute ${star.size} rounded-full bg-[#fffef5] shadow-[0_0_8px_rgba(255,248,214,0.92)]`}
-                          />
+                            style={{
+                              left: star.left,
+                              top: star.top,
+                              width: `${star.s}px`,
+                              height: `${star.s}px`,
+                              backgroundColor: star.c,
+                              boxShadow: star.glint
+                                ? `0 0 4px ${star.c}cc, 0 0 9px rgba(219,234,254,0.35)`
+                                : `0 0 2.5px ${star.c}aa`,
+                              animationDelay: star.delay,
+                              animationDuration: star.dur,
+                            }}
+                            className="hero-real-star mix-blend-screen absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center"
+                          >
+                            {star.glint && (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute w-3 h-[0.6px] bg-gradient-to-r from-transparent via-white/55 to-transparent"
+                                />
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute h-3 w-[0.6px] bg-gradient-to-b from-transparent via-white/55 to-transparent"
+                                />
+                              </>
+                            )}
+                          </span>
                         ))}
                       </div>
                     )}
@@ -832,7 +882,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     {/* Exact Astronomical Moon Phase (Hidden Completely in Daytime & New Moon) */}
                     {!isHeroDayMode && realisticSky.moonSkyOpacity > 0.02 && (
                       <div
-                        style={{ left: '75%', top: '16%' }}
+                        style={{ left: '75.3%', top: '16.2%' }}
                         className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
                       >
                         <RealisticMoon
@@ -936,10 +986,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     />
                   </div>
 
-                  {/* Soft Top Scrim for Crisp Unboxed Hijri Crown Readability Over Both Day & Night Skies */}
+                  {/* Soft Top Scrim for Crisp Unboxed Hijri Crown Readability Without Darkening the Moon */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#020c09]/78 via-[#020c09]/32 to-transparent z-10"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#020c09]/56 via-[#020c09]/18 to-transparent z-10"
                   />
 
                   {/* Smooth Bottom Edge Blend Into Emerald Veined Marble Plinth */}

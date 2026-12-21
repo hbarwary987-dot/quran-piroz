@@ -224,14 +224,25 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
               className="absolute inset-0 transition-opacity duration-1000"
             >
               {[
-                { left: '68%', top: '22%', size: 'w-1 h-1', delay: '-0.5s' },
-                { left: '34%', top: '54%', size: 'w-1 h-1', delay: '-1.8s' },
-                { left: '62%', top: '62%', size: 'w-[3px] h-[3px]', delay: '-2.9s' },
+                { left: '68%', top: '22%', s: 1.4, c: '#fffdf5', delay: '-0.5s', dur: '5.8s' },
+                { left: '34%', top: '54%', s: 1.1, c: '#e0f2fe', delay: '-1.8s', dur: '4.9s' },
+                { left: '62%', top: '62%', s: 1.0, c: '#fff8e7', delay: '-2.9s', dur: '6.4s' },
+                { left: '26%', top: '29%', s: 1.0, c: '#dbeafe', delay: '-1.1s', dur: '5.3s' },
+                { left: '74%', top: '44%', s: 1.2, c: '#f8fafc', delay: '-3.4s', dur: '6.1s' },
               ].map((st, idx) => (
                 <span
                   key={idx}
-                  style={{ left: st.left, top: st.top, animationDelay: st.delay }}
-                  className={`prayer-star-twinkle absolute ${st.size} rounded-full bg-[#fffef5] shadow-[0_0_6px_rgba(255,248,214,0.92)]`}
+                  style={{
+                    left: st.left,
+                    top: st.top,
+                    width: `${st.s}px`,
+                    height: `${st.s}px`,
+                    backgroundColor: st.c,
+                    boxShadow: `0 0 2.5px ${st.c}aa`,
+                    animationDelay: st.delay,
+                    animationDuration: st.dur,
+                  }}
+                  className="hero-real-star mix-blend-screen absolute rounded-full"
                 />
               ))}
             </div>
