@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { CityPreset, KhatmaState, PrayerTimesData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
+import { triggerSuccessHaptic } from '../services/platform';
 import {
   CALCULATION_METHODS,
   CITY_PRESETS,
@@ -1070,11 +1071,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
   useEffect(() => {
     if (isLockedOnQibla && !wasLockedRef.current) {
-      try {
-        navigator.vibrate?.([30, 30, 50]);
-      } catch {
-        // ignore
-      }
+      triggerSuccessHaptic();
     }
     wasLockedRef.current = isLockedOnQibla;
   }, [isLockedOnQibla]);

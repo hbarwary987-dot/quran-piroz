@@ -52,6 +52,7 @@ import {
   loadBadiniTafsirLines,
 } from '../services/badiniTafsir';
 import { AyahCardModal } from './AyahCardModal';
+import { useScreenWakeLock } from '../services/platform';
 
 function getHizbQuarterInfo(hizbQuarter: number): {
   hizbNumber: number;
@@ -552,6 +553,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
   onToggleJuzComplete,
   onUpdateLastRead,
 }) => {
+  useScreenWakeLock(true);
   const [pageData, setPageData] = useState<MushafPageData | null>(null);
   const [prevLastHizbQuarter, setPrevLastHizbQuarter] = useState<number | null>(null);
   const [pageWordsMap, setPageWordsMap] = useState<Record<string, WordToken[]>>({});

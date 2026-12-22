@@ -19,6 +19,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { FIQH_QA_ITEMS, type FiqhCategory } from '../data/newSections';
+import { useScreenWakeLock } from '../services/platform';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -390,6 +391,7 @@ function groupPdfTextItemsIntoLines(items: Array<unknown>): string[] {
 }
 
 export const FiqhBookReaderView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  useScreenWakeLock(true);
   const [readerMode, setReaderMode] = useState<ReaderMode>(readStoredReaderMode);
   const [fontRenderMode, setFontRenderMode] = useState<FontRenderMode>(readStoredFontMode);
   const [currentPage, setCurrentPage] = useState<number>(readStoredPage);

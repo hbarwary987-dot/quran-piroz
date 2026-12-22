@@ -99,9 +99,9 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     tajweedTraitsKu: ['قەلقەلە (قطب جد)', 'نەرم'],
     isHeavy: false,
     joinsNext: true,
-    exampleWord: 'بِسْمِ',
+    exampleWord: 'بِسۡمِ',
     exampleSurah: 'الفاتحة',
-    initialSample: 'بِسْمِ',
+    initialSample: 'بِسۡمِ',
     medialSample: 'نَعْبُدُ',
     finalSample: 'كَسَبَ',
     syllableKu: 'ب',
@@ -272,7 +272,7 @@ export const ARABIC_LETTERS: ArabicLetterItem[] = [
     exampleWord: 'سَلَامٌ',
     exampleSurah: 'القدر',
     initialSample: 'سَلَامٌ',
-    medialSample: 'بِسْمِ',
+    medialSample: 'بِسۡمِ',
     finalSample: 'عَبَسَ',
     syllableKu: 'س',
   },
@@ -570,7 +570,7 @@ export function formatLetterWithHarakat(letter: string, mode: HarakatMode): stri
   if (mode === 'fatha') return `${letter}\u064E`;
   if (mode === 'kasra') return letter === 'أ' ? 'إِ' : `${letter}\u0650`;
   if (mode === 'damma') return `${letter}\u064F`;
-  if (mode === 'sukun') return letter === 'أ' ? 'بَأْ' : `أَ${letter}\u0652`;
+  if (mode === 'sukun') return letter === 'أ' ? 'بَأ\u06E1' : `أَ${letter}\u06E1`;
   if (mode === 'shadda') return letter === 'أ' ? 'بَأَّ' : `أَ${letter}\u0651\u064E`;
   if (mode === 'tanwin') return letter === 'أ' ? 'أً' : `${letter}\u064B\u0627`;
   if (mode === 'madd') return letter === 'أ' ? 'آ' : `${letter}\u064E\u0627`;
@@ -797,12 +797,12 @@ export const QAIDA_LESSONS: QaidaLessonGroup[] = [
     words: [
       {
         id: 'bismi',
-        wordAr: 'بِسْمِ',
+        wordAr: 'بِسۡمِ',
         meaningKu: 'ب ناڤێ',
         surahRef: 'الفاتحة',
         audioUrl: '/audio/qaida/bismi.mp3',
         syllables: [
-          { text: 'بِسْ', hintKu: 'بیس', audioUrl: '/audio/qaida/syl_bis.mp3' },
+          { text: 'بِسۡ', hintKu: 'بیس', audioUrl: '/audio/qaida/syl_bis.mp3' },
           { text: 'مِ', hintKu: 'می', audioUrl: hAudio('م', 'kasra') },
         ],
       },
@@ -957,7 +957,7 @@ export const KIDS_DUAS: KidsDuaItem[] = [
     titleKu: 'بەری خارن و ڤەخارنێ',
     occasionKu: 'ب دەستێ ڕاستێ بێژە:',
     reciterKu: 'ب دەنگێ سروشتیێ مرۆڤی',
-    arabic: 'بِسْمِ اللَّهِ',
+    arabic: 'بِسۡمِ اللَّهِ',
     meaningKu: 'ب ناڤێ خودێ (دەست ب خارنێ دکەم).',
   },
   {
@@ -1005,7 +1005,7 @@ export const KIDS_DUAS: KidsDuaItem[] = [
     titleKu: 'دەمێ دەرکەفتنێ ژ مالێ',
     occasionKu: 'بۆ پاراستنێ د ڕێکێ دا:',
     reciterKu: 'مشاری ڕاشد العفاسی',
-    arabic: 'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+    arabic: 'بِسۡمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
     meaningKu: 'ب ناڤێ خودێ، من پشت ب خودێ گەرم کر، چ هێز و شیان نینن ژبلی ب خودێ.',
   },
   {
@@ -1013,7 +1013,7 @@ export const KIDS_DUAS: KidsDuaItem[] = [
     titleKu: 'دەمێ چوونا ناڤ مالێ',
     occasionKu: 'ب گرنژین و سڵاڤ ڤە بچە ژوور:',
     reciterKu: 'حەمەد الدریهم (حصن المسلم)',
-    arabic: 'بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
+    arabic: 'بِسۡمِ اللَّهِ وَلَجْنَا، وَبِسۡمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
     meaningKu: 'ب ناڤێ خودێ چووینە ژوور، و ب ناڤێ خودێ دەرکەفتین، و مە پشت ب خودایێ خۆ گەرم کر.',
   },
   {
@@ -1086,9 +1086,9 @@ export const KIDS_QUIZ: KidsQuizQuestion[] = [
     id: 5,
     category: 'worship',
     questionKu: 'پێغەمبەرێ مە ﷺ د بەری هەر کارەکی دا چ دگۆت؟',
-    options: ['بِسْمِ اللَّهِ', 'سڵاڤ', 'پاشان'],
+    options: ['بِسۡمِ اللَّهِ', 'سڵاڤ', 'پاشان'],
     correctIndex: 0,
-    explanationKu: 'بژیت! ب گۆتنا بِسْمِ اللَّهِ خودێ بەرەکەتێ دئێخیتە کارێ مە.',
+    explanationKu: 'بژیت! ب گۆتنا بِسۡمِ اللَّهِ خودێ بەرەکەتێ دئێخیتە کارێ مە.',
   },
   {
     id: 6,

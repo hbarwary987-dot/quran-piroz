@@ -33,6 +33,7 @@ import {
   fetchMushafPageWords,
   fetchSurahWithTranslations,
   getAudioUrl,
+  normalizeLegacyTanzilToQpcHafs,
   toArabicIndicNumber,
 } from '../services/quranApi';
 import { resolvePlayableAudioUrl } from '../services/offlineStorage';
@@ -55,22 +56,46 @@ import {
 } from '../data/kidsAcademy';
 import { MUSHAF_BISMILLAH } from '../data/i18n';
 
-function renderWithMushafBismillah(text: string): React.ReactNode {
-  if (!text.includes(MUSHAF_BISMILLAH)) return text;
-  const parts = text.split(MUSHAF_BISMILLAH);
-  return parts.map((part, idx) => (
-    <React.Fragment key={idx}>
-      {part}
-      {idx < parts.length - 1 && (
+function toMadinahSukun(text: string): string {
+  return text.replace(/\u0652/g, '\u06E1');
+}
+
+function formatQuranDisplayText(text: string): string {
+  if (!text) return text;
+  // Already official QPC Hafs? Leave untouched so silent circle (كَانُواْ) & real iqlab stay 100% authentic.
+  const hasLegacyTanween = /[\u064B\u064C\u064D][\u06ED\u06E2]|\u06DF/.test(text);
+  const hasLegacyTatweel = /\u0640\u0670/.test(text);
+  if (hasLegacyTanween || hasLegacyTatweel) {
+    return normalizeLegacyTanzilToQpcHafs(text);
+  }
+  return text;
+}
+
+const MUSHAF_BISMI_ALLAH = 'بِسۡمِ اللَّهِ';
+const MUSHAF_BISMI_WORD = 'بِسۡمِ';
+
+function renderWithMushafBismillah(text: string, inheritColor = false): React.ReactNode {
+  const normalized = toMadinahSukun(text);
+  const tokenRegex = new RegExp(`(${MUSHAF_BISMILLAH}|${MUSHAF_BISMI_ALLAH}|${MUSHAF_BISMI_WORD})`, 'g');
+  if (!tokenRegex.test(normalized)) return normalized;
+  tokenRegex.lastIndex = 0;
+  const parts = normalized.split(tokenRegex);
+  return parts.map((part, idx) => {
+    if (part === MUSHAF_BISMILLAH || part === MUSHAF_BISMI_ALLAH || part === MUSHAF_BISMI_WORD) {
+      return (
         <span
+          key={idx}
           dir="rtl"
-          className="font-quran font-normal text-[1.22em] text-[#efd077] leading-none select-none inline-block px-0.5"
+          className={`font-quran font-normal text-[1.2em] leading-none select-none inline-block px-0.5 ${
+            inheritColor ? 'text-current' : 'text-[#efd077]'
+          }`}
         >
-          {MUSHAF_BISMILLAH}
+          {part}
         </span>
-      )}
-    </React.Fragment>
-  ));
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
 }
 
 export interface KidsQuranViewProps {
@@ -269,6 +294,15 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       })
       .finally(() => setLoading(false));
   }, [selectedSurah]);
+
+  useEffect(() => {
+    if (!selectedSurah || playingGlobalAyah === null) return;
+    if (!ayahs.some((a) => a.number === playingGlobalAyah)) return;
+    const el = document.querySelector(`[data-kids-ayah="${playingGlobalAyah}"]`);
+    if (el instanceof HTMLElement) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [selectedSurah, playingGlobalAyah, ayahs]);
 
   const totalStars =
     memorized.length * 5 +
@@ -926,7 +960,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-xs font-semibold text-[#efd077]">
-                سوورەتا {meta.number} · {toArabicIndicNumber(meta.ayahCount)} ئایەت · {meta.meaningKu}
+                سوورەتا {toArabicIndicNumber(meta.number)} · {toArabicIndicNumber(meta.ayahCount)} ئایەت · {meta.meaningKu}
               </p>
               <h2 className="font-amiri text-3xl sm:text-4xl font-bold text-white">
                 سورة {meta.nameAr}
@@ -990,8 +1024,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   قەلەمێ خاندنێ
                   {activeWord.transliteration ? ` · ${activeWord.transliteration}` : ''}
                 </p>
-                <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#efd077]">
-                  {activeWord.textUthmani}
+                <p dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl text-[#efd077]">
+                  {formatQuranDisplayText(activeWord.textUthmani)}
                 </p>
               </div>
             </div>
@@ -1022,6 +1056,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               return (
                 <div
                   key={ayah.number}
+                  data-kids-ayah={ayah.number}
                   className={`emerald-card rounded-3xl p-5 sm:p-6 space-y-4 transition-colors ${
                     isPlaying || isRepeating ? 'border-[#efd077] bg-[#0d281e]' : ''
                   }`}
@@ -1105,28 +1140,79 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </button>
                   ) : (
                     <>
-                      <p dir="rtl" className="font-quran text-3xl sm:text-4xl text-white leading-[2.45]">
-                        {words && words.some((w) => w.charType === 'word')
-                          ? words
-                              .filter((w) => w.charType === 'word')
-                              .map((w) => (
+                      {(() => {
+                        const wordTokens =
+                          words?.filter((w) => w.charType === 'word') ?? [];
+                        const endBadge = (
+                          <span
+                            dir="rtl"
+                            className="font-amiri font-normal text-[0.76em] text-[#efd077] select-none whitespace-nowrap"
+                          >
+                            ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
+                            {ayah.sajda ? (
+                              <span className="text-[0.72em] text-amber-300 ms-1">۩</span>
+                            ) : null}
+                          </span>
+                        );
+
+                        if (wordTokens.length > 0) {
+                          const lastIdx = wordTokens.length - 1;
+                          return (
+                            <p
+                              dir="rtl"
+                              className="font-quran font-normal text-3xl sm:text-4xl text-white leading-[2.38] text-right"
+                            >
+                              {wordTokens.slice(0, lastIdx).map((w) => (
+                                <React.Fragment key={w.id}>
+                                  <span
+                                    onClick={() => playWord(w)}
+                                    className={`cursor-pointer rounded-lg px-0.5 inline transition-colors ${
+                                      activeWord?.id === w.id
+                                        ? 'bg-[#e4ba5a] text-[#1a1306]'
+                                        : 'hover:bg-[#e4ba5a]/25'
+                                    }`}
+                                  >
+                                    {formatQuranDisplayText(w.textUthmani)}
+                                  </span>{' '}
+                                </React.Fragment>
+                              ))}
+                              <span className="whitespace-nowrap">
                                 <span
-                                  key={w.id}
-                                  onClick={() => playWord(w)}
-                                  className={`cursor-pointer rounded-xl px-1.5 py-0.5 inline-block transition-colors ${
-                                    activeWord?.id === w.id
+                                  onClick={() => playWord(wordTokens[lastIdx])}
+                                  className={`cursor-pointer rounded-lg px-0.5 inline transition-colors ${
+                                    activeWord?.id === wordTokens[lastIdx].id
                                       ? 'bg-[#e4ba5a] text-[#1a1306]'
                                       : 'hover:bg-[#e4ba5a]/25'
                                   }`}
                                 >
-                                  {w.textUthmani}{' '}
+                                  {formatQuranDisplayText(wordTokens[lastIdx].textUthmani)}
                                 </span>
-                              ))
-                          : ayah.textAr}{' '}
-                        <span className="font-amiri text-[#efd077]">
-                          ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
-                        </span>
-                      </p>
+                                {'\u00A0'}
+                                {endBadge}
+                              </span>
+                            </p>
+                          );
+                        }
+
+                        const rawWords = formatQuranDisplayText(ayah.textAr)
+                          .trim()
+                          .split(/\s+/)
+                          .filter(Boolean);
+                        const lastWord = rawWords.pop() ?? '';
+                        return (
+                          <p
+                            dir="rtl"
+                            className="font-quran font-normal text-3xl sm:text-4xl text-white leading-[2.38] text-right"
+                          >
+                            {rawWords.length > 0 ? `${rawWords.join(' ')} ` : ''}
+                            <span className="whitespace-nowrap">
+                              {lastWord}
+                              {'\u00A0'}
+                              {endBadge}
+                            </span>
+                          </p>
+                        );
+                      })()}
 
                       {ayah.textKu && (
                         <p dir="rtl" className="text-sm text-[#c8d4cc] leading-relaxed">
@@ -1372,7 +1458,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="w-8 h-8 rounded-xl bg-[#0a2319] border border-[#c8a951]/35 text-xs font-bold text-[#efd077] flex items-center justify-center tabular-nums">
-                      {s.number}
+                      {toArabicIndicNumber(s.number)}
                     </span>
                     <div className="flex items-center gap-1.5 text-[11px] text-[#9eb2a5]">
                       <span>{difficulty}</span>
@@ -1505,9 +1591,9 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       >
                         <span
                           dir="rtl"
-                          className={`font-amiri text-5xl sm:text-6xl font-bold leading-tight ${harakatColors[harakatMode].glow}`}
+                          className={`font-quran font-normal text-5xl sm:text-6xl leading-tight ${harakatColors[harakatMode].glow}`}
                         >
-                          {formatLetterWithHarakat(selectedLetter.letter, harakatMode)}
+                          {toMadinahSukun(formatLetterWithHarakat(selectedLetter.letter, harakatMode))}
                         </span>
                         <span className="text-[11px] font-bold text-[#c8d4cc] group-hover:text-[#fae7a5] mt-0.5">
                           ({getHarakatPhoneticKu(selectedLetter, harakatMode)})
@@ -1577,8 +1663,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         >
                           <Volume2 className="w-3.5 h-3.5 shrink-0" />
                           <span>نموونە:</span>
-                          <span className="font-quran text-xl text-current leading-none">
-                            {selectedLetter.exampleWord}
+                          <span className="font-quran font-normal text-xl text-current leading-none">
+                            {toMadinahSukun(selectedLetter.exampleWord)}
                           </span>
                           <span className="text-[10px] opacity-80">
                             ({selectedLetter.exampleSurah})
@@ -1604,8 +1690,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                                 : 'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]'
                             }`}
                           >
-                            <span dir="rtl" className="block font-amiri text-xl sm:text-2xl font-bold leading-tight">
-                              {formatLetterWithHarakat(selectedLetter.letter, m)}
+                            <span dir="rtl" className="block font-quran font-normal text-xl sm:text-2xl leading-tight">
+                              {toMadinahSukun(formatLetterWithHarakat(selectedLetter.letter, m))}
                             </span>
                             <span className="block text-[10px] opacity-85 font-semibold mt-0.5 truncate">
                               {getHarakatPhoneticKu(selectedLetter, m)}
@@ -1694,11 +1780,11 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         )}
                       </div>
                       <p
-                        className={`font-amiri text-4xl font-bold py-1 ${
+                        className={`font-quran font-normal text-4xl py-1 leading-tight ${
                           isSelected ? 'text-[#1c1405]' : harakatColors[harakatMode].glow
                         }`}
                       >
-                        {formatLetterWithHarakat(item.letter, harakatMode)}
+                        {toMadinahSukun(formatLetterWithHarakat(item.letter, harakatMode))}
                       </p>
                       <p
                         className={`text-[10px] font-semibold ${
@@ -1764,12 +1850,12 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       className="rounded-2xl bg-[#071812] border border-[#c8a951]/35 p-4 text-center space-y-2"
                     >
                       <p className="text-[11px] font-bold text-[#9eb2a5]">{form.label}</p>
-                      <p className="font-amiri text-5xl font-bold text-[#f2d289] py-2">
+                      <p className="font-quran font-normal text-5xl text-[#f2d289] py-2 leading-tight">
                         {form.glyph}
                       </p>
                       <div className="pt-2 border-t border-[#1d4534]">
                         <p className="text-[10px] text-[#7f9688]">نموونە</p>
-                        <p className="font-quran text-2xl text-white mt-0.5">{form.word}</p>
+                        <p className="font-quran font-normal text-2xl text-white mt-0.5">{toMadinahSukun(form.word)}</p>
                       </div>
                     </div>
                   ))}
@@ -1785,7 +1871,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       key={item.letter}
                       type="button"
                       onClick={() => handleLetterClick(item, 'plain')}
-                      className={`h-11 rounded-xl font-amiri text-2xl font-bold border cursor-pointer transition-colors ${
+                      className={`h-11 rounded-xl font-quran font-normal text-2xl leading-none border cursor-pointer transition-colors ${
                         isSelected
                           ? 'gold-cta border-[#efd077]'
                           : 'bg-[#071812] border-[#1f4830] text-[#e7efe9] hover:border-[#efd077]/60'
@@ -1863,9 +1949,9 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     >
                       <span
                         dir="rtl"
-                        className="font-amiri text-[9.5rem] sm:text-[11rem] font-bold leading-none text-[#efd077]/20"
+                        className="font-quran font-normal text-[9.5rem] sm:text-[11rem] leading-none text-[#efd077]/20"
                       >
-                        {formatLetterWithHarakat(selectedLetter.letter, harakatMode)}
+                        {toMadinahSukun(formatLetterWithHarakat(selectedLetter.letter, harakatMode))}
                       </span>
                     </div>
                   )}
@@ -1975,7 +2061,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       key={item.letter}
                       type="button"
                       onClick={() => handleLetterClick(item)}
-                      className={`relative h-11 rounded-xl font-amiri text-2xl font-bold border cursor-pointer transition-colors ${
+                      className={`relative h-11 rounded-xl font-quran font-normal text-2xl leading-none border cursor-pointer transition-colors ${
                         isSelected
                           ? 'gold-cta border-[#efd077]'
                           : 'bg-[#071812] border-[#1f4830] text-[#e7efe9] hover:border-[#efd077]/60'
@@ -2081,8 +2167,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       onClick={() => handleGameOptionPick(idx)}
                       className={`rounded-2xl border p-4 text-center space-y-1 transition-colors cursor-pointer ${cardStyle}`}
                     >
-                      <p className="font-amiri text-5xl font-bold">
-                        {formatLetterWithHarakat(opt.letterItem.letter, opt.mode)}
+                      <p className="font-quran font-normal text-5xl leading-tight">
+                        {toMadinahSukun(formatLetterWithHarakat(opt.letterItem.letter, opt.mode))}
                       </p>
                       {gamePickedIdx !== null && (
                         <p className="text-xs font-bold opacity-90">
@@ -2201,10 +2287,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                           clearAudioSequence();
                           playAudioClip(word.audioUrl);
                         }}
-                        className="font-quran text-4xl sm:text-5xl text-white hover:text-[#fae7a5] transition-colors cursor-pointer pt-1"
+                        className="font-quran font-normal text-4xl sm:text-5xl text-white hover:text-[#fae7a5] transition-colors cursor-pointer pt-1"
                         title="لێبدە بۆ خاندنا تەماما پەیڤێ"
                       >
-                        {word.wordAr}
+                        {toMadinahSukun(word.wordAr)}
                       </button>
                     </div>
 
@@ -2256,8 +2342,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                               : 'bg-[#071812] border-[#234f36] hover:border-[#efd077] text-white'
                           }`}
                         >
-                          <span className="block font-amiri text-2xl sm:text-3xl font-bold leading-tight">
-                            {syl.text}
+                          <span className="block font-quran font-normal text-2xl sm:text-3xl leading-tight">
+                            {toMadinahSukun(syl.text)}
                           </span>
                           <span
                             className={`block text-[10px] font-semibold mt-0.5 ${
@@ -2326,8 +2412,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </button>
                   </div>
 
-                  <p dir="rtl" className="font-amiri text-2xl sm:text-3xl text-white leading-[2]">
-                    {dua.arabic}
+                  <p dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl text-white leading-[2.1]">
+                    {toMadinahSukun(dua.arabic)}
                   </p>
 
                   <p className="text-xs sm:text-sm text-[#c8d4cc] leading-relaxed">{dua.meaningKu}</p>
@@ -2414,8 +2500,8 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
           {currentQuestion.arabicSnippet && (
             <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/35 p-4 text-center">
-              <p dir="rtl" className="font-quran text-2xl sm:text-3xl text-[#f4d787]">
-                ﴿ {currentQuestion.arabicSnippet} ﴾
+              <p dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl text-[#f4d787]">
+                ﴿ {toMadinahSukun(currentQuestion.arabicSnippet)} ﴾
               </p>
             </div>
           )}
@@ -2448,7 +2534,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   }}
                   className={`w-full min-h-[48px] text-start px-4 py-3.5 rounded-2xl border text-sm font-bold transition-colors cursor-pointer ${btnStyle}`}
                 >
-                  {opt}
+                  {renderWithMushafBismillah(opt, true)}
                 </button>
               );
             })}
@@ -2458,7 +2544,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             <div className="rounded-2xl bg-[#071812] border border-[#efd077]/45 p-4 space-y-3">
               <p className="text-xs sm:text-sm text-[#e6e1d3] leading-relaxed">
                 {selectedOption === currentQuestion.correctIndex ? '★ ' : ''}
-                {currentQuestion.explanationKu}
+                {renderWithMushafBismillah(currentQuestion.explanationKu)}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button

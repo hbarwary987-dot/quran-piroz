@@ -1,0 +1,76 @@
+name: Build iOS App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies and Capacitor iOS
+        run: |
+          npm install --legacy-peer-deps
+          npm install --legacy-peer-deps @capacitor/core@^8.0.0 @capacitor/cli@^8.0.0 @capacitor/ios@^8.0.0
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Add and sync iOS platform
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Configure Info.plist permissions and background audio
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :NSLocationWhenInUseUsageDescription" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'بو دیارکرنا دەمێن نڤێژان و ئاراستەیێ قیبلێ ل سەر جهانێ تە (Used for accurate prayer times and Qibla direction)'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PLIST"
+
+      - name: Generate iOS App Icons and Splash
+        run: |
+          npm install --legacy-peer-deps -D @capacitor/assets sharp
+          mkdir -p assets
+          node -e "
+          const fs = require('fs');
+          const sharp = require('sharp');
+          (async () => {
+            const src = ['logo.png', 'logo.jpg', 'logo.jpeg', 'logo.webp'].find(f => fs.existsSync(f));
+            if (!src) throw new Error('logo file not found');
+            const { data } = await sharp(src).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+            const bg = { r: data[0], g: data[1], b: data[2] };
+            await sharp(src).resize(1024, 1024, { fit: 'cover' }).png().toFile('assets/icon-only.png');
+            await sharp(src).resize(1100, 1100, { fit: 'contain', background: bg }).extend({ top: 816, bottom: 816, left: 816, right: 816, background: bg }).png().toFile('assets/splash.png');
+          })();
+          "
+          npx capacitor-assets generate --ios
+
+      - name: Build unsigned iOS archive check
+        run: |
+          cd ios/App
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO -archivePath "$PWD/build/QuranPiroz.xcarchive" archive
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO -archivePath "$PWD/build/QuranPiroz.xcarchive" archive
+          fi
+
+      - name: Upload unsigned iOS archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-piroz-ios-xcarchive
+          path: ios/App/build/QuranPiroz.xcarchive

@@ -514,7 +514,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       cards: [
         { id: 'kids', title: 'قورئان بۆ زارۆکان', subtitle: 'ئەکادیمیا · جزء عمّ', featuredGlow: true },
         { id: 'quiz', title: 'پێشبڕکێیا ئایینی', subtitle: `${TOTAL_QUIZ_COUNT} پرسیار ب چاڤکانی` },
-        { id: 'seerah', title: 'ژیاننامە و ٩٩ ناڤ', subtitle: 'کتێبا ژیاننامێ · ٩٩ ناڤ' },
+        { id: 'seerah', title: 'ژیاننامە و ٩٩ ناڤ', subtitle: 'پەرتووکا ژیاننامێ · ٩٩ ناڤ' },
         { id: 'zakat', title: 'هژمارتنا زەکاتێ', subtitle: '٢.٥٪ · نیساب' },
         { id: 'calendar', title: 'ڕۆژ ژمێریا کۆچی', subtitle: 'بۆنە · گوهۆڕین' },
         { id: 'search', title: 'لێگەڕیانا قورئانی', subtitle: 'ب تنێ د دەقێ قورئانێ دا' },
@@ -927,26 +927,187 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 sm:w-48 h-16 rounded-full blur-xl transition-opacity duration-1000"
                     />
 
-                    {/* 3. Gently Rising Incense Smoke Wisps From the Brass Mabkhara */}
+                    {/* 3. Lit Brass Mabkhara: Glowing Charcoal Ember + Realistic Rising Oud Smoke Plume */}
+                    {/* 3a. Warm Glowing Charcoal Light Through the Pierced Brass Dome Lattice */}
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        left: '59.0%',
+                        top: '69.3%',
+                        background: isHeroDayMode
+                          ? 'radial-gradient(ellipse at 50% 52%, rgba(255,140,42,0.52) 0%, rgba(234,88,12,0.22) 48%, transparent 78%)'
+                          : 'radial-gradient(ellipse at 50% 52%, rgba(255,142,40,0.88) 0%, rgba(234,88,12,0.5) 42%, rgba(194,65,12,0.18) 68%, transparent 86%)',
+                      }}
+                      className="mabkhara-ember-glow mix-blend-screen pointer-events-none absolute w-8 h-6 sm:w-10 sm:h-7 rounded-full blur-[5px]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        left: '59.0%',
+                        top: '69.0%',
+                        background: isHeroDayMode
+                          ? 'radial-gradient(circle, rgba(255,214,120,0.34) 0%, rgba(249,115,22,0.12) 48%, transparent 76%)'
+                          : 'radial-gradient(circle, rgba(255,210,115,0.58) 0%, rgba(245,108,24,0.26) 44%, transparent 76%)',
+                      }}
+                      className="mabkhara-ember-glow mix-blend-screen pointer-events-none absolute w-14 h-12 sm:w-16 sm:h-14 rounded-full blur-lg"
+                    />
+                    {/* Pinpoint Glowing Coals Visible Through Pierced Filigree Vents */}
                     {[
-                      { left: '58.5%', top: '65%', size: 'w-9 h-16', delay: '0s', opacity: isHeroDayMode ? 'opacity-30' : 'opacity-80' },
-                      { left: '59.8%', top: '63%', size: 'w-11 h-20', delay: '-2.6s', opacity: isHeroDayMode ? 'opacity-25' : 'opacity-70' },
-                      { left: '57.6%', top: '64%', size: 'w-8 h-14', delay: '-5.1s', opacity: isHeroDayMode ? 'opacity-20' : 'opacity-65' },
-                    ].map((wisp, idx) => (
+                      { left: '58.0%', top: '69.3%', s: 'w-[2.5px] h-[2.5px]', delay: '-0.3s', dur: '2.7s' },
+                      { left: '58.7%', top: '68.9%', s: 'w-[3px] h-[3px]', delay: '-1.4s', dur: '3.2s' },
+                      { left: '59.4%', top: '69.0%', s: 'w-[3px] h-[3px]', delay: '-0.9s', dur: '2.5s' },
+                      { left: '60.0%', top: '69.4%', s: 'w-[2.5px] h-[2.5px]', delay: '-2.1s', dur: '3.4s' },
+                      { left: '59.0%', top: '69.8%', s: 'w-[2.5px] h-[2.5px]', delay: '-1.7s', dur: '2.9s' },
+                    ].map((coal, idx) => (
                       <span
-                        key={idx}
+                        key={`coal-${idx}`}
                         aria-hidden="true"
                         style={{
-                          left: wisp.left,
-                          top: wisp.top,
-                          animationDelay: wisp.delay,
-                          background: isHeroDayMode
-                            ? 'radial-gradient(ellipse at 50% 70%, rgba(255,255,255,0.34) 0%, rgba(248,250,252,0.1) 52%, transparent 76%)'
-                            : 'radial-gradient(ellipse at 50% 70%, rgba(255,248,225,0.42) 0%, rgba(226,232,240,0.14) 52%, transparent 76%)',
+                          left: coal.left,
+                          top: coal.top,
+                          animationDelay: coal.delay,
+                          animationDuration: coal.dur,
                         }}
-                        className={`balcony-incense-wisp pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 ${wisp.size} ${wisp.opacity} rounded-full blur-md`}
+                        className={`mabkhara-ember-glow mix-blend-screen pointer-events-none absolute ${coal.s} rounded-full bg-[#ffcb6b] ${
+                          isHeroDayMode
+                            ? 'opacity-65 shadow-[0_0_4px_rgba(249,115,22,0.75)]'
+                            : 'opacity-95 shadow-[0_0_6px_rgba(255,132,36,0.95),0_0_10px_rgba(234,88,12,0.7)]'
+                        }`}
                       />
                     ))}
+                    {/* Subtle Rising Ember Sparks Above Burner Rim */}
+                    {[
+                      { left: '58.8%', top: '67.4%', delay: '-0.4s', dur: '3.9s' },
+                      { left: '59.3%', top: '67.2%', delay: '-2.1s', dur: '4.5s' },
+                      { left: '58.5%', top: '67.8%', delay: '-3.3s', dur: '3.6s' },
+                    ].map((spark, idx) => (
+                      <span
+                        key={`spark-${idx}`}
+                        aria-hidden="true"
+                        style={{
+                          left: spark.left,
+                          top: spark.top,
+                          animationDelay: spark.delay,
+                          animationDuration: spark.dur,
+                        }}
+                        className={`mabkhara-coal-spark mix-blend-screen pointer-events-none absolute w-[2px] h-[2px] rounded-full bg-[#ffd27d] shadow-[0_0_4px_#f97316] ${
+                          isHeroDayMode ? 'opacity-50' : 'opacity-95'
+                        }`}
+                      />
+                    ))}
+
+                    {/* 3b. Realistic Multi-Layer Rising Oud Smoke Plume Emerging Directly From Finial Tip */}
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        left: '59.0%',
+                        bottom: '32.6%',
+                      }}
+                      className={`pointer-events-none absolute -translate-x-1/2 w-[24%] h-[42%] overflow-visible ${
+                        isHeroDayMode ? 'opacity-55' : 'opacity-95'
+                      }`}
+                    >
+                      {/* Warm Ember-Lit Smoke Base Glow Right Over Finial */}
+                      <span
+                        style={{
+                          left: '50%',
+                          bottom: '-1%',
+                          background: isHeroDayMode
+                            ? 'radial-gradient(ellipse at 50% 80%, rgba(255,244,224,0.45) 0%, transparent 72%)'
+                            : 'radial-gradient(ellipse at 50% 80%, rgba(255,196,120,0.48) 0%, rgba(255,232,196,0.22) 45%, transparent 78%)',
+                        }}
+                        className="mabkhara-ember-glow mix-blend-screen absolute w-7 h-10 rounded-full blur-[5px]"
+                      />
+
+                      {/* Sinuous Laminar SVG Smoke Ribbons With Subtle Organic Curl Warp */}
+                      <svg
+                        viewBox="0 0 120 220"
+                        fill="none"
+                        className="absolute inset-0 w-full h-full overflow-visible"
+                      >
+                        <defs>
+                          <linearGradient id="mabkharaSmokeGradMain" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stopColor={isHeroDayMode ? '#ffffff' : '#ffe8c2'} stopOpacity="0.82" />
+                            <stop offset="22%" stopColor={isHeroDayMode ? '#f8fafc' : '#f3f1ec'} stopOpacity="0.62" />
+                            <stop offset="58%" stopColor={isHeroDayMode ? '#eef2f6' : '#dfe7f0'} stopOpacity="0.34" />
+                            <stop offset="100%" stopColor="#d8e3ee" stopOpacity="0" />
+                          </linearGradient>
+                          <linearGradient id="mabkharaSmokeGradSoft" x1="0" y1="1" x2="0" y2="0">
+                            <stop offset="0%" stopColor={isHeroDayMode ? '#ffffff' : '#ffdca6'} stopOpacity="0.58" />
+                            <stop offset="32%" stopColor="#edf2f7" stopOpacity="0.38" />
+                            <stop offset="72%" stopColor="#d6e0ea" stopOpacity="0.16" />
+                            <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0" />
+                          </linearGradient>
+                          <filter id="mabkharaSmokeWarp" x="-30%" y="-20%" width="160%" height="140%">
+                            <feTurbulence
+                              type="fractalNoise"
+                              baseFrequency="0.028 0.018"
+                              numOctaves="2"
+                              seed="7"
+                              result="noise"
+                            />
+                            <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G" />
+                            <feGaussianBlur stdDeviation="2.6" />
+                          </filter>
+                        </defs>
+
+                        <g filter="url(#mabkharaSmokeWarp)">
+                          <path
+                            d="M60 218 C59 194, 46 176, 56 150 C68 122, 42 96, 62 66 C76 44, 52 24, 58 2"
+                            stroke="url(#mabkharaSmokeGradMain)"
+                            strokeWidth="6.5"
+                            strokeLinecap="round"
+                            className="mabkhara-ribbon-wisp"
+                            style={{ animationDelay: '0s', animationDuration: '6.6s', transformOrigin: '60px 218px' }}
+                          />
+                          <path
+                            d="M60 218 C64 196, 74 174, 62 146 C48 118, 76 92, 54 62 C38 40, 68 20, 62 0"
+                            stroke="url(#mabkharaSmokeGradSoft)"
+                            strokeWidth="9.5"
+                            strokeLinecap="round"
+                            className="mabkhara-ribbon-wisp"
+                            style={{ animationDelay: '-2.3s', animationDuration: '7.4s', transformOrigin: '60px 218px' }}
+                          />
+                          <path
+                            d="M60 218 C57 198, 52 178, 63 152 C74 126, 48 98, 66 72 C80 50, 56 26, 60 6"
+                            stroke="url(#mabkharaSmokeGradMain)"
+                            strokeWidth="4.2"
+                            strokeLinecap="round"
+                            className="mabkhara-ribbon-wisp"
+                            style={{ animationDelay: '-4.5s', animationDuration: '6.1s', transformOrigin: '60px 218px' }}
+                          />
+                        </g>
+                      </svg>
+
+                      {/* Layered Translucent Billowing Smoke Curls (Narrow Hot Base -> Wide Silky Drift) */}
+                      {[
+                        { size: 'w-7 h-10', bottom: '1%', delay: '0s', dur: '7.8s', alt: false, warm: true },
+                        { size: 'w-9 h-12', bottom: '0%', delay: '-1.3s', dur: '8.6s', alt: true, warm: true },
+                        { size: 'w-11 h-14', bottom: '1%', delay: '-2.8s', dur: '9.1s', alt: false, warm: false },
+                        { size: 'w-10 h-13', bottom: '2%', delay: '-4.2s', dur: '8.2s', alt: true, warm: false },
+                        { size: 'w-12 h-16', bottom: '0%', delay: '-5.7s', dur: '9.5s', alt: false, warm: false },
+                        { size: 'w-8 h-12', bottom: '1%', delay: '-6.9s', dur: '7.5s', alt: true, warm: true },
+                      ].map((wisp, idx) => (
+                        <span
+                          key={`smoke-puff-${idx}`}
+                          style={{
+                            left: '50%',
+                            bottom: wisp.bottom,
+                            marginLeft: idx % 2 === 0 ? '-14px' : '-20px',
+                            animationDelay: wisp.delay,
+                            animationDuration: wisp.dur,
+                            background: isHeroDayMode
+                              ? 'radial-gradient(ellipse at 50% 64%, rgba(255,255,255,0.44) 0%, rgba(241,245,249,0.22) 48%, transparent 78%)'
+                              : wisp.warm
+                              ? 'radial-gradient(ellipse at 56% 62%, rgba(255,240,210,0.42) 0%, rgba(226,232,240,0.2) 48%, transparent 78%)'
+                              : 'radial-gradient(ellipse at 44% 58%, rgba(241,245,249,0.34) 0%, rgba(203,213,225,0.16) 52%, transparent 80%)',
+                          }}
+                          className={`${
+                            wisp.alt ? 'balcony-incense-wisp-alt' : 'balcony-incense-wisp'
+                          } pointer-events-none absolute ${wisp.size} rounded-full blur-md mix-blend-screen`}
+                        />
+                      ))}
+                    </div>
 
                     {/* 4. Warm Reverent Glow Lifting the Open Quran on the Carved Wooden Rehal */}
                     <div

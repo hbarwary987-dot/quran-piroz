@@ -64,7 +64,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
   const [surahProgress, setSurahProgress] = useState(0);
   const [surahCountProgress, setSurahCountProgress] = useState('');
   const [surahError, setSurahError] = useState('');
-  const [includeWordPen, setIncludeWordPen] = useState(true);
+  const [includeWordPen, setIncludeWordPen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const surahAbortRef = useRef<AbortController | null>(null);
@@ -136,12 +136,18 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
   const anyBusy = packDownloading || mushafDownloading || downloadingSurah !== null;
 
   const mapDownloadError = (err: unknown): string => {
-    const e = err as Error;
+    const e = err as { name?: string; code?: number; message?: string };
     if (e?.message === 'OFFLINE_NOW') {
       return 'تۆ نھا بێ ئینتەرنێتی — بۆ دابەزاندنێ پێدڤیە ئینتەرنێت ھەبیت؛ پاشان بێ ئینتەرنێت دێ کار کەت.';
     }
-    if (e?.name === 'QuotaExceededError') {
-      return 'ڤالاهیا خەزنکرنا مۆبایلێ پڕ بوویە، پێدڤیە بەشەک ژ دەنگێن دابەزاندی پاقژ بکەی.';
+    if (
+      e?.name === 'QuotaExceededError' ||
+      e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      e?.code === 22 ||
+      e?.code === 1014 ||
+      (typeof e?.message === 'string' && /quota/i.test(e.message))
+    ) {
+      return 'ڤالاهیا خەزنکرنا مۆبایلێ پڕ بوویە، پێدڤیە بەشەک ژ دەنگێن دابەزاندی پاقژ بکەی یان دەنگێ قەلەمێ نەھەلبژێری.';
     }
     return 'دەمێ دابەزاندنێ هێلا ئینتەرنێتێ بڕیا. جارەکا دی لێبدە دا ژ جهێ مایی بەردەوام بیت.';
   };
@@ -160,13 +166,14 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
 
     try {
       const needsMushaf = !isFullMushafReady;
-      const mushafShare = needsMushaf ? 25 : 0;
+      const mushafShare = needsMushaf ? 20 : 0;
       const audioShare = 100 - mushafShare;
 
       if (needsMushaf) {
         await downloadFullMushafOffline(
           (pct, label) => {
-            setPackProgress(Math.max(2, Math.round((pct / 100) * mushafShare)));
+            const next = Math.max(2, Math.round((pct / 100) * mushafShare));
+            setPackProgress((prev) => Math.max(prev, next));
             setPackStatusText(label);
           },
           controller.signal
@@ -180,14 +187,19 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
         includeWordPen,
         (prog) => {
           const overall = mushafShare + Math.round((prog.percent / 100) * audioShare);
-          setPackProgress(Math.min(100, Math.max(mushafShare + 1, overall)));
+          const next = Math.min(100, Math.max(mushafShare + 1, overall));
+          setPackProgress((prev) => Math.max(prev, next));
+          const itemLabel =
+            prog.itemTotal && prog.itemTotal > 0
+              ? ` · ${toArabicIndicNumber(prog.itemDone ?? 0)}/${toArabicIndicNumber(prog.itemTotal)}`
+              : '';
           if (prog.phase === 'wordpen') {
             setPackStatusText(
-              `قەلەمێ پەیڤ ب پەیڤ · سورة ${prog.surahNameAr} (${toArabicIndicNumber(prog.surahNumber)}/١١٤)`
+              `قەلەم · ${prog.surahNameAr}${itemLabel} (${toArabicIndicNumber(prog.surahNumber)}/١١٤)`
             );
           } else {
             setPackStatusText(
-              `دەنگێ قاری · سورة ${prog.surahNameAr} (${toArabicIndicNumber(prog.surahNumber)}/١١٤)`
+              `دەنگ · ${prog.surahNameAr}${itemLabel} (${toArabicIndicNumber(prog.surahNumber)}/١١٤)`
             );
           }
         },
@@ -199,7 +211,11 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
       );
 
       setPackProgress(100);
-      setPackStatusText('ھەمی قورئان، تەفسیر، حفظ، قەلەم و دەنگ بێ ئینتەرنێت ئامادەنە ✓');
+      setPackStatusText(
+        includeWordPen
+          ? 'ھەمی قورئان، تەفسیر، حفظ، قەلەم و دەنگ بێ ئینتەرنێت ئامادەنە ✓'
+          : 'ھەمی قورئان، تەفسیر، حفظ و دەنگێ قاری بێ ئینتەرنێت ئامادەنە ✓'
+      );
       await refreshStats();
       onOfflineStateChanged?.();
     } catch (err) {
@@ -306,16 +322,16 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[#c8a951]/25 bg-[#07140d]/95">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl gold-cta flex items-center justify-center shrink-0">
               <CloudDownload className="w-5 h-5 text-[#1c1405]" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#f4f1e8]">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-lg font-bold text-[#f4f1e8] leading-snug">
                 دابەزاندنا بێ ئینتەرنێت (١ کلیک)
               </h2>
-              <p className="text-[11px] sm:text-xs text-[#b9c5bd]">
-                قورئان، تەفسیر، حفظ، قەلەم و دەنگێ قاری ب ئێک کلیک د مۆبایلێ دا خەزن بکە
+              <p className="text-[11px] sm:text-xs text-[#b9c5bd] leading-snug">
+                قورئان، تەفسیر، حفظ و دەنگێ قاری ب ئێک کلیک د مۆبایلێ دا خەزن بکە
               </p>
             </div>
           </div>
@@ -354,7 +370,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
                 onChange={(e) => onChangeReciter(e.target.value)}
                 aria-label="ھەلبژارتنا قورئان خوینی"
                 dir="rtl"
-                className="h-10 px-3 rounded-xl border border-[#c8a951]/45 bg-[#071811] text-xs font-medium text-[#f4f1e8] cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto max-w-full min-w-0 h-10 px-3 rounded-xl border border-[#c8a951]/45 bg-[#071811] text-xs font-medium text-[#f4f1e8] cursor-pointer disabled:opacity-60"
               >
                 {RECITERS.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -374,26 +390,28 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
                 className="w-4 h-4 mt-0.5 accent-[#e4ba5a] rounded cursor-pointer shrink-0"
               />
               <span className="leading-relaxed">
-                دەنگێ قەلەمێ پەیڤ ب پەیڤ ژی دابەزینە (قورئان، تەفسیر، حفظ و ١١٤ سورەت بەری ھەمیێ دابەزن؛ قەلەم پاشی تێتە خەزنکرن)
+                دەنگێ قەلەمێ پەیڤ ب پەیڤ ژی دابەزینە (ئارەزوومەندانە · قەبارەکا مەزنە: نێزیکی ٧٧ هزار فایلێن پەیڤان؛ ھەلبژارتن نەپێدڤیە دا پاکێج زوو بگەھیتە ١٠٠٪)
               </span>
             </label>
 
             {/* Live Readiness Summary */}
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-2">
+              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-1.5">
                 <p className="text-[11px] text-[#a7b6ad]">قورئان و تەفسیر و حفظ</p>
                 <p className="text-xs sm:text-sm font-bold text-[#fae7a5] mt-0.5 tabular-nums">
                   {isFullMushafReady ? '٦٠٤ / ٦٠٤ ✓' : `${pagesCount} / ٦٠٤`}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-2">
+              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-1.5">
                 <p className="text-[11px] text-[#a7b6ad]">دەنگێ قاری</p>
                 <p className="text-xs sm:text-sm font-bold text-[#fae7a5] mt-0.5 tabular-nums">
                   {isAllSurahsAudioReady ? '١١٤ / ١١٤ ✓' : `${downloadedForReciter.size} / ١١٤`}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-2">
-                <p className="text-[11px] text-[#a7b6ad]">قەلەمێ پەیڤ ب پەیڤ</p>
+              <div className={`rounded-xl bg-[#071510]/90 border py-2 px-1.5 ${includeWordPen || wordPenSurahsCount >= 114 ? 'border-[#c8a951]/20' : 'border-[#c8a951]/10 opacity-75'}`}>
+                <p className="text-[11px] text-[#a7b6ad]">
+                  {includeWordPen || wordPenSurahsCount >= 114 ? 'قەلەمێ پەیڤ ب پەیڤ' : 'قەلەم (ئارەزوومەندانە)'}
+                </p>
                 <p className="text-xs sm:text-sm font-bold text-[#fae7a5] mt-0.5 tabular-nums">
                   {wordPenSurahsCount >= 114 ? '١١٤ / ١١٤ ✓' : `${wordPenSurahsCount} / ١١٤`}
                 </p>
@@ -409,8 +427,8 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
                   aria-label="پێشڤەچوونا دابەزاندنا پاکێجا تەمام"
                   className="w-full h-2.5 rounded-full overflow-hidden bg-[#132b1c] accent-[#efd077] [&::-webkit-progress-bar]:bg-[#132b1c] [&::-webkit-progress-value]:bg-[#efd077] [&::-moz-progress-bar]:bg-[#efd077]"
                 />
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[#fae7a5] truncate">{packStatusText}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-[#fae7a5] min-w-0 break-words leading-relaxed">{packStatusText}</span>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="tabular-nums font-bold text-[#efd077]">{packProgress}%</span>
                     <button
@@ -648,7 +666,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
         </div>
 
         {/* Footer Storage Info */}
-        <div className="px-4 sm:px-6 py-3 border-t border-[#c8a951]/25 bg-[#07140d]/95 flex flex-wrap items-center justify-between gap-2 text-xs text-[#b9c5bd]">
+        <div className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#c8a951]/25 bg-[#07140d]/95 flex flex-wrap items-center justify-between gap-2 text-xs text-[#b9c5bd]">
           <div className="flex items-center gap-2">
             <HardDrive className="w-4 h-4 text-[#efd077]" />
             <span>

@@ -3,8 +3,44 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 
 const AUDIO_ROOT_DIR = 'quran_audio';
 const BACKUP_FILE_PATH = 'quran_backup/user_state.json';
+const NATIVE_SIZES_KEY = 'quran_native_audio_sizes_v1';
 
 const resolvedNativeAudioUrls = new Map<string, string>();
+let nativeSizesCache: Record<string, number> | null = null;
+let nativeSizesSaveTimer: number | null = null;
+
+function loadNativeSizes(): Record<string, number> {
+  if (nativeSizesCache) return nativeSizesCache;
+  try {
+    const raw = localStorage.getItem(NATIVE_SIZES_KEY);
+    nativeSizesCache = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+  } catch {
+    nativeSizesCache = {};
+  }
+  return nativeSizesCache;
+}
+
+function scheduleSaveNativeSizes(): void {
+  if (nativeSizesSaveTimer !== null) return;
+  nativeSizesSaveTimer = window.setTimeout(() => {
+    nativeSizesSaveTimer = null;
+    try {
+      localStorage.setItem(NATIVE_SIZES_KEY, JSON.stringify(loadNativeSizes()));
+    } catch {
+      // ignore quota issues
+    }
+  }, 600);
+}
+
+export function getNativeAudioStorageBytes(): number {
+  const sizes = loadNativeSizes();
+  let total = 0;
+  for (const key in sizes) {
+    const v = sizes[key];
+    if (typeof v === 'number' && v > 0) total += v;
+  }
+  return total;
+}
 
 export function isNativeFilesystemAvailable(): boolean {
   try {
@@ -87,6 +123,8 @@ export async function saveNativeAudioBlob(url: string, blob: Blob): Promise<stri
   if (playable) {
     resolvedNativeAudioUrls.set(url, playable);
   }
+  loadNativeSizes()[path] = blob.size;
+  scheduleSaveNativeSizes();
   return playable;
 }
 
@@ -120,10 +158,21 @@ export async function deleteNativeAudioFile(url: string): Promise<void> {
   } catch {
     // ignore missing file
   }
+  const sizes = loadNativeSizes();
+  if (path in sizes) {
+    delete sizes[path];
+    scheduleSaveNativeSizes();
+  }
 }
 
 export async function clearAllNativeAudioFiles(): Promise<void> {
   resolvedNativeAudioUrls.clear();
+  nativeSizesCache = {};
+  try {
+    localStorage.removeItem(NATIVE_SIZES_KEY);
+  } catch {
+    // ignore
+  }
   if (!isNativeFilesystemAvailable()) return;
   try {
     await Filesystem.rmdir({

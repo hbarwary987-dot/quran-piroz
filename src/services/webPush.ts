@@ -1,7 +1,7 @@
 import { ReminderSettings } from '../data/newSections';
 import { PerPrayerMuezzins } from '../data/muezzins';
 import { CityPreset } from '../types/quran';
-import { isCapacitorAndroidApp } from './apkUpdate';
+import { isCapacitorNative } from './platform';
 import { PrayerCalculationPrefs, PrayerOffsets } from './prayerApi';
 
 export interface WebPushSyncPayload {
@@ -34,7 +34,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 
 export function isWebPushSupported(): boolean {
   return (
-    !isCapacitorAndroidApp() &&
+    !isCapacitorNative() &&
     typeof window !== 'undefined' &&
     typeof navigator !== 'undefined' &&
     'serviceWorker' in navigator &&

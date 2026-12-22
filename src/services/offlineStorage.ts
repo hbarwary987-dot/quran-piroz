@@ -9,6 +9,7 @@ import {
   clearAllNativeAudioFiles,
   deleteNativeAudioFile,
   getCachedNativeAudioUrlSync,
+  getNativeAudioStorageBytes,
   hasNativeAudioFile,
   isNativeFilesystemAvailable,
   resolveNativeAudioUrl,
@@ -215,15 +216,34 @@ export async function getCachedMushafStats(): Promise<{
   }
 
   let storageUsedMB: number | null = null;
+  let totalBytes = 0;
+  let hasAnySize = false;
   try {
     if (navigator.storage?.estimate) {
       const est = await navigator.storage.estimate();
       if (typeof est.usage === 'number') {
-        storageUsedMB = Math.round((est.usage / (1024 * 1024)) * 10) / 10;
+        totalBytes += est.usage;
+        hasAnySize = true;
       }
     }
   } catch {
     // ignore
+  }
+
+  try {
+    if (isNativeFilesystemAvailable()) {
+      const nativeBytes = getNativeAudioStorageBytes();
+      if (nativeBytes > 0) {
+        totalBytes += nativeBytes;
+        hasAnySize = true;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  if (hasAnySize) {
+    storageUsedMB = Math.round((totalBytes / (1024 * 1024)) * 10) / 10;
   }
 
   return { pagesCount, wordsCount, storageUsedMB };
@@ -490,7 +510,7 @@ export async function downloadFullMushafOffline(
 
     while (pageParam) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      const url = `https://api.quran.com/api/v4/verses/by_juz/${juz}?words=true&per_page=600&page=${pageParam}&word_fields=text_uthmani,text_uthmani_tajweed,line_number,page_number`;
+      const url = `https://api.quran.com/api/v4/verses/by_juz/${juz}?words=true&per_page=600&page=${pageParam}&word_fields=text_qpc_hafs,text_uthmani,text_uthmani_tajweed,line_number,page_number`;
       const json = await fetchJsonWithRetry<{
         verses?: Array<{
           verse_key: string;
@@ -502,6 +522,7 @@ export async function downloadFullMushafOffline(
             id: number;
             position: number;
             char_type_name: string;
+            text_qpc_hafs?: string;
             text_uthmani: string;
             text_uthmani_tajweed?: string;
             line_number?: number;
@@ -533,9 +554,10 @@ export async function downloadFullMushafOffline(
           .map((w) => {
             let resolvedAudioUrl: string | null = null;
             let fallbackAudioUrl: string | null = null;
+            const qpcWord = w.text_qpc_hafs || w.text_uthmani;
             if (w.char_type_name === 'word') {
               seqWordIdx += 1;
-              verseTextParts.push(w.text_uthmani);
+              verseTextParts.push(qpcWord);
               const wPad = String(seqWordIdx).padStart(3, '0');
               resolvedAudioUrl = `https://audios.quranwbw.com/words/${sNum}/${sPad}_${aPad}_${wPad}.mp3`;
               fallbackAudioUrl = `https://audio.qurancdn.com/wbw/${sPad}_${aPad}_${wPad}.mp3`;
@@ -543,8 +565,8 @@ export async function downloadFullMushafOffline(
             return {
               id: w.id,
               position: w.position,
-              textUthmani: w.text_uthmani,
-              textTajweed: w.text_uthmani_tajweed ?? w.text_uthmani,
+              textUthmani: qpcWord,
+              textTajweed: w.text_uthmani_tajweed ?? qpcWord,
               audioUrl: resolvedAudioUrl,
               fallbackAudioUrl,
               transliteration: w.transliteration?.text ?? '',
@@ -691,11 +713,61 @@ export function getSurahAudioUrls(surahNumber: number, reciterId: string): strin
   return urls;
 }
 
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; code?: number; message?: string };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014 ||
+    (typeof e.message === 'string' && /quota/i.test(e.message))
+  );
+}
+
+async function runWithConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  signal: AbortSignal | undefined,
+  worker: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  let nextIdx = 0;
+  let firstErr: unknown = null;
+  let hasErr = false;
+  const workerCount = Math.max(1, Math.min(concurrency, items.length));
+
+  const runWorker = async () => {
+    while (!hasErr) {
+      if (signal?.aborted) {
+        hasErr = true;
+        firstErr = new DOMException('Aborted', 'AbortError');
+        return;
+      }
+      const current = nextIdx++;
+      if (current >= items.length) return;
+      try {
+        await worker(items[current], current);
+      } catch (err) {
+        if (!hasErr) {
+          hasErr = true;
+          firstErr = err;
+        }
+        return;
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  if (hasErr) throw firstErr;
+}
+
 async function fetchAndCacheAudioWithRetry(
   cache: Cache | null,
   url: string,
   signal?: AbortSignal,
-  retries = 2
+  retries = 2,
+  timeoutMs = 14000
 ): Promise<void> {
   const useNative = isNativeFilesystemAvailable();
   if (useNative && (await hasNativeAudioFile(url))) return;
@@ -705,7 +777,9 @@ async function fetchAndCacheAudioWithRetry(
       if (useNative) {
         try {
           const blob = await existing.blob();
-          await saveNativeAudioBlob(url, blob);
+          if (blob.size >= 100) {
+            await saveNativeAudioBlob(url, blob);
+          }
         } catch {
           // re-fetch below if migration fails
         }
@@ -719,30 +793,56 @@ async function fetchAndCacheAudioWithRetry(
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(), timeoutMs);
+    const onExternalAbort = () => timeoutController.abort();
+    signal?.addEventListener('abort', onExternalAbort, { once: true });
+
     try {
-      const res = await fetch(url, { mode: 'cors', signal });
+      const res = await fetch(url, { mode: 'cors', signal: timeoutController.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (blob.size < 100) throw new Error('Empty audio payload');
       if (useNative) {
-        const blob = await res.blob();
         const saved = await saveNativeAudioBlob(url, blob);
         if (saved) return;
         if (cache) {
-          await cache.put(url, new Response(blob, { headers: res.headers }));
+          await cache.put(
+            url,
+            new Response(blob, {
+              status: 200,
+              headers: {
+                'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg',
+              },
+            })
+          );
           return;
         }
         throw new Error('Failed to save audio to native Directory.Data');
       }
       if (cache) {
-        await cache.put(url, res);
+        await cache.put(
+          url,
+          new Response(blob, {
+            status: 200,
+            headers: {
+              'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg',
+            },
+          })
+        );
         return;
       }
       throw new Error('Audio storage unavailable');
     } catch (err) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      if (isQuotaExceededError(err)) throw err;
       lastErr = err;
       if (attempt < retries) {
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+        await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
       }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onExternalAbort);
     }
   }
   throw lastErr;
@@ -799,8 +899,9 @@ async function getSurahWordPenEntries(
             }
           }
         }
-      } catch {
-        // ignore optional word fetch error
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        // ignore optional word fetch error for missing page
       }
     }
   }
@@ -812,25 +913,28 @@ async function cacheWordPenEntryBestEffort(
   cache: Cache | null,
   entry: { primary: string; fallback?: string | null },
   signal?: AbortSignal
-): Promise<void> {
+): Promise<boolean> {
   const useNative = isNativeFilesystemAvailable();
-  if (useNative && (await hasNativeAudioFile(entry.primary))) return;
-  if (cache && (await cache.match(entry.primary))) return;
-  if (entry.fallback) {
-    if (useNative && (await hasNativeAudioFile(entry.fallback))) return;
-    if (cache && (await cache.match(entry.fallback))) return;
-  }
+  if (useNative && (await hasNativeAudioFile(entry.primary))) return true;
+  if (cache && (await cache.match(entry.primary))) return true;
   try {
-    await fetchAndCacheAudioWithRetry(cache, entry.primary, signal, 1);
+    await fetchAndCacheAudioWithRetry(cache, entry.primary, signal, 1, 9000);
+    return true;
   } catch (err) {
     if (signal?.aborted) throw err;
+    if (isQuotaExceededError(err)) throw err;
     if (entry.fallback) {
+      if (useNative && (await hasNativeAudioFile(entry.fallback))) return true;
+      if (cache && (await cache.match(entry.fallback))) return true;
       try {
-        await fetchAndCacheAudioWithRetry(cache, entry.fallback, signal, 1);
+        await fetchAndCacheAudioWithRetry(cache, entry.fallback, signal, 1, 9000);
+        return true;
       } catch (fbErr) {
         if (signal?.aborted) throw fbErr;
+        if (isQuotaExceededError(fbErr)) throw fbErr;
       }
     }
+    return false;
   }
 }
 
@@ -861,19 +965,34 @@ export async function downloadSurahAudioOffline(
 
   const total = ayahUrls.length + wordEntries.length;
   let completed = 0;
-  onProgress(0, 0, total);
+  let lastEmit = 0;
+  const emitProgress = (force = false) => {
+    const now = Date.now();
+    if (force || now - lastEmit >= 120 || completed >= total) {
+      lastEmit = now;
+      onProgress(Math.round((completed / Math.max(1, total)) * 100), completed, total);
+    }
+  };
+  emitProgress(true);
 
-  const CONCURRENCY = 8;
-  for (let i = 0; i < ayahUrls.length; i += CONCURRENCY) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const slice = ayahUrls.slice(i, i + CONCURRENCY);
-    await Promise.all(
-      slice.map(async (url) => {
-        await fetchAndCacheAudioWithRetry(cache, url, signal, 2);
-        completed += 1;
-        onProgress(Math.round((completed / Math.max(1, total)) * 100), completed, total);
-      })
-    );
+  const failedAyahUrls: string[] = [];
+  await runWithConcurrency(ayahUrls, 8, signal, async (url) => {
+    try {
+      await fetchAndCacheAudioWithRetry(cache, url, signal, 2, 14000);
+      completed += 1;
+      emitProgress();
+    } catch (err) {
+      if (signal?.aborted || isQuotaExceededError(err)) throw err;
+      failedAyahUrls.push(url);
+    }
+  });
+
+  if (failedAyahUrls.length > 0) {
+    await runWithConcurrency(failedAyahUrls, 4, signal, async (url) => {
+      await fetchAndCacheAudioWithRetry(cache, url, signal, 2, 18000);
+      completed += 1;
+      emitProgress();
+    });
   }
 
   const folder = normalizeOfflineReciterId(reciterId);
@@ -884,20 +1003,14 @@ export async function downloadSurahAudioOffline(
   saveOfflineAudioMap(map);
 
   if (includeWordPenAudio && wordEntries.length > 0) {
-    const WORD_CONCURRENCY = 12;
-    for (let i = 0; i < wordEntries.length; i += WORD_CONCURRENCY) {
-      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      const slice = wordEntries.slice(i, i + WORD_CONCURRENCY);
-      await Promise.all(
-        slice.map(async (entry) => {
-          await cacheWordPenEntryBestEffort(cache, entry, signal);
-          completed += 1;
-          onProgress(Math.round((completed / Math.max(1, total)) * 100), completed, total);
-        })
-      );
-    }
+    await runWithConcurrency(wordEntries, 12, signal, async (entry) => {
+      await cacheWordPenEntryBestEffort(cache, entry, signal);
+      completed += 1;
+      emitProgress();
+    });
     markWordPenSurahDownloaded(surahNumber);
   }
+  emitProgress(true);
 }
 
 export interface BatchOfflineAudioProgress {
@@ -907,6 +1020,8 @@ export interface BatchOfflineAudioProgress {
   surahNameAr: string;
   doneSurahs: number;
   totalSurahs: number;
+  itemDone?: number;
+  itemTotal?: number;
 }
 
 export async function downloadAllSurahsForReciterOffline(
@@ -942,6 +1057,17 @@ export async function downloadAllSurahsForReciterOffline(
 
   const audioWeight = includeWordPenAudio ? 55 : 100;
   const wordPenWeight = includeWordPenAudio ? 45 : 0;
+  let maxPct = 0;
+  let lastEmit = 0;
+  const emitThrottled = (payload: BatchOfflineAudioProgress, force = false) => {
+    const safePct = Math.min(100, Math.max(maxPct, payload.percent));
+    maxPct = safePct;
+    const now = Date.now();
+    if (force || now - lastEmit >= 120 || safePct === 100) {
+      lastEmit = now;
+      onProgress({ ...payload, percent: safePct });
+    }
+  };
 
   // Stage 1: Download Ayah recitations for all 114 Surahs first (fast & unlocks full 114-surah playback)
   for (let idx = 0; idx < SURAHS.length; idx++) {
@@ -949,40 +1075,69 @@ export async function downloadAllSurahsForReciterOffline(
     const surah = SURAHS[idx];
     if (downloadedAudioSet.has(surah.number)) {
       const pct = Math.round((completedAyahFiles / totalAyahFiles) * audioWeight);
-      onProgress({
-        percent: pct,
-        phase: 'audio',
-        surahNumber: surah.number,
-        surahNameAr: surah.nameAr,
-        doneSurahs: idx + 1,
-        totalSurahs: SURAHS.length,
-      });
+      emitThrottled(
+        {
+          percent: pct,
+          phase: 'audio',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx + 1,
+          totalSurahs: SURAHS.length,
+        },
+        idx === SURAHS.length - 1
+      );
       continue;
     }
 
     const ayahUrls = getSurahAudioUrls(surah.number, reciterId);
-    const CONCURRENCY = 10;
-    for (let i = 0; i < ayahUrls.length; i += CONCURRENCY) {
-      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      const slice = ayahUrls.slice(i, i + CONCURRENCY);
-      await Promise.all(
-        slice.map(async (url) => {
-          await fetchAndCacheAudioWithRetry(cache, url, signal, 2);
-          completedAyahFiles += 1;
-          const pct = Math.min(
-            audioWeight,
-            Math.round((completedAyahFiles / totalAyahFiles) * audioWeight)
-          );
-          onProgress({
-            percent: pct,
-            phase: 'audio',
-            surahNumber: surah.number,
-            surahNameAr: surah.nameAr,
-            doneSurahs: idx,
-            totalSurahs: SURAHS.length,
-          });
-        })
-      );
+    const failedUrls: string[] = [];
+    let surahDone = 0;
+
+    await runWithConcurrency(ayahUrls, 10, signal, async (url) => {
+      try {
+        await fetchAndCacheAudioWithRetry(cache, url, signal, 2, 14000);
+        completedAyahFiles += 1;
+        surahDone += 1;
+        const pct = Math.min(
+          audioWeight,
+          Math.round((completedAyahFiles / totalAyahFiles) * audioWeight)
+        );
+        emitThrottled({
+          percent: pct,
+          phase: 'audio',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx,
+          totalSurahs: SURAHS.length,
+          itemDone: surahDone,
+          itemTotal: ayahUrls.length,
+        });
+      } catch (err) {
+        if (signal?.aborted || isQuotaExceededError(err)) throw err;
+        failedUrls.push(url);
+      }
+    });
+
+    if (failedUrls.length > 0) {
+      await runWithConcurrency(failedUrls, 4, signal, async (url) => {
+        await fetchAndCacheAudioWithRetry(cache, url, signal, 2, 18000);
+        completedAyahFiles += 1;
+        surahDone += 1;
+        const pct = Math.min(
+          audioWeight,
+          Math.round((completedAyahFiles / totalAyahFiles) * audioWeight)
+        );
+        emitThrottled({
+          percent: pct,
+          phase: 'audio',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx,
+          totalSurahs: SURAHS.length,
+          itemDone: surahDone,
+          itemTotal: ayahUrls.length,
+        });
+      });
     }
 
     downloadedAudioSet.add(surah.number);
@@ -994,46 +1149,89 @@ export async function downloadAllSurahsForReciterOffline(
     onSurahCommitted?.();
   }
 
-  // Stage 2: Optional Word-Pen audio across all 114 Surahs (resumable per Surah)
+  // Stage 2: Optional Word-Pen audio across all 114 Surahs (resumable per Surah, weighted by Ayah count so big Surahs move smoothly)
   if (includeWordPenAudio) {
     const wordPenDoneSet = new Set<number>(getOfflineWordPenSurahs());
+    const surahWeights = SURAHS.map((s) => Math.max(1, s.ayahCount));
+    const totalWeight = surahWeights.reduce((sum, w) => sum + w, 0);
+    let completedWeight = SURAHS.reduce(
+      (sum, s, i) => sum + (wordPenDoneSet.has(s.number) ? surahWeights[i] : 0),
+      0
+    );
+
     for (let idx = 0; idx < SURAHS.length; idx++) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const surah = SURAHS[idx];
+      const thisWeight = surahWeights[idx];
       if (wordPenDoneSet.has(surah.number)) {
-        const pct = audioWeight + Math.round(((idx + 1) / SURAHS.length) * wordPenWeight);
-        onProgress({
-          percent: Math.min(100, pct),
-          phase: 'wordpen',
-          surahNumber: surah.number,
-          surahNameAr: surah.nameAr,
-          doneSurahs: idx + 1,
-          totalSurahs: SURAHS.length,
-        });
+        const pct = audioWeight + Math.round((completedWeight / totalWeight) * wordPenWeight);
+        emitThrottled(
+          {
+            percent: Math.min(100, pct),
+            phase: 'wordpen',
+            surahNumber: surah.number,
+            surahNameAr: surah.nameAr,
+            doneSurahs: idx + 1,
+            totalSurahs: SURAHS.length,
+          },
+          idx === SURAHS.length - 1
+        );
         continue;
       }
 
       const entries = await getSurahWordPenEntries(surah.number, signal);
-      const WORD_CONCURRENCY = 12;
-      for (let i = 0; i < entries.length; i += WORD_CONCURRENCY) {
-        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-        const slice = entries.slice(i, i + WORD_CONCURRENCY);
-        await Promise.all(slice.map((entry) => cacheWordPenEntryBestEffort(cache, entry, signal)));
-        const subProgress = entries.length > 0 ? (i + slice.length) / entries.length : 1;
-        const pct =
-          audioWeight + Math.round(((idx + subProgress) / SURAHS.length) * wordPenWeight);
-        onProgress({
-          percent: Math.min(100, pct),
+      let wordDone = 0;
+      const wordTotal = entries.length;
+
+      emitThrottled(
+        {
+          percent: audioWeight + Math.round((completedWeight / totalWeight) * wordPenWeight),
           phase: 'wordpen',
           surahNumber: surah.number,
           surahNameAr: surah.nameAr,
           doneSurahs: idx,
           totalSurahs: SURAHS.length,
-        });
-      }
+          itemDone: 0,
+          itemTotal: wordTotal,
+        },
+        true
+      );
 
+      await runWithConcurrency(entries, 12, signal, async (entry) => {
+        await cacheWordPenEntryBestEffort(cache, entry, signal);
+        wordDone += 1;
+        const subProgress = wordTotal > 0 ? wordDone / wordTotal : 1;
+        const pct =
+          audioWeight +
+          Math.round(((completedWeight + subProgress * thisWeight) / totalWeight) * wordPenWeight);
+        emitThrottled({
+          percent: Math.min(99, pct),
+          phase: 'wordpen',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx,
+          totalSurahs: SURAHS.length,
+          itemDone: wordDone,
+          itemTotal: wordTotal,
+        });
+      });
+
+      completedWeight += thisWeight;
       wordPenDoneSet.add(surah.number);
       markWordPenSurahDownloaded(surah.number);
+      emitThrottled(
+        {
+          percent: audioWeight + Math.round((completedWeight / totalWeight) * wordPenWeight),
+          phase: 'wordpen',
+          surahNumber: surah.number,
+          surahNameAr: surah.nameAr,
+          doneSurahs: idx + 1,
+          totalSurahs: SURAHS.length,
+          itemDone: wordTotal,
+          itemTotal: wordTotal,
+        },
+        true
+      );
       onSurahCommitted?.();
     }
   }

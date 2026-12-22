@@ -3,6 +3,7 @@ import { Mic, Pause, Play, Repeat, SkipBack, SkipForward, Volume2, X } from 'luc
 import { AyahData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import { RECITERS, SURAHS } from '../data/surahs';
+import { toArabicIndicNumber } from '../services/quranApi';
 
 interface AudioPlayerBarProps {
   currentAyah: AyahData | null;
@@ -82,7 +83,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs sm:text-sm font-semibold text-[#f4f1e8] truncate group-hover:text-[#efd077] transition-colors">
-                سورة {surah?.nameAr} · {t.ayahsLabel} {currentAyah.numberInSurah}
+                سورة {surah?.nameAr} · {t.ayahsLabel === 'ئایەت' ? 'ئایەتا' : t.ayahsLabel}{' '}
+                {toArabicIndicNumber(currentAyah.numberInSurah)}
               </p>
               <p className="hidden sm:block text-xs text-[#9cb0a3] truncate">
                 {reciterName} ({reciter.styleAr})

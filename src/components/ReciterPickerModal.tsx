@@ -127,7 +127,7 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
         </div>
 
         {/* Scrollable Reciter Cards */}
-        <div className="p-3 sm:p-4 overflow-y-auto space-y-2">
+        <div className="p-3 sm:p-4 pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto space-y-2">
           {filteredReciters.length === 0 ? (
             <p className="text-center text-xs text-[#9eb3a6] py-8">
               چ قورئان خوین ب ڤی ناڤی نەهاتنە دیتن

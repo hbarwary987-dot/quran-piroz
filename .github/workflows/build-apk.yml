@@ -37,6 +37,8 @@ jobs:
         run: npm run build
 
       - name: Add and sync Android platform
+        env:
+          PLAY_STORE_BUILD: ${{ vars.PLAY_STORE_BUILD }}
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
@@ -49,9 +51,14 @@ jobs:
               const fs = require("fs");
               const file = "android/app/src/main/AndroidManifest.xml";
               let xml = fs.readFileSync(file, "utf8");
+              const isPlayStore = process.env.PLAY_STORE_BUILD === "true";
               const perms = [
-                "android.permission.USE_EXACT_ALARM",
-                "android.permission.VIBRATE"
+                "android.permission.POST_NOTIFICATIONS",
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+                "android.permission.WAKE_LOCK",
+                "android.permission.SCHEDULE_EXACT_ALARM",
+                "android.permission.VIBRATE",
+                ...(isPlayStore ? [] : ["android.permission.USE_EXACT_ALARM"]),
               ];
               for (const p of perms) {
                 if (!xml.includes(p)) {
@@ -123,7 +130,7 @@ jobs:
             }
 
             // 4. Log resolved Capacitor plugin versions
-            for (const pkg of ["@capacitor/core", "@capacitor/android", "@capacitor/filesystem", "@capacitor/local-notifications"]) {
+            for (const pkg of ["@capacitor/core", "@capacitor/android", "@capacitor/app", "@capacitor/filesystem", "@capacitor/haptics", "@capacitor/local-notifications", "@capacitor/splash-screen", "@capacitor/status-bar"]) {
               try {
                 console.log(pkg, require(`./node_modules/${pkg}/package.json`).version);
               } catch {}
@@ -189,8 +196,59 @@ jobs:
           name: quran-piroz-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Build Signed Release APK & AAB (when secrets configured)
+        id: release_build
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "built=false" >> "$GITHUB_OUTPUT"
+            echo "No release keystore configured; keeping debug APK build."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+          cat << 'EOF' >> android/app/build.gradle
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("release-keystore.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF
+          cd android
+          ./gradlew assembleRelease bundleRelease -Pkotlin_version=2.2.20 -PkotlinxCoroutinesVersion=1.10.2 --no-daemon --stacktrace
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Signed Release Artifacts
+        if: steps.release_build.outputs.built == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-piroz-release
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+
       - name: Prepare Release APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk quran-piroz.apk
+        run: |
+          if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk quran-piroz.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk quran-piroz.apk
+          fi
 
       - name: Publish Permanent Release
         uses: softprops/action-gh-release@v2

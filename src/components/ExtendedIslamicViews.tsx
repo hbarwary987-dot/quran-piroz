@@ -227,7 +227,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                   {step.arabic && (
                     <p
                       dir="rtl"
-                      className="font-quran text-xl sm:text-2xl text-[#fae6a2] bg-[#061511]/90 px-4 py-3.5 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
+                      className="font-quran font-normal text-xl sm:text-2xl text-[#fae6a2] bg-[#061511]/90 px-4 py-3.5 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
                     >
                       {step.arabic}
                     </p>
@@ -296,7 +296,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                 {step.arabic && (
                   <p
                     dir="rtl"
-                    className="font-quran text-xl sm:text-2xl text-[#fae6a2] bg-[#061511]/90 px-4 py-3.5 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
+                    className="font-quran font-normal text-xl sm:text-2xl text-[#fae6a2] bg-[#061511]/90 px-4 py-3.5 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
                   >
                     {step.arabic}
                   </p>

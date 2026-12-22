@@ -487,7 +487,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-6">
       <SectionHeader
-        title="کتێبا ژیانناما پێغەمبەری ﷺ و ٩٩ ناڤێن خودێ"
+        title="پەرتووکا ژیانناما پێغەمبەری ﷺ و ٩٩ ناڤێن خودێ"
         subtitle="پەرتووکا «ژیاننامەیا پێغەمبەرێ خودێ ﷺ» یا مامۆستا تەحسین ئیبراهیم دوسکی (لاپەڕ ب لاپەڕ) دگەل أسماء الله الحسنى"
         icon={<BookOpen className="w-6 h-6" />}
         onBack={onBack}
@@ -504,7 +504,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>کتێبا ژیاننامێ (م. تەحسین دوسکی)</span>
+            <span>پەرتووکا ژیاننامێ (م. تەحسین دوسکی)</span>
           </button>
           <button
             type="button"
@@ -613,7 +613,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
-                <span>ناڤەرۆکا کتێبێ ({toArabicIndicNumber(totalBookPages)} لاپەڕ)</span>
+                <span>ناڤەرۆکا پەرتووکێ ({toArabicIndicNumber(totalBookPages)} لاپەڕ)</span>
               </button>
 
               <button
@@ -629,7 +629,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                 ) : (
                   <>
                     <Sun className="w-3.5 h-3.5 text-[#efd077]" />
-                    <span>کاغەزا کتێبێ</span>
+                    <span>کاغەزا پەرتووکێ</span>
                   </>
                 )}
               </button>
@@ -669,7 +669,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
           {tocOpen && (
             <div className="emerald-card rounded-2xl p-4 space-y-2.5 border border-[#e4ba5a]/45">
               <p className="text-xs font-bold text-[#efd077]">
-                پێڕست و دەرگەهێن کتێبێ — کلیکێ ل سەر هەر لاپەڕەکی بکە:
+                پێڕست و دەرگەهێن پەرتووکێ — کلیکێ ل سەر هەر لاپەڕەکی بکە:
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {SEERAH_BOOK_PAGES.map((pg) => {
@@ -723,7 +723,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
               <progress
                 value={progressPct}
                 max={100}
-                aria-label="پێشڤەچوونا خاندنا کتێبێ"
+                aria-label="پێشڤەچوونا خاندنا پەرتووکێ"
                 className="block w-full h-1.5 rounded-t-full overflow-hidden bg-black/15 accent-[#d7b264] [&::-webkit-progress-bar]:bg-black/15 [&::-webkit-progress-value]:bg-[#c8a951] [&::-moz-progress-bar]:bg-[#c8a951]"
               />
 

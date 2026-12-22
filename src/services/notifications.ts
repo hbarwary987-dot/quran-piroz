@@ -1,5 +1,5 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { isCapacitorAndroidApp } from './apkUpdate';
+import { isCapacitorAndroid, isCapacitorNative } from './platform';
 import { CityPreset } from '../types/quran';
 import { ReminderSettings } from '../data/newSections';
 import { formatTime12h, getMuezzinForPrayer } from '../data/muezzins';
@@ -49,7 +49,7 @@ export async function showAppNotification(
   body: string,
   tag?: string
 ): Promise<boolean> {
-  if (isCapacitorAndroidApp()) {
+  if (isCapacitorNative()) {
     try {
       const perm = await LocalNotifications.checkPermissions();
       if (perm.display === 'granted') {
@@ -65,7 +65,9 @@ export async function showAppNotification(
               id,
               title,
               body,
-              channelId: tag?.startsWith('adhan-') ? 'adhan_v2_silent' : 'quran_reminders_v2',
+              ...(isCapacitorAndroid()
+                ? { channelId: tag?.startsWith('adhan-') ? 'adhan_v2_silent' : 'quran_reminders_v2' }
+                : {}),
               foreground: true,
               autoCancel: true,
             },
@@ -137,7 +139,7 @@ export async function syncBrowserNotificationSchedules(params: {
   muezzinId: string;
   reminderSettings: ReminderSettings;
 }): Promise<number> {
-  if (isCapacitorAndroidApp()) return 0;
+  if (isCapacitorNative()) return 0;
   const TriggerCtor = getTimestampTriggerCtor();
   if (!TriggerCtor) return 0;
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return 0;

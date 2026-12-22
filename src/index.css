@@ -32,6 +32,7 @@
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23d7b264' stroke-opacity='0.045' stroke-width='0.9'%3E%3Cpolygon points='48,6 60,36 90,48 60,60 48,90 36,60 6,48 36,36'/%3E%3Crect x='24' y='24' width='48' height='48' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='11'/%3E%3C/g%3E%3C/svg%3E");
     color: #f5f1e8;
     min-height: 100vh;
+    min-height: 100dvh;
     overscroll-behavior-y: contain;
     transition: background-color 180ms ease, color 180ms ease;
   }
@@ -754,26 +755,136 @@ button:active svg {
   will-change: transform, opacity;
 }
 
-@keyframes balconyIncenseRise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.55) rotate(-4deg);
+@keyframes mabkharaEmberPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.93);
   }
   22% {
-    opacity: 0.42;
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.04);
   }
-  58% {
-    opacity: 0.28;
-    transform: translate3d(8px, -38px, 0) scale(1.08) rotate(5deg);
+  44% {
+    opacity: 0.68;
+    transform: translate(-50%, -50%) scale(0.91);
   }
-  100% {
-    opacity: 0;
-    transform: translate3d(-6px, -88px, 0) scale(1.55) rotate(-3deg);
+  68% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  84% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(0.96);
   }
 }
 
+@keyframes mabkharaCoalSpark {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate3d(-1px, -5px, 0) scale(1);
+  }
+  58% {
+    opacity: 0.55;
+    transform: translate3d(2px, -16px, 0) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-2px, -28px, 0) scale(0.2);
+  }
+}
+
+@keyframes mabkharaRibbonFlow {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scaleX(0.78) scaleY(0.72);
+  }
+  16% {
+    opacity: 0.72;
+  }
+  48% {
+    opacity: 0.54;
+    transform: translate3d(-5px, -26px, 0) scaleX(1.12) scaleY(1.04);
+  }
+  78% {
+    opacity: 0.24;
+    transform: translate3d(6px, -62px, 0) scaleX(1.36) scaleY(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-3px, -96px, 0) scaleX(1.62) scaleY(1.24);
+  }
+}
+
+@keyframes balconyIncenseRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.32, 0.45) rotate(-8deg);
+  }
+  14% {
+    opacity: 0.62;
+  }
+  42% {
+    opacity: 0.46;
+    transform: translate3d(-7px, -42px, 0) scale(0.95, 1.05) rotate(11deg);
+  }
+  70% {
+    opacity: 0.26;
+    transform: translate3d(10px, -92px, 0) scale(1.55, 1.32) rotate(-14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4px, -142px, 0) scale(2.2, 1.65) rotate(8deg);
+  }
+}
+
+@keyframes balconyIncenseRiseAlt {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.28, 0.42) rotate(10deg);
+  }
+  16% {
+    opacity: 0.55;
+  }
+  46% {
+    opacity: 0.4;
+    transform: translate3d(8px, -48px, 0) scale(1.08, 1.08) rotate(-10deg);
+  }
+  74% {
+    opacity: 0.2;
+    transform: translate3d(-9px, -98px, 0) scale(1.7, 1.38) rotate(13deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(5px, -148px, 0) scale(2.35, 1.7) rotate(-7deg);
+  }
+}
+
+.mabkhara-ember-glow {
+  animation: mabkharaEmberPulse 3.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.mabkhara-coal-spark {
+  animation: mabkharaCoalSpark 3.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.mabkhara-ribbon-wisp {
+  animation: mabkharaRibbonFlow 6.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .balcony-incense-wisp {
-  animation: balconyIncenseRise 7.6s ease-in-out infinite;
+  animation: balconyIncenseRise 8.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.balcony-incense-wisp-alt {
+  animation: balconyIncenseRiseAlt 9.2s ease-in-out infinite;
   will-change: transform, opacity;
 }
 

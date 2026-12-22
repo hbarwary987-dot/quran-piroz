@@ -21,6 +21,7 @@ import {
 import { Tasbih3DHeroCard } from './Tasbih3DHeroCard';
 import { UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
+import { triggerLightHaptic, triggerSuccessHaptic } from '../services/platform';
 import {
   AFTER_PRAYER_AND_SLEEP_ADHKAR,
   DhikrItem,
@@ -247,9 +248,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
         setRounds((r) => r + 1);
       }
       if (soundEnabled) playSubtleClickChime(true);
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        navigator.vibrate([25, 35, 25]);
-      }
+      triggerSuccessHaptic();
 
       if (autoAdvance) {
         setCount(activeTarget);
@@ -271,9 +270,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
     } else {
       setCount(next);
       if (soundEnabled) playSubtleClickChime(false);
-      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        navigator.vibrate(16);
-      }
+      triggerLightHaptic();
     }
   };
 
@@ -391,7 +388,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                   </div>
                 </div>
 
-                <p dir="rtl" className="font-quran text-2xl sm:text-[27px] text-white leading-[2.15]">
+                <p dir="rtl" className="font-quran font-normal text-2xl sm:text-[27px] text-white leading-[2.15]">
                   {item.arabic}
                 </p>
 
@@ -415,8 +412,10 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                       setDhikrCounts((prev) => ({ ...prev, [item.id]: next }));
                       onIncrementLifetimeTasbih();
                       if (soundEnabled) playSubtleClickChime(next >= item.target);
-                      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-                        navigator.vibrate(next >= item.target ? [25, 35, 25] : 14);
+                      if (next >= item.target) {
+                        triggerSuccessHaptic();
+                      } else {
+                        triggerLightHaptic();
                       }
                     }}
                     className={`flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap ${
@@ -696,7 +695,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <p
                             dir="rtl"
-                            className={`font-quran text-lg sm:text-xl leading-relaxed ${
+                            className={`font-quran font-normal text-lg sm:text-xl leading-relaxed ${
                               active ? 'text-[#f4d787]' : 'text-white'
                             }`}
                           >

@@ -8,7 +8,11 @@ import {
   fetchPrayerTimesRangeByCity,
   shiftTimeHHMM,
 } from './prayerApi';
-import { isCapacitorAndroidApp } from './apkUpdate';
+import {
+  isCapacitorAndroid,
+  isCapacitorIOS,
+  isCapacitorNative,
+} from './platform';
 
 const NATIVE_SCHEDULE_MIN_ID = 10000;
 const NATIVE_SCHEDULE_MAX_ID = 29999;
@@ -67,7 +71,7 @@ function subtractMinutes(date: Date, mins: number): Date {
 }
 
 async function ensureAndroidChannels(): Promise<void> {
-  if (!isCapacitorAndroidApp()) return;
+  if (!isCapacitorAndroid()) return;
 
   const uniqueAdhanChannels = new Map<string, { name: string; sound: string }>();
   for (const m of MUEZZIN_LIST) {
@@ -135,7 +139,7 @@ async function ensureAndroidChannels(): Promise<void> {
 }
 
 export async function getNativeNotificationDiagnostics(): Promise<NativeNotificationDiagnostics> {
-  if (!isCapacitorAndroidApp()) {
+  if (!isCapacitorNative()) {
     const webPerm =
       typeof Notification !== 'undefined'
         ? (Notification.permission === 'default' ? 'prompt' : Notification.permission)
@@ -148,12 +152,15 @@ export async function getNativeNotificationDiagnostics(): Promise<NativeNotifica
     };
   }
 
+  const isIOS = isCapacitorIOS();
   try {
     const [perm, exact, pending] = await Promise.all([
       LocalNotifications.checkPermissions(),
-      LocalNotifications.checkExactNotificationSetting().catch(() => ({
-        exact_alarm: 'unknown' as const,
-      })),
+      isIOS
+        ? Promise.resolve({ exact_alarm: 'granted' as const })
+        : LocalNotifications.checkExactNotificationSetting().catch(() => ({
+            exact_alarm: 'unknown' as const,
+          })),
       LocalNotifications.getPending().catch(() => ({ notifications: [] })),
     ]);
 
@@ -187,7 +194,7 @@ export async function getNativeNotificationDiagnostics(): Promise<NativeNotifica
 export async function requestNativeNotificationAndExactAlarmPermissions(
   openExactAlarmSettingsIfNeeded = true
 ): Promise<NativeNotificationDiagnostics> {
-  if (!isCapacitorAndroidApp()) {
+  if (!isCapacitorNative()) {
     return getNativeNotificationDiagnostics();
   }
 
@@ -196,7 +203,7 @@ export async function requestNativeNotificationAndExactAlarmPermissions(
     if (perm.display !== 'granted') {
       await LocalNotifications.requestPermissions();
     }
-    if (openExactAlarmSettingsIfNeeded) {
+    if (openExactAlarmSettingsIfNeeded && isCapacitorAndroid()) {
       const exact = await LocalNotifications.checkExactNotificationSetting().catch(() => ({
         exact_alarm: 'granted',
       }));
@@ -212,7 +219,7 @@ export async function requestNativeNotificationAndExactAlarmPermissions(
 }
 
 export async function cancelNativeNotificationById(id: number): Promise<void> {
-  if (!isCapacitorAndroidApp()) return;
+  if (!isCapacitorNative()) return;
   try {
     await LocalNotifications.cancel({ notifications: [{ id }] });
   } catch {
@@ -228,7 +235,7 @@ export async function syncNativePrayerAndReminderSchedules(params: {
   reminderSettings: ReminderSettings;
   promptPermissionsIfMissing?: boolean;
 }): Promise<number> {
-  if (!isCapacitorAndroidApp()) return 0;
+  if (!isCapacitorNative()) return 0;
 
   try {
     let perm = await LocalNotifications.checkPermissions();
@@ -238,12 +245,15 @@ export async function syncNativePrayerAndReminderSchedules(params: {
       if (perm.display !== 'granted') return 0;
     }
 
+    const isAndroid = isCapacitorAndroid();
     await ensureAndroidChannels();
 
-    const exactStatus = await LocalNotifications.checkExactNotificationSetting().catch(() => ({
-      exact_alarm: 'denied',
-    }));
-    const canUseExact = exactStatus.exact_alarm === 'granted';
+    const exactStatus = isAndroid
+      ? await LocalNotifications.checkExactNotificationSetting().catch(() => ({
+          exact_alarm: 'denied',
+        }))
+      : { exact_alarm: 'granted' };
+    const canUseExact = isAndroid && exactStatus.exact_alarm === 'granted';
 
     // Cancel previously scheduled prayer/reminder notifications in our ID range
     const pending = await LocalNotifications.getPending().catch(() => ({ notifications: [] }));
@@ -276,13 +286,17 @@ export async function syncNativePrayerAndReminderSchedules(params: {
             id: computePrayerNotificationId(day.dateISO, p.key, 'adhan'),
             title: `دەمێ بانگێ ${p.label} هات`,
             body: `${params.city.nameKu} (${timeLabel}) · ${prayerMuezzin.nameKu}`,
-            channelId: params.autoAdhanEnabled
-              ? prayerMuezzin.androidChannelId
-              : SILENT_ADHAN_CHANNEL_ID,
-            sound: params.autoAdhanEnabled ? prayerMuezzin.androidSound : undefined,
+            ...(isAndroid
+              ? {
+                  channelId: params.autoAdhanEnabled
+                    ? prayerMuezzin.androidChannelId
+                    : SILENT_ADHAN_CHANNEL_ID,
+                  sound: params.autoAdhanEnabled ? prayerMuezzin.androidSound : undefined,
+                  isExactNotification: canUseExact,
+                }
+              : {}),
             foreground: true,
             autoCancel: true,
-            isExactNotification: canUseExact,
             schedule: {
               at: prayerDate,
               allowWhileIdle: true,
@@ -306,10 +320,14 @@ export async function syncNativePrayerAndReminderSchedules(params: {
               id: computePrayerNotificationId(day.dateISO, p.key, 'lead'),
               title: `پێش بانگێ ${p.label} (${params.reminderSettings.prayerLeadMinutes} خولەک)`,
               body: `${params.city.nameKu} · نڤێژ دێ ل دەمژمێر ${formatTime12h(hhmm)} هێت`,
-              channelId: REMINDER_CHANNEL_ID,
+              ...(isAndroid
+                ? {
+                    channelId: REMINDER_CHANNEL_ID,
+                    isExactNotification: canUseExact,
+                  }
+                : {}),
               foreground: true,
               autoCancel: true,
-              isExactNotification: canUseExact,
               schedule: {
                 at: leadDate,
                 allowWhileIdle: true,
@@ -337,10 +355,14 @@ export async function syncNativePrayerAndReminderSchedules(params: {
             id: 25000 + numericDay * 3 + 1,
             title: 'دەمێ زیکرێن سپێدێ یە',
             body: 'زیکرێن سپێدێ بخوینە دا خودێ تە بپارێزیت و بەرەکەتێ بێخیتە ڕۆژا تە',
-            channelId: REMINDER_CHANNEL_ID,
+            ...(isAndroid
+              ? {
+                  channelId: REMINDER_CHANNEL_ID,
+                  isExactNotification: canUseExact,
+                }
+              : {}),
             foreground: true,
             autoCancel: true,
-            isExactNotification: canUseExact,
             schedule: { at: morningDate, allowWhileIdle: true },
             extra: { type: 'reminder', actionTab: 'adhkar' },
           });
@@ -359,10 +381,14 @@ export async function syncNativePrayerAndReminderSchedules(params: {
             id: 25000 + numericDay * 3 + 2,
             title: 'دەمێ زیکرێن ئێڤارێ یە',
             body: 'دەمێ خاندنا زیکرێن ئێڤارێ هات، خودێ قەبوول بکەت',
-            channelId: REMINDER_CHANNEL_ID,
+            ...(isAndroid
+              ? {
+                  channelId: REMINDER_CHANNEL_ID,
+                  isExactNotification: canUseExact,
+                }
+              : {}),
             foreground: true,
             autoCancel: true,
-            isExactNotification: canUseExact,
             schedule: { at: eveningDate, allowWhileIdle: true },
             extra: { type: 'reminder', actionTab: 'adhkar' },
           });
@@ -377,10 +403,14 @@ export async function syncNativePrayerAndReminderSchedules(params: {
             id: 25000 + numericDay * 3 + 3,
             title: 'ئەڤرۆ ئەینی یە: سۆرەتا الکهف و سەلاواتان',
             body: 'سۆرەتا الکهف بخوینە و گەلەک سەلاواتان ل سەر پێغەمبەری (ﷺ) بدە',
-            channelId: REMINDER_CHANNEL_ID,
+            ...(isAndroid
+              ? {
+                  channelId: REMINDER_CHANNEL_ID,
+                  isExactNotification: canUseExact,
+                }
+              : {}),
             foreground: true,
             autoCancel: true,
-            isExactNotification: canUseExact,
             schedule: { at: kahfDate, allowWhileIdle: true },
             extra: { type: 'reminder', actionTab: 'quran', surahNumber: 18 },
           });
@@ -402,18 +432,21 @@ export async function triggerNativeAdhanTestNotification(
   prayerLabel: string,
   muezzinId: string
 ): Promise<boolean> {
-  if (!isCapacitorAndroidApp()) return false;
+  if (!isCapacitorNative()) return false;
   try {
     let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') {
       perm = await LocalNotifications.requestPermissions();
       if (perm.display !== 'granted') return false;
     }
+    const isAndroid = isCapacitorAndroid();
     await ensureAndroidChannels();
-    const exactStatus = await LocalNotifications.checkExactNotificationSetting().catch(() => ({
-      exact_alarm: 'denied',
-    }));
-    const canUseExact = exactStatus.exact_alarm === 'granted';
+    const exactStatus = isAndroid
+      ? await LocalNotifications.checkExactNotificationSetting().catch(() => ({
+          exact_alarm: 'denied',
+        }))
+      : { exact_alarm: 'granted' };
+    const canUseExact = isAndroid && exactStatus.exact_alarm === 'granted';
     const muezzin = MUEZZIN_LIST.find((m) => m.id === muezzinId) ?? MUEZZIN_LIST[0];
     await LocalNotifications.schedule({
       notifications: [
@@ -421,11 +454,15 @@ export async function triggerNativeAdhanTestNotification(
           id: 29999,
           title: `تاقیکرنا بانگێ ${prayerLabel}`,
           body: `ب دەنگێ ${muezzin.nameKu}`,
-          channelId: muezzin.androidChannelId,
-          sound: muezzin.androidSound,
+          ...(isAndroid
+            ? {
+                channelId: muezzin.androidChannelId,
+                sound: muezzin.androidSound,
+                isExactNotification: canUseExact,
+              }
+            : {}),
           foreground: true,
           autoCancel: true,
-          isExactNotification: canUseExact,
           schedule: {
             at: new Date(Date.now() + 3000),
             allowWhileIdle: true,

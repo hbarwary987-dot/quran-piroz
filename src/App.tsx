@@ -13,7 +13,7 @@ import {
   UILanguage,
 } from './types/quran';
 import { I18N } from './data/i18n';
-import { JUZ_LIST, SURAHS } from './data/surahs';
+import { JUZ_LIST, RECITERS, SURAHS } from './data/surahs';
 import {
   MUEZZIN_LIST,
   formatTime12h,
@@ -87,8 +87,15 @@ import {
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ApkAutoUpdateMonitor } from './components/ApkUpdateBanner';
 import { ReminderSettings, loadReminderSettings } from './data/newSections';
+import { App as CapApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { isCapacitorAndroidApp } from './services/apkUpdate';
+import {
+  bindMediaSessionActions,
+  clearMediaSession,
+  initNativeChrome,
+  isCapacitorNative,
+  updateMediaSessionMetadata,
+} from './services/platform';
 import {
   cancelNativeNotificationById,
   computePrayerNotificationId,
@@ -619,7 +626,7 @@ export default function App() {
 
   // Sync PWA / Browser OS Notification Triggers + Server Web Push subscription (no-op if not permitted yet)
   useEffect(() => {
-    if (isCapacitorAndroidApp()) return;
+    if (isCapacitorNative()) return;
     const syncWebPushAndTriggers = () => {
       syncBrowserNotificationSchedules({
         city: selectedCity,
@@ -661,7 +668,7 @@ export default function App() {
 
   // Handle Service Worker Web Push messages when app is open or tapped from a push notification
   useEffect(() => {
-    if (isCapacitorAndroidApp() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    if (isCapacitorNative() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
       return;
     }
     const onSwMessage = (event: MessageEvent) => {
@@ -744,9 +751,9 @@ export default function App() {
     );
   }, []);
 
-  // Sync 7-day native Android background Adhan & reminder alarms (and re-sync on app resume)
+  // Sync 7-day native Android & iOS background Adhan & reminder alarms (and re-sync on app resume)
   useEffect(() => {
-    if (!isCapacitorAndroidApp()) return;
+    if (!isCapacitorNative()) return;
 
     const runSync = (allowPrompt: boolean) => {
       syncNativePrayerAndReminderSchedules({
@@ -796,9 +803,9 @@ export default function App() {
     reminderSettings,
   ]);
 
-  // Listen to native Capacitor notification delivery & tap actions on Android
+  // Listen to native Capacitor notification delivery & tap actions on Android & iOS
   useEffect(() => {
-    if (!isCapacitorAndroidApp()) return;
+    if (!isCapacitorNative()) return;
     let disposed = false;
     const handles: Array<{ remove: () => Promise<void> }> = [];
 
@@ -927,7 +934,7 @@ export default function App() {
       el.pause();
       el.currentTime = 0;
     }
-    if (isCapacitorAndroidApp()) {
+    if (isCapacitorNative()) {
       LocalNotifications.removeAllDeliveredNotifications().catch(() => null);
     }
     setAdhanBanner((prev) => (prev ? { ...prev, isPlaying: false } : null));
@@ -1107,7 +1114,7 @@ export default function App() {
         fetchPrayerTimesByCity(selectedCity)
           .then(setGlobalPrayerData)
           .catch(() => null);
-        if (isCapacitorAndroidApp()) {
+        if (isCapacitorNative()) {
           syncNativePrayerAndReminderSchedules({
             city: selectedCity,
             offsets: globalPrayerOffsets,
@@ -1134,8 +1141,8 @@ export default function App() {
           } catch {
             // ignore
           }
-          // Cancel this exact slot's pending native Android notification so foreground playback never echoes
-          if (isCapacitorAndroidApp()) {
+          // Cancel this exact slot's pending native notification so foreground playback never echoes
+          if (isCapacitorNative()) {
             cancelNativeNotificationById(computePrayerNotificationId(today, p.key, 'adhan')).catch(
               () => null
             );
@@ -1590,8 +1597,128 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Initialize native StatusBar and fade out SplashScreen once mounted
+  useEffect(() => {
+    initNativeChrome();
+  }, []);
+
+  // Keep latest navigation/modal state in refs for the hardware backButton listener
+  const navStateRef = useRef({
+    activeTab,
+    indexOpen,
+    reciterPickerOpen,
+    offlineModalOpen,
+  });
+  navStateRef.current = {
+    activeTab,
+    indexOpen,
+    reciterPickerOpen,
+    offlineModalOpen,
+  };
+
+  useEffect(() => {
+    if (!isCapacitorNative()) return;
+    let disposed = false;
+    let removeFn: (() => Promise<void>) | null = null;
+
+    CapApp.addListener('backButton', () => {
+      const s = navStateRef.current;
+      if (s.reciterPickerOpen) {
+        setReciterPickerOpen(false);
+        return;
+      }
+      if (s.offlineModalOpen) {
+        setOfflineModalOpen(false);
+        return;
+      }
+      if (s.activeTab === 'quran' && !s.indexOpen) {
+        setIndexOpen(true);
+        return;
+      }
+      if (s.activeTab !== 'home') {
+        setActiveTab('home');
+        setIndexOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      CapApp.minimizeApp().catch(() => {
+        // ignore if unsupported
+      });
+    })
+      .then((handle) => {
+        if (disposed) {
+          handle.remove().catch(() => null);
+        } else {
+          removeFn = () => handle.remove();
+        }
+      })
+      .catch(() => null);
+
+    return () => {
+      disposed = true;
+      if (removeFn) {
+        removeFn().catch(() => null);
+      }
+    };
+  }, []);
+
+  // Lock-screen & notification shade MediaSession metadata
+  useEffect(() => {
+    if (!currentPlayingAyah) {
+      clearMediaSession();
+      return;
+    }
+    const surah = SURAHS.find((s) => s.number === currentPlayingAyah.surahNumber);
+    const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
+    updateMediaSessionMetadata({
+      title: `سورة ${surah?.nameAr ?? ''} · ئایەت ${currentPlayingAyah.numberInSurah}`,
+      artist: reciter.nameAr,
+      album: 'قورئانا پیرۆز · تەفسیرا بادینی',
+      isPlaying,
+    });
+  }, [currentPlayingAyah, isPlaying, reciterId]);
+
+  // Keep MediaSession transport handlers fresh without tearing down metadata
+  const mediaHandlersRef = useRef({
+    queueIndex,
+    queueLength: audioQueue.length,
+    repeatCount,
+    advanceNextPageOrSurah,
+  });
+  mediaHandlersRef.current = {
+    queueIndex,
+    queueLength: audioQueue.length,
+    repeatCount,
+    advanceNextPageOrSurah,
+  };
+
+  useEffect(() => {
+    return bindMediaSessionActions({
+      onPlay: () => setIsPlaying(true),
+      onPause: () => setIsPlaying(false),
+      onNext: () => {
+        const h = mediaHandlersRef.current;
+        if (h.queueIndex + 1 < h.queueLength) {
+          setRepeatRemaining(h.repeatCount);
+          setQueueIndex((i) => i + 1);
+          setIsPlaying(true);
+        } else {
+          h.advanceNextPageOrSurah();
+        }
+      },
+      onPrev: () => {
+        const h = mediaHandlersRef.current;
+        if (h.queueIndex > 0) {
+          setRepeatRemaining(h.repeatCount);
+          setQueueIndex((i) => i - 1);
+          setIsPlaying(true);
+        }
+      },
+    });
+  }, []);
+
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] flex flex-col">
       <audio
         ref={globalAdhanAudioRef}
         preload="none"
@@ -2082,7 +2209,7 @@ export default function App() {
       <ApkAutoUpdateMonitor />
 
       {activeTab !== 'home' && (
-        <footer className="py-3 pb-24 text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1">
+        <footer className="py-3 pb-[max(6rem,calc(5rem+env(safe-area-inset-bottom)))] text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1">
           <p>قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
           <p className="text-[#efd077]/90 font-semibold" dir="ltr">
             copyright © hejarhelweyi

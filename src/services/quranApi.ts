@@ -19,6 +19,59 @@ const API_BASE = 'https://api.alquran.cloud/v1';
 const surahCache = new Map<number, AyahData[]>();
 const pageCache = new Map<number, MushafPageData>();
 
+/**
+ * Converts legacy Tanzil/quran-uthmani fallback text into authentic KFGQPC
+ * Uthmanic Script HAFS v18 encoding so UthmanicHafs1Ver18.woff2 never draws
+ * colliding low/high meem glyphs (e.g. U+06ED on مِهَـٰدًۭا).
+ * Official text_qpc_hafs words from api.quran.com bypass this untouched.
+ */
+export function normalizeLegacyTanzilToQpcHafs(text: string): string {
+  if (!text) return text;
+  return text
+    // 1. Sukun: Tanzil U+0652 -> QPC open head-of-ha sukun U+06E1
+    .replace(/\u0652/g, '\u06E1')
+    // 2. Silent round zero (صفر مستدير): Tanzil U+06DF -> QPC U+0652
+    .replace(/\u06DF/g, '\u0652')
+    // 3. Remove rogue tatweel before dagger alif (e.g. مِهَـٰدًا -> مِهَٰدًا)
+    .replace(/\u0640\u0670/g, '\u0670')
+    // 4. Staggered tanween markers (Tanzil hijacks U+06ED/U+06E2 after tanween)
+    .replace(/\u064B\u06ED/g, '\u0657') // fathatan + low meem -> staggered fathatan (ٗ)
+    .replace(/\u064C\u06ED/g, '\u065E') // dammatan + low meem -> staggered dammatan (ٞ)
+    .replace(/\u064D\u06ED/g, '\u0656') // kasratan + low meem -> staggered kasratan (ٖ)
+    .replace(/\u064B\u06E2/g, '\u0657') // fallback fathatan + high meem -> staggered fathatan (ٗ)
+    .replace(/\u064C\u06E2/g, '\u065E') // fallback dammatan + high meem -> staggered dammatan (ٞ)
+    .replace(/\u064D\u06E2/g, '\u0656'); // fallback kasratan + high meem -> staggered kasratan (ٖ)
+}
+
+function isLegacyTanzilWordsMap(map: Record<string, WordToken[]>): boolean {
+  let hasOldMark = false;
+  let hasQpcMarker = false;
+  for (const tokens of Object.values(map)) {
+    for (const tk of tokens) {
+      if (tk.charType !== 'word') continue;
+      const t = tk.textUthmani;
+      if (/[\u064B\u064C\u064D][\u06ED\u06E2]|\u06DF/.test(t)) return true;
+      if (/\u0652/.test(t)) hasOldMark = true;
+      if (/[\u06E1\u0656\u0657\u065E]/.test(t)) hasQpcMarker = true;
+    }
+  }
+  return hasOldMark && !hasQpcMarker;
+}
+
+function sanitizeLegacyWordsMap(
+  map: Record<string, WordToken[]>
+): Record<string, WordToken[]> {
+  const out: Record<string, WordToken[]> = {};
+  for (const [k, tokens] of Object.entries(map)) {
+    out[k] = tokens.map((tk) =>
+      tk.charType === 'word'
+        ? { ...tk, textUthmani: normalizeLegacyTanzilToQpcHafs(tk.textUthmani) }
+        : tk
+    );
+  }
+  return out;
+}
+
 async function enrichPageWithBadini(page: MushafPageData): Promise<MushafPageData> {
   const needsBadini = page.ayahs.some((a) => !a.textKu || !a.textKu.trim());
   if (!needsBadini) return page;
@@ -222,7 +275,7 @@ export async function fetchSurahWithTranslations(surahNumber: number): Promise<A
         surahNumber,
         surahNameAr: arEd.name,
         surahNameEn: arEd.englishName,
-        textAr: cleanArabic || arAyah.text,
+        textAr: normalizeLegacyTanzilToQpcHafs(cleanArabic || arAyah.text),
         textKu: badiniText,
         textEn: enEd.ayahs[idx]?.text ?? '',
         tafsirAr: '',
@@ -239,22 +292,23 @@ export async function fetchSurahWithTranslations(surahNumber: number): Promise<A
     const offlineSurah = await tryLoadSurahFromIDB();
     if (offlineSurah) {
       const badiniLines = await loadBadiniTafsirLines().catch(() => [] as string[]);
-      const healedSurah =
-        badiniLines.length >= 6236
-          ? offlineSurah.map((a) =>
-              a.textKu && a.textKu.trim()
-                ? a
-                : {
-                    ...a,
-                    textKu: getBadiniTafsirForAyah(
-                      badiniLines,
-                      a.surahNumber,
-                      a.numberInSurah,
-                      a.number
-                    ),
-                  }
-            )
-          : offlineSurah;
+      const healedSurah = offlineSurah.map((a) => ({
+        ...a,
+        textAr: /[\u064B\u064C\u064D][\u06ED\u06E2]|\u06DF/.test(a.textAr) || (/\u0652/.test(a.textAr) && !/\u06E1/.test(a.textAr))
+          ? normalizeLegacyTanzilToQpcHafs(a.textAr)
+          : a.textAr,
+        textKu:
+          a.textKu && a.textKu.trim()
+            ? a.textKu
+            : badiniLines.length >= 6236
+            ? getBadiniTafsirForAyah(
+                badiniLines,
+                a.surahNumber,
+                a.numberInSurah,
+                a.number
+              )
+            : a.textKu,
+      }));
       surahCache.set(surahNumber, healedSurah);
       return healedSurah;
     }
@@ -317,7 +371,21 @@ export async function fetchMushafPage(pageNumber: number): Promise<MushafPageDat
 
   const idbCached = await getMushafPageFromIDB(pageNumber);
   if (idbCached && idbCached.ayahs.length > 0) {
-    const enriched = await enrichPageWithBadini(idbCached);
+    const needsQpcNormalize = idbCached.ayahs.some(
+      (a) =>
+        /[\u064B\u064C\u064D][\u06ED\u06E2]|\u06DF/.test(a.textAr) ||
+        (/\u0652/.test(a.textAr) && !/\u06E1/.test(a.textAr))
+    );
+    const normalizedPage = needsQpcNormalize
+      ? {
+          ...idbCached,
+          ayahs: idbCached.ayahs.map((a) => ({
+            ...a,
+            textAr: normalizeLegacyTanzilToQpcHafs(a.textAr),
+          })),
+        }
+      : idbCached;
+    const enriched = await enrichPageWithBadini(normalizedPage);
     pageCache.set(pageNumber, enriched);
     return enriched;
   }
@@ -357,7 +425,7 @@ export async function fetchMushafPage(pageNumber: number): Promise<MushafPageDat
       surahNumber: sNum,
       surahNameAr: arAyah.surah?.name ?? '',
       surahNameEn: arAyah.surah?.englishName ?? '',
-      textAr: cleanArabic || arAyah.text,
+      textAr: normalizeLegacyTanzilToQpcHafs(cleanArabic || arAyah.text),
       textKu: badiniText,
       textEn: enAyahs[idx]?.text ?? '',
       tafsirAr: arTafsirMap.get(arAyah.number) ?? '',
@@ -387,15 +455,27 @@ export async function fetchMushafPageWords(
   if (cached) return cached;
 
   const idbWords = await getPageWordsFromIDB(pageNumber);
-  if (idbWords && Object.keys(idbWords).length > 0) {
+  const idbIsLegacy = Boolean(idbWords && isLegacyTanzilWordsMap(idbWords));
+  if (idbWords && Object.keys(idbWords).length > 0 && !idbIsLegacy) {
     pageWordsCache.set(pageNumber, idbWords);
     return idbWords;
   }
 
-  const res = await fetch(
-    `https://api.quran.com/api/v4/verses/by_page/${pageNumber}?words=true&word_fields=text_uthmani,text_uthmani_tajweed,line_number,page_number`
-  );
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://api.quran.com/api/v4/verses/by_page/${pageNumber}?words=true&word_fields=text_qpc_hafs,text_uthmani,text_uthmani_tajweed,line_number,page_number`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch (err) {
+    // Offline fallback: sanitize legacy cached words so colliding U+06ED never renders
+    if (idbWords && Object.keys(idbWords).length > 0) {
+      const sanitized = sanitizeLegacyWordsMap(idbWords);
+      pageWordsCache.set(pageNumber, sanitized);
+      return sanitized;
+    }
+    throw err;
+  }
   const json = await res.json();
   const verses: Array<{
     verse_key: string;
@@ -404,6 +484,7 @@ export async function fetchMushafPageWords(
       position: number;
       audio_url: string | null;
       char_type_name: string;
+      text_qpc_hafs?: string;
       text_uthmani: string;
       text_uthmani_tajweed?: string;
       line_number?: number;
@@ -434,11 +515,16 @@ export async function fetchMushafPageWords(
           fallbackAudioUrl = `https://audio.qurancdn.com/wbw/${sPad}_${aPad}_${wPad}.mp3`;
         }
 
+        const qpcWord =
+          w.char_type_name === 'word'
+            ? w.text_qpc_hafs || normalizeLegacyTanzilToQpcHafs(w.text_uthmani)
+            : w.text_qpc_hafs || w.text_uthmani;
+
         return {
           id: w.id,
           position: w.position,
-          textUthmani: w.text_uthmani,
-          textTajweed: w.text_uthmani_tajweed ?? w.text_uthmani,
+          textUthmani: qpcWord,
+          textTajweed: w.text_uthmani_tajweed ?? qpcWord,
           audioUrl: resolvedAudioUrl,
           fallbackAudioUrl,
           transliteration: w.transliteration?.text ?? '',
