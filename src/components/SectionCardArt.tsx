@@ -17,7 +17,7 @@ import cardQuizImg from '../assets/images/card_quiz_knowledge_1797857330365.jpg'
 import cardZakatImg from '../assets/images/card_zakat_charity_1797857331821.jpg';
 import cardCalendarImg from '../assets/images/card_hijri_calendar_1797857331957.jpg';
 
-const CARD_IMAGE_MAP: Partial<Record<AppTab, string>> = {
+export const CARD_IMAGE_MAP: Partial<Record<AppTab, string>> = {
   khatma: mushafBannerImg,
   prayer: prayerHorizonImg,
   adhkar: cardAdhkarImg,
@@ -276,6 +276,57 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/20 to-black/20"
       />
+
+      {/* Micro-Filigree Islamic Gold Border Overlay (Leaves artwork untouched) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
+        {/* Crisp inner hairline rim */}
+        <div
+          className={`absolute inset-[4px] rounded-[14px] border transition-colors duration-300 ${
+            ignited
+              ? 'border-[#fff3c4]/85 shadow-[inset_0_0_14px_rgba(255,243,196,0.32)]'
+              : 'border-[#fae39c]/42 group-hover:border-[#fff3c4]/72'
+          }`}
+        />
+        {/* 4 crisp miniature Islamic gold corner filigree ornaments (inset clear of card radius) */}
+        {[
+          'top-[6px] left-[6px]',
+          'top-[6px] right-[6px] -scale-x-100',
+          'bottom-[6px] left-[6px] -scale-y-100',
+          'bottom-[6px] right-[6px] -scale-x-100 -scale-y-100',
+        ].map((pos, idx) => (
+          <svg
+            key={idx}
+            viewBox="0 0 24 24"
+            fill="none"
+            className={`absolute ${pos} w-4 h-4 sm:w-[18px] sm:h-[18px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.92)] transition-colors duration-300 ${
+              ignited
+                ? 'text-[#fff6d1]'
+                : 'text-[#fae099]/92 group-hover:text-[#fff6d1]'
+            }`}
+          >
+            <path
+              d="M1.5 16V6.5C1.5 3.74 3.74 1.5 6.5 1.5H16"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+            />
+            <path
+              d="M4.2 12V7.2C4.2 5.54 5.54 4.2 7.2 4.2H12"
+              stroke="currentColor"
+              strokeWidth="0.8"
+              strokeOpacity="0.8"
+              strokeLinecap="round"
+            />
+            <polygon
+              points="7.2,5.6 8.8,7.2 7.2,8.8 5.6,7.2"
+              fill="currentColor"
+              fillOpacity="0.9"
+            />
+            <circle cx="16" cy="1.5" r="1.05" fill="currentColor" fillOpacity="0.95" />
+            <circle cx="1.5" cy="16" r="1.05" fill="currentColor" fillOpacity="0.95" />
+          </svg>
+        ))}
+      </div>
     </div>
   );
 };

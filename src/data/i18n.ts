@@ -122,7 +122,7 @@ export const I18N: Record<UILanguage, Translations> = {
   ku: {
     brand: 'قورئانا پیرۆز',
     navQuran: 'موسحەف',
-    navSearch: 'گەڕیان',
+    navSearch: 'لێگەڕیان',
     navKhatma: 'خەتمە و نیشانە',
     navPrayer: 'نڤێژ و قیبلە',
     navAdhkar: 'زیکر و دوعا',
@@ -181,7 +181,7 @@ export const I18N: Record<UILanguage, Translations> = {
     searchInKurdish: 'تەفسیرا بادینی',
     searchInEnglish: 'ئینگلیزی',
     searchBtn: 'بگەڕێ',
-    searching: 'ل گەڕیانێ دا یە...',
+    searching: 'د لێگەڕیانێ دا یە...',
     noResults: 'چ ئەنجام نەهاتنە دیتن.',
     resultsCount: 'ئەنجام هاتنە دیتن',
     khatmaTitle: 'خەتمەیا قورئانێ و ئایەتێن نیشانکری',

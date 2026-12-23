@@ -45,6 +45,14 @@ interface CachedReleaseRecord {
   release: ApkReleaseInfo;
 }
 
+export function isPlayStoreBuild(): boolean {
+  try {
+    return import.meta.env.VITE_PLAY_STORE_BUILD === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function isCapacitorAndroidApp(): boolean {
   if (typeof window === 'undefined') return false;
   try {

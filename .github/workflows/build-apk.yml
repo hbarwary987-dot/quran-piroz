@@ -34,6 +34,8 @@ jobs:
           npm install --legacy-peer-deps @capacitor/core@^8.0.0 @capacitor/cli@^8.0.0 @capacitor/android@^8.0.0
 
       - name: Build web app
+        env:
+          VITE_PLAY_STORE_BUILD: ${{ vars.PLAY_STORE_BUILD }}
         run: npm run build
 
       - name: Add and sync Android platform
@@ -127,6 +129,19 @@ jobs:
                 props += "\nkotlin_version=2.2.20\nkotlinxCoroutinesVersion=1.10.2\n";
               }
               fs.writeFileSync(propsPath, props, "utf8");
+            }
+
+            // 3b. Auto-increment versionCode & versionName from GitHub run number for Google Play
+            const appGradlePath = "android/app/build.gradle";
+            if (fs.existsSync(appGradlePath)) {
+              const runNum = parseInt(process.env.GITHUB_RUN_NUMBER || "1", 10);
+              const versionCode = Number.isFinite(runNum) && runNum > 0 ? runNum : 1;
+              const versionName = `1.0.${versionCode}`;
+              let appGradle = fs.readFileSync(appGradlePath, "utf8");
+              appGradle = appGradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+              appGradle = appGradle.replace(/versionName\s+"[^"]+"/, `versionName "${versionName}"`);
+              fs.writeFileSync(appGradlePath, appGradle, "utf8");
+              console.log(`Set Android versionCode=${versionCode}, versionName=${versionName}`);
             }
 
             // 4. Log resolved Capacitor plugin versions

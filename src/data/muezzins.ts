@@ -58,11 +58,41 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     id: 'abdulbasit',
     nameKu: 'شێخ عەبدولباست عەبدوسەمەد',
     locationKu: 'مصر · دەنگێ زێڕین و خۆشوع',
-    url: 'https://archive.org/download/AdhaN_M_up-by-muslem/017-_-.mp3',
+    url: '/audio/adhan/adhan_abdulbasit.mp3',
     fallbackUrl: 'https://cdn.aladhan.com/audio/adhans/a5.mp3',
-    localUrl: '/audio/adhan/adhan_alnufais.mp3',
-    androidChannelId: 'adhan_v2_alnufais',
-    androidSound: 'adhan_alnufais.mp3',
+    localUrl: '/audio/adhan/adhan_abdulbasit.mp3',
+    androidChannelId: 'adhan_v2_abdulbasit',
+    androidSound: 'adhan_abdulbasit.mp3',
+  },
+  {
+    id: 'qatami',
+    nameKu: 'شێخ ناصر القطامي',
+    locationKu: 'سعودیە · دەنگەکێ زۆر کاریگەر و خۆشوع',
+    url: '/audio/adhan/adhan_qatami.mp3',
+    fallbackUrl: 'https://archive.org/download/adhan.notifications/Nasser_al_Qatami_Adhan.mp3',
+    localUrl: '/audio/adhan/adhan_qatami.mp3',
+    androidChannelId: 'adhan_v2_qatami',
+    androidSound: 'adhan_qatami.mp3',
+  },
+  {
+    id: 'sobhi',
+    nameKu: 'إسلام صبحي',
+    locationKu: 'مصر · دەنگەکێ نەرم و دڵئارام',
+    url: '/audio/adhan/adhan_sobhi.mp3',
+    fallbackUrl: 'https://archive.org/download/a.s.i.s.1/Adhan_Sheikh-Islam-Sobhi.mp3',
+    localUrl: '/audio/adhan/adhan_sobhi.mp3',
+    androidChannelId: 'adhan_v2_sobhi',
+    androidSound: 'adhan_sobhi.mp3',
+  },
+  {
+    id: 'deghreri',
+    nameKu: 'شێخ حمد الدغريري',
+    locationKu: 'سعودیە · دەنگەکێ سافی و خۆش',
+    url: '/audio/adhan/adhan_deghreri.mp3',
+    fallbackUrl: 'https://archive.org/download/adhan_by_sheikh_muhammad_bin_majid_hakim_fajr/adzan_hamad_degheri.mp3',
+    localUrl: '/audio/adhan/adhan_deghreri.mp3',
+    androidChannelId: 'adhan_v2_deghreri',
+    androidSound: 'adhan_deghreri.mp3',
   },
   {
     id: 'fajr-alafasy',
@@ -97,6 +127,50 @@ export const MUEZZIN_LIST: MuezzinOption[] = [
     androidSound: 'adhan_fajr_madinah.mp3',
     isFajr: true,
   },
+  {
+    id: 'fajr-qatami',
+    nameKu: 'بانگێ سپێدێ: ناصر القطامي',
+    locationKu: 'الصلاة خير من النوم · دەنگێ خۆشوع',
+    url: '/audio/adhan/adhan_fajr_qatami.mp3',
+    fallbackUrl: 'https://archive.org/download/f_mahdy_bn_yousf/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D8%A8%D8%B5%D9%88%D8%AA%20%D9%86%D8%A7%D8%B5%D8%B1%20%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.mp3',
+    localUrl: '/audio/adhan/adhan_fajr_qatami.mp3',
+    androidChannelId: 'adhan_v2_fajr_qatami',
+    androidSound: 'adhan_fajr_qatami.mp3',
+    isFajr: true,
+  },
+  {
+    id: 'fajr-salimi',
+    nameKu: 'بانگێ سپێدێ: منصور السالمي',
+    locationKu: 'الصلاة خير من النوم · دەنگێ نەرم و ئارام',
+    url: '/audio/adhan/adhan_fajr_salimi.mp3',
+    fallbackUrl: 'https://archive.org/download/f_mahdy_bn_yousf/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D8%A8%D8%B5%D9%88%D8%AA%20%D9%85%D9%86%D8%B5%D9%88%D8%B1%20%D8%A7%D9%84%D8%B3%D8%A7%D9%84%D9%85%D9%8A.mp3',
+    localUrl: '/audio/adhan/adhan_fajr_salimi.mp3',
+    androidChannelId: 'adhan_v2_fajr_salimi',
+    androidSound: 'adhan_fajr_salimi.mp3',
+    isFajr: true,
+  },
+  {
+    id: 'fajr-abdulbasit',
+    nameKu: 'بانگێ سپێدێ: عەبدولباست عەبدوسەمەد',
+    locationKu: 'الصلاة خير من النوم · دەنگێ زێڕین',
+    url: '/audio/adhan/adhan_fajr_abdulbasit.mp3',
+    fallbackUrl: 'https://archive.org/download/f_mahdy_bn_yousf/f_abd_el_basset.mp3',
+    localUrl: '/audio/adhan/adhan_fajr_abdulbasit.mp3',
+    androidChannelId: 'adhan_v2_fajr_abdulbasit',
+    androidSound: 'adhan_fajr_abdulbasit.mp3',
+    isFajr: true,
+  },
+  {
+    id: 'fajr-yamani',
+    nameKu: 'بانگێ سپێدێ: وديع اليمني',
+    locationKu: 'الصلاة خير من النوم · دەنگێ سۆزدار',
+    url: '/audio/adhan/adhan_fajr_yamani.mp3',
+    fallbackUrl: 'https://archive.org/download/f_mahdy_bn_yousf/f_wadea_yamany.mp3',
+    localUrl: '/audio/adhan/adhan_fajr_yamani.mp3',
+    androidChannelId: 'adhan_v2_fajr_yamani',
+    androidSound: 'adhan_fajr_yamani.mp3',
+    isFajr: true,
+  },
 ];
 
 export const MAIN_MUEZZINS: MuezzinOption[] = MUEZZIN_LIST.filter((m) => !m.isFajr);
@@ -116,8 +190,7 @@ const LEGACY_MUEZZIN_MAP: Record<string, string> = {
   aqsa: 'makkah',
   suraihi: 'madinah',
   minshawi: 'madinah',
-  qatami: 'ahmad-alnufais',
-  daghriri: 'ahmad-alnufais',
+  daghriri: 'deghreri',
   hijazi: 'ahmad-alnufais',
   failakawi: 'alafasy',
 };
@@ -143,6 +216,8 @@ export function getAutoFajrMuezzinId(mainMuezzinId?: string): string {
   const normalizedMain = normalizeMuezzinId(mainMuezzinId);
   if (normalizedMain === 'makkah') return 'fajr-makkah';
   if (normalizedMain === 'madinah') return 'fajr-madinah';
+  if (normalizedMain === 'qatami') return 'fajr-qatami';
+  if (normalizedMain === 'abdulbasit') return 'fajr-abdulbasit';
   return DEFAULT_FAJR_MUEZZIN_ID;
 }
 

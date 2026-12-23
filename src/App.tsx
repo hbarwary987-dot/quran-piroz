@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bell, BellRing, Square, Volume2, X } from 'lucide-react';
 import {
   AppTab,
@@ -61,31 +61,64 @@ import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuranIndexView } from './components/QuranIndexView';
-import { SurahReader } from './components/SurahReader';
-import { KidsQuranView } from './components/KidsQuranView';
-import { SearchView } from './components/SearchView';
-import { KhatmaBookmarksView } from './components/KhatmaBookmarksView';
-import { PrayerQiblaView } from './components/PrayerQiblaView';
-import { AdhkarTasbihView } from './components/AdhkarTasbihView';
-import {
-  DuasRuqyahView,
-  HadithView,
-  HijriCalendarView,
-  ScholarDoskiView,
-  SeerahNamesView,
-  TajweedView,
-  ZakatView,
-} from './components/IslamicSectionsViews';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
-import { ReciterPickerModal } from './components/ReciterPickerModal';
-import { OfflineManagerModal } from './components/OfflineManagerModal';
-import {
-  AdultQuizView,
-  FiqhQAView,
-  WuduPrayerGuideView,
-} from './components/ExtendedIslamicViews';
+const SurahReader = lazy(() =>
+  import('./components/SurahReader').then((m) => ({ default: m.SurahReader }))
+);
+const KidsQuranView = lazy(() =>
+  import('./components/KidsQuranView').then((m) => ({ default: m.KidsQuranView }))
+);
+const SearchView = lazy(() =>
+  import('./components/SearchView').then((m) => ({ default: m.SearchView }))
+);
+const KhatmaBookmarksView = lazy(() =>
+  import('./components/KhatmaBookmarksView').then((m) => ({ default: m.KhatmaBookmarksView }))
+);
+const PrayerQiblaView = lazy(() =>
+  import('./components/PrayerQiblaView').then((m) => ({ default: m.PrayerQiblaView }))
+);
+const AdhkarTasbihView = lazy(() =>
+  import('./components/AdhkarTasbihView').then((m) => ({ default: m.AdhkarTasbihView }))
+);
+const DuasRuqyahView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.DuasRuqyahView }))
+);
+const HadithView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.HadithView }))
+);
+const HijriCalendarView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.HijriCalendarView }))
+);
+const ScholarDoskiView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.ScholarDoskiView }))
+);
+const SeerahNamesView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.SeerahNamesView }))
+);
+const TajweedView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.TajweedView }))
+);
+const ZakatView = lazy(() =>
+  import('./components/IslamicSectionsViews').then((m) => ({ default: m.ZakatView }))
+);
+const ReciterPickerModal = lazy(() =>
+  import('./components/ReciterPickerModal').then((m) => ({ default: m.ReciterPickerModal }))
+);
+const OfflineManagerModal = lazy(() =>
+  import('./components/OfflineManagerModal').then((m) => ({ default: m.OfflineManagerModal }))
+);
+const AdultQuizView = lazy(() =>
+  import('./components/ExtendedIslamicViews').then((m) => ({ default: m.AdultQuizView }))
+);
+const FiqhQAView = lazy(() =>
+  import('./components/ExtendedIslamicViews').then((m) => ({ default: m.FiqhQAView }))
+);
+const WuduPrayerGuideView = lazy(() =>
+  import('./components/ExtendedIslamicViews').then((m) => ({ default: m.WuduPrayerGuideView }))
+);
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { ApkAutoUpdateMonitor } from './components/ApkUpdateBanner';
+import { PrivacyPolicyFooterLink } from './components/PrivacyPolicyModal';
 import { ReminderSettings, loadReminderSettings } from './data/newSections';
 import { App as CapApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -266,6 +299,13 @@ export default function App() {
   });
   const [reciterPickerOpen, setReciterPickerOpen] = useState(false);
   const [offlineModalOpen, setOfflineModalOpen] = useState(false);
+  const [offlineModalMounted, setOfflineModalMounted] = useState(false);
+
+  useEffect(() => {
+    if (offlineModalOpen && !offlineModalMounted) {
+      setOfflineModalMounted(true);
+    }
+  }, [offlineModalOpen, offlineModalMounted]);
   const [offlineSummary, setOfflineSummary] = useState({
     pagesCount: 0,
     wordsCount: 0,
@@ -1884,6 +1924,7 @@ export default function App() {
           }
           activeTab={activeTab}
         >
+        <Suspense fallback={null}>
         {activeTab === 'home' && (
           <HomeDashboard
             khatma={khatma}
@@ -2141,6 +2182,7 @@ export default function App() {
         {activeTab === 'fiqh_qa' && <FiqhQAView onBack={() => navigateTab('home')} />}
 
         {activeTab === 'quiz' && <AdultQuizView onBack={() => navigateTab('home')} />}
+        </Suspense>
         </SectionTransitionShell>
       </main>
 
@@ -2186,34 +2228,43 @@ export default function App() {
         }}
       />
 
-      <ReciterPickerModal
-        open={reciterPickerOpen}
-        reciterId={reciterId}
-        onSelectReciter={setReciterId}
-        onClose={() => setReciterPickerOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {reciterPickerOpen && (
+          <ReciterPickerModal
+            open={reciterPickerOpen}
+            reciterId={reciterId}
+            onSelectReciter={setReciterId}
+            onClose={() => setReciterPickerOpen(false)}
+          />
+        )}
 
-      <OfflineManagerModal
-        isOpen={offlineModalOpen}
-        onClose={() => {
-          setOfflineModalOpen(false);
-          refreshOfflineSummary();
-        }}
-        reciterId={reciterId}
-        onChangeReciter={setReciterId}
-        activeSurahNumber={selectedSurah}
-        onOfflineStateChanged={refreshOfflineSummary}
-      />
+        {(offlineModalOpen || offlineModalMounted) && (
+          <OfflineManagerModal
+            isOpen={offlineModalOpen}
+            onClose={() => {
+              setOfflineModalOpen(false);
+              refreshOfflineSummary();
+            }}
+            reciterId={reciterId}
+            onChangeReciter={setReciterId}
+            activeSurahNumber={selectedSurah}
+            onOfflineStateChanged={refreshOfflineSummary}
+          />
+        )}
+      </Suspense>
 
       <OfflineIndicator />
       <ApkAutoUpdateMonitor />
 
       {activeTab !== 'home' && (
-        <footer className="py-3 pb-[max(6rem,calc(5rem+env(safe-area-inset-bottom)))] text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1">
+        <footer className="py-3 pb-[max(6rem,calc(5rem+env(safe-area-inset-bottom)))] text-center text-xs text-[#8ba092] border-t border-white/5 space-y-1.5">
           <p>قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
           <p className="text-[#efd077]/90 font-semibold" dir="ltr">
             copyright © hejarhelweyi
           </p>
+          <div>
+            <PrivacyPolicyFooterLink />
+          </div>
         </footer>
       )}
     </div>

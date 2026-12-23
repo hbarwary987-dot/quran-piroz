@@ -1,6 +1,7 @@
 import React from 'react';
 import { MotionConfig, motion } from 'motion/react';
 import { AppTab } from '../types/quran';
+import { CARD_IMAGE_MAP } from './SectionCardArt';
 
 interface SectionThemeConfig {
   glowClass: string;
@@ -444,6 +445,7 @@ export const SectionTransitionShell: React.FC<SectionTransitionShellProps> = ({
 }) => {
   const theme = SECTION_THEMES[activeTab] ?? SECTION_THEMES.home;
   const isHome = activeTab === 'home';
+  const backdropImage = !isHome && activeTab !== 'quran' ? CARD_IMAGE_MAP[activeTab] : undefined;
 
   const motionInitial =
     theme.entranceVariant === 'book'
@@ -464,6 +466,28 @@ export const SectionTransitionShell: React.FC<SectionTransitionShellProps> = ({
       <div className="relative overflow-x-clip">
         {!isHome && (
           <>
+            {/* Soft Atmospheric Section Artwork Backdrop (reuses existing card art; excluded on Quran reading) */}
+            {backdropImage && (
+              <motion.div
+                key={`bg-art-${sectionKey}`}
+                aria-hidden="true"
+                initial={{ opacity: 0, scale: 1.06 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute inset-x-0 top-0 h-[380px] sm:h-[460px] overflow-hidden z-0 [mask-image:linear-gradient(to_bottom,black_0%,rgba(0,0,0,0.58)_55%,transparent_100%)]"
+              >
+                <img
+                  src={backdropImage}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  className="w-full h-full object-cover object-center opacity-[0.28] blur-[8px] scale-110 saturate-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#04110e]/30 via-[#04110e]/55 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#04110e]/45 via-transparent to-[#04110e]/45" />
+              </motion.div>
+            )}
+
             {/* Per-Topic Luminous Atmospheric Sanctuary Veil */}
             <motion.div
               key={`aura-${sectionKey}`}

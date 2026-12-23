@@ -21,6 +21,7 @@ import {
   Repeat,
   RotateCcw,
   Sparkles,
+  Sun,
   X,
 } from 'lucide-react';
 import {
@@ -149,46 +150,74 @@ const SurahOrnamentBanner: React.FC<{
       compact ? 'py-1 my-0.5' : 'py-2 my-1.5'
     } ${
       isNightPaper
-        ? 'border-[#b99345]/75 bg-gradient-to-r from-[#11271a] via-[#1c3d29] to-[#11271a]'
-        : 'border-[#9e742a]/80 bg-gradient-to-r from-[#efe0ba] via-[#fbf3dc] to-[#efe0ba]'
+        ? 'border-[#d4ad56]/80 bg-gradient-to-r from-[#0e2217] via-[#1a3c28] to-[#0e2217] shadow-[inset_0_1px_0_rgba(255,244,198,0.2),inset_0_-1px_0_rgba(255,244,198,0.14)]'
+        : 'border-[#9a7026]/88 bg-gradient-to-r from-[#ecdbaf] via-[#fcf5e0] to-[#ecdbaf] shadow-[inset_0_1px_0_rgba(255,252,240,0.75),inset_0_-1px_0_rgba(154,112,38,0.2)]'
     }`}
   >
-    {/* Left & Right Illuminated Wings */}
+    {/* Crisp Inner Hairline Framing */}
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-[2.5px] rounded-[5px] border ${
+        isNightPaper ? 'border-[#e6c46d]/28' : 'border-[#9a7026]/32'
+      }`}
+    />
+    {/* Top & Bottom Center Diamond Notches */}
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rotate-45 border ${
+        isNightPaper
+          ? 'bg-[#1a3c28] border-[#e6c46d]/75'
+          : 'bg-[#fcf5e0] border-[#9a7026]/80'
+      }`}
+    />
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 rotate-45 border ${
+        isNightPaper
+          ? 'bg-[#1a3c28] border-[#e6c46d]/75'
+          : 'bg-[#fcf5e0] border-[#9a7026]/80'
+      }`}
+    />
+    {/* Left & Right Crisp Illuminated Geometric Wings */}
     <svg
       aria-hidden="true"
-      className={`absolute inset-y-0 start-0 h-full w-14 sm:w-20 pointer-events-none ${
-        isNightPaper ? 'text-[#d8b45c]/45' : 'text-[#9e742a]/45'
+      className={`absolute inset-y-0 start-0 h-full w-16 sm:w-22 pointer-events-none ${
+        isNightPaper ? 'text-[#e3bd64]/62' : 'text-[#9a7026]/62'
       }`}
-      viewBox="0 0 80 48"
+      viewBox="0 0 88 48"
       preserveAspectRatio="none"
       fill="none"
     >
-      <path d="M0 0L24 24L0 48" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M12 0L36 24L12 48" stroke="currentColor" strokeWidth="0.9" />
-      <circle cx="48" cy="24" r="9" stroke="currentColor" strokeWidth="1" />
-      <circle cx="48" cy="24" r="3.5" fill="currentColor" fillOpacity="0.35" />
+      <path d="M0 0L22 24L0 48" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M8 0L30 24L8 48" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.8" />
+      <path d="M18 0L40 24L18 48" stroke="currentColor" strokeWidth="0.65" strokeOpacity="0.55" />
+      <polygon points="52,14 59,21 59,27 52,34 45,27 45,21" stroke="currentColor" strokeWidth="0.95" />
+      <rect x="49" y="21" width="6" height="6" transform="rotate(45 52 24)" fill="currentColor" fillOpacity="0.38" />
+      <circle cx="66" cy="24" r="1.4" fill="currentColor" fillOpacity="0.72" />
     </svg>
     <svg
       aria-hidden="true"
-      className={`absolute inset-y-0 end-0 h-full w-14 sm:w-20 pointer-events-none scale-x-[-1] ${
-        isNightPaper ? 'text-[#d8b45c]/45' : 'text-[#9e742a]/45'
+      className={`absolute inset-y-0 end-0 h-full w-16 sm:w-22 pointer-events-none scale-x-[-1] ${
+        isNightPaper ? 'text-[#e3bd64]/62' : 'text-[#9a7026]/62'
       }`}
-      viewBox="0 0 80 48"
+      viewBox="0 0 88 48"
       preserveAspectRatio="none"
       fill="none"
     >
-      <path d="M0 0L24 24L0 48" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M12 0L36 24L12 48" stroke="currentColor" strokeWidth="0.9" />
-      <circle cx="48" cy="24" r="9" stroke="currentColor" strokeWidth="1" />
-      <circle cx="48" cy="24" r="3.5" fill="currentColor" fillOpacity="0.35" />
+      <path d="M0 0L22 24L0 48" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M8 0L30 24L8 48" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.8" />
+      <path d="M18 0L40 24L18 48" stroke="currentColor" strokeWidth="0.65" strokeOpacity="0.55" />
+      <polygon points="52,14 59,21 59,27 52,34 45,27 45,21" stroke="currentColor" strokeWidth="0.95" />
+      <rect x="49" y="21" width="6" height="6" transform="rotate(45 52 24)" fill="currentColor" fillOpacity="0.38" />
+      <circle cx="66" cy="24" r="1.4" fill="currentColor" fillOpacity="0.72" />
     </svg>
 
     <div className="relative z-10 flex items-center justify-between gap-2 px-4 sm:px-10">
       <span
         className={`hidden sm:inline-block text-[10px] font-amiri px-2 py-0.5 rounded border ${
           isNightPaper
-            ? 'border-[#b99345]/40 text-amber-200/80'
-            : 'border-[#9e742a]/35 text-[#6b4d1b]'
+            ? 'border-[#d4ad56]/48 text-amber-200/88'
+            : 'border-[#9a7026]/42 text-[#624514]'
         }`}
       >
         {revelationLabel}
@@ -197,7 +226,7 @@ const SurahOrnamentBanner: React.FC<{
       <p
         className={`font-amiri font-bold mx-auto leading-tight ${
           compact ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
-        } ${isNightPaper ? 'text-[#f3d77f]' : 'text-[#114B36]'}`}
+        } ${isNightPaper ? 'text-[#f6dc87]' : 'text-[#0e4431]'}`}
       >
         سُورَةُ {surahNameAr}
       </p>
@@ -205,8 +234,8 @@ const SurahOrnamentBanner: React.FC<{
       <span
         className={`hidden sm:inline-block text-[10px] font-amiri tabular-nums px-2 py-0.5 rounded border ${
           isNightPaper
-            ? 'border-[#b99345]/40 text-amber-200/80'
-            : 'border-[#9e742a]/35 text-[#6b4d1b]'
+            ? 'border-[#d4ad56]/48 text-amber-200/88'
+            : 'border-[#9a7026]/42 text-[#624514]'
         }`}
       >
         {toArabicIndicNumber(ayahCount)} {ayahsLabel}
@@ -221,46 +250,98 @@ const MushafCornerRosette: React.FC<{
 }> = ({ position, isNightPaper }) => {
   const posClass =
     position === 'tl'
-      ? 'top-1 left-1'
+      ? 'top-[5px] left-[5px]'
       : position === 'tr'
-      ? 'top-1 right-1 -scale-x-100'
+      ? 'top-[5px] right-[5px] -scale-x-100'
       : position === 'bl'
-      ? 'bottom-1 left-1 -scale-y-100'
-      : 'bottom-1 right-1 -scale-x-100 -scale-y-100';
+      ? 'bottom-[5px] left-[5px] -scale-y-100'
+      : 'bottom-[5px] right-[5px] -scale-x-100 -scale-y-100';
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 36 36"
+      viewBox="0 0 40 40"
       fill="none"
-      className={`pointer-events-none absolute ${posClass} w-6 h-6 sm:w-8 sm:h-8 ${
-        isNightPaper ? 'text-[#e3bd64]/75' : 'text-[#9e742a]/75'
+      className={`pointer-events-none absolute ${posClass} w-7 h-7 sm:w-9 sm:h-9 ${
+        isNightPaper ? 'text-[#e8c66e]/88' : 'text-[#9a7026]/86'
       }`}
     >
+      {/* Crisp stepped outer & inner corner arabesque frame */}
       <path
-        d="M2 24V7.5C2 4.46 4.46 2 7.5 2H24"
+        d="M1.5 31V9.5C1.5 5.08 5.08 1.5 9.5 1.5H31"
         stroke="currentColor"
-        strokeWidth="1.4"
+        strokeWidth="1.25"
         strokeLinecap="round"
       />
       <path
-        d="M6 19V9.2C6 7.43 7.43 6 9.2 6H19"
+        d="M5.5 24V11.2C5.5 8.05 8.05 5.5 11.2 5.5H24"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.8"
+        strokeLinecap="round"
+      />
+      {/* Corner 8-point miniature rosette seal */}
+      <path
+        d="M10.5 2.5C11.1 7.2 7.2 11.1 2.5 10.5"
         stroke="currentColor"
         strokeWidth="1"
-        strokeOpacity="0.65"
-        strokeLinecap="round"
+        strokeOpacity="0.9"
       />
-      <path
-        d="M6 6L13 13M10.5 2.5C11 6.5 6.5 11 2.5 10.5"
+      <polygon
+        points="14.5,9.5 16.3,12.7 19.5,14.5 16.3,16.3 14.5,19.5 12.7,16.3 9.5,14.5 12.7,12.7"
         stroke="currentColor"
-        strokeWidth="1.1"
-        strokeOpacity="0.85"
+        strokeWidth="0.85"
+        fill="currentColor"
+        fillOpacity="0.22"
       />
-      <circle cx="13.5" cy="13.5" r="2.2" fill="currentColor" fillOpacity="0.55" />
-      <circle cx="24" cy="2" r="1.4" fill="currentColor" fillOpacity="0.8" />
-      <circle cx="2" cy="24" r="1.4" fill="currentColor" fillOpacity="0.8" />
+      <circle cx="14.5" cy="14.5" r="1.4" fill="currentColor" fillOpacity="0.9" />
+      <circle cx="31" cy="1.5" r="1.35" fill="currentColor" fillOpacity="0.88" />
+      <circle cx="1.5" cy="31" r="1.35" fill="currentColor" fillOpacity="0.88" />
+      <rect x="22.8" y="4.3" width="2.4" height="2.4" transform="rotate(45 24 5.5)" fill="currentColor" fillOpacity="0.65" />
+      <rect x="4.3" y="22.8" width="2.4" height="2.4" transform="rotate(45 5.5 24)" fill="currentColor" fillOpacity="0.65" />
     </svg>
   );
 };
+
+const MushafBorderMedallion: React.FC<{
+  edge: 'top' | 'bottom';
+  isNightPaper: boolean;
+}> = ({ edge, isNightPaper }) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 64 14"
+    fill="none"
+    className={`pointer-events-none absolute left-1/2 -translate-x-1/2 w-14 h-3.5 sm:w-16 sm:h-4 z-[2] ${
+      edge === 'top' ? '-top-[7px] sm:-top-[8px]' : '-bottom-[7px] sm:-bottom-[8px]'
+    } ${isNightPaper ? 'text-[#e8c66e]' : 'text-[#9a7026]'}`}
+  >
+    <path
+      d="M2 7H22M42 7H62"
+      stroke="currentColor"
+      strokeWidth="1"
+      strokeOpacity="0.72"
+      strokeLinecap="round"
+    />
+    <polygon
+      points="32,1 38,7 32,13 26,7"
+      fill={isNightPaper ? '#0a1c13' : '#fbf3de'}
+      stroke="currentColor"
+      strokeWidth="1.1"
+    />
+    <polygon
+      points="23.5,4.2 26.3,7 23.5,9.8 20.7,7"
+      fill={isNightPaper ? '#0a1c13' : '#fbf3de'}
+      stroke="currentColor"
+      strokeWidth="0.9"
+    />
+    <polygon
+      points="40.5,4.2 43.3,7 40.5,9.8 37.7,7"
+      fill={isNightPaper ? '#0a1c13' : '#fbf3de'}
+      stroke="currentColor"
+      strokeWidth="0.9"
+    />
+    <circle cx="32" cy="7" r="1.8" fill="currentColor" fillOpacity="0.88" />
+  </svg>
+);
 
 const HizbStarSeal: React.FC<{
   title: string;
@@ -572,6 +653,15 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       return 'parchment';
     }
   });
+  const [eyeComfortTint, setEyeComfortTint] = useState<0 | 1 | 2>(() => {
+    try {
+      const saved = Number(localStorage.getItem('quran_eye_comfort_tint'));
+      if (saved === 1 || saved === 2) return saved;
+      return 0;
+    } catch {
+      return 0;
+    }
+  });
   const [penMode, setPenMode] = useState<PenMode>('word');
   const [continuousWordPen, setContinuousWordPen] = useState<boolean>(() => {
     try {
@@ -799,6 +889,14 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
       // ignore
     }
   }, [paper]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('quran_eye_comfort_tint', String(eyeComfortTint));
+    } catch {
+      // ignore
+    }
+  }, [eyeComfortTint]);
 
   useEffect(() => {
     if (!hifzMode) {
@@ -1659,6 +1757,18 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
   return (
     <div className="max-w-[1460px] mx-auto px-1.5 sm:px-4 lg:px-6 py-3 sm:py-6 pb-28 space-y-4">
+      {/* Night Eye-Comfort Warm Amber Overlay (Portaled so it shields the full screen smoothly) */}
+      {typeof document !== 'undefined' &&
+        eyeComfortTint > 0 &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none fixed inset-0 z-[70] transition-opacity duration-500 ${
+              eyeComfortTint === 2 ? 'eye-comfort-warm' : 'eye-comfort-soft'
+            } ${isNightPaper ? '' : 'mix-blend-multiply'}`}
+          />,
+          document.body
+        )}
       {/* Clean Two-Row Quran Toolbar */}
       <div className="emerald-card rounded-[18px] p-2.5 sm:p-3.5 space-y-2.5">
         {/* Row 1: Surah Selector + Reciter Selector + Reader Mode Switcher */}
@@ -1838,6 +1948,30 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 <EyeOff className="w-3.5 h-3.5 shrink-0" />
               )}
               <span>حفظ</span>
+            </button>
+
+            {/* Night Eye-Comfort Warm Amber Tint Control */}
+            <button
+              type="button"
+              aria-pressed={eyeComfortTint > 0}
+              onClick={() =>
+                setEyeComfortTint((v) => ((v + 1) % 3) as 0 | 1 | 2)
+              }
+              title="فلتەرێ گەرم یێ پاراستنا چاڤان بۆ خاندنا شەڤێ"
+              className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                eyeComfortTint > 0
+                  ? 'bg-amber-500/25 border-amber-300/70 text-amber-100 shadow-[0_0_14px_-4px_rgba(251,191,36,0.55)]'
+                  : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+              }`}
+            >
+              <Sun className={`w-3.5 h-3.5 shrink-0 ${eyeComfortTint > 0 ? 'text-amber-300' : ''}`} />
+              <span>
+                {eyeComfortTint === 0
+                  ? 'چاڤپارێز'
+                  : eyeComfortTint === 1
+                  ? 'گەرم ١'
+                  : 'گەرم ٢'}
+              </span>
             </button>
 
             {/* Direct Font Size Zoom (-A / +A) */}
@@ -2161,30 +2295,52 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
               </span>
             </div>
 
-            {/* Double Illuminated Inner Mushaf Frame with Smooth 3D Page-Turn + Drag-Tilt Physics */}
-            <div
-              key={pageData.pageNumber}
-              style={
-                touchDragX !== 0
-                  ? {
-                      transform: `perspective(1400px) translateX(${(touchDragX * 0.42).toFixed(
-                        1
-                      )}px) rotateY(${(-touchDragX * 0.18).toFixed(2)}deg)`,
-                      transformOrigin: touchDragX > 0 ? 'right center' : 'left center',
-                      transition: 'none',
+            {/* Double Illuminated Inner Mushaf Frame with 3D Page-Edge Stack Depth + Smooth Page-Turn */}
+            {(() => {
+              const clampedPage = Math.max(1, Math.min(604, pageData.pageNumber));
+              // RTL Islamic Mushaf: right edge = read pages (thicker toward 604), left edge = remaining pages (thicker near 1)
+              const readRatio = (clampedPage - 1) / 603;
+              const remainRatio = (604 - clampedPage) / 603;
+              const rightStackWidth = Math.round(2 + readRatio * 10);
+              const leftStackWidth = Math.round(2 + remainRatio * 10);
+
+              return (
+                <div className="relative flex items-stretch gap-0" dir="ltr">
+                  {/* Left 3D Book-Edge Stack (Remaining Pages) */}
+                  <div
+                    aria-hidden="true"
+                    style={{ width: `${leftStackWidth}px` }}
+                    className={`pointer-events-none shrink-0 my-1.5 rounded-l-md border-y border-l shadow-[inset_-2px_0_4px_rgba(0,0,0,0.22)] ${
+                      isNightPaper ? 'mushaf-stack-dark' : 'mushaf-stack-light'
+                    }`}
+                  />
+
+                  <div
+                    key={pageData.pageNumber}
+                    dir="rtl"
+                    style={
+                      touchDragX !== 0
+                        ? {
+                            transform: `perspective(1400px) translateX(${(touchDragX * 0.42).toFixed(
+                              1
+                            )}px) rotateY(${(-touchDragX * 0.18).toFixed(2)}deg)`,
+                            transformOrigin: touchDragX > 0 ? 'right center' : 'left center',
+                            transition: 'none',
+                          }
+                        : undefined
                     }
-                  : undefined
-              }
-              className={`relative rounded-xl border-2 p-1 sm:p-2.5 ${
-                isNightPaper ? 'border-[#b99345]/70' : 'border-[#9e742a]/80'
-              } ${
-                touchDragX === 0 && pageTurnDir === 'next'
-                  ? 'mushaf-page-enter-next'
-                  : touchDragX === 0 && pageTurnDir === 'prev'
-                  ? 'mushaf-page-enter-prev'
-                  : ''
-              }`}
-            >
+                    className={`relative flex-1 min-w-0 rounded-xl border-[1.5px] p-1.5 sm:p-2.5 ${
+                      isNightPaper
+                        ? 'mushaf-frame-outer-dark'
+                        : 'mushaf-frame-outer-light'
+                    } ${
+                      touchDragX === 0 && pageTurnDir === 'next'
+                        ? 'mushaf-page-enter-next'
+                        : touchDragX === 0 && pageTurnDir === 'prev'
+                        ? 'mushaf-page-enter-prev'
+                        : ''
+                    }`}
+                  >
               {/* Tactile Page-Curl Edge Shadow & Target Page Preview Pill during Swipe */}
               {Math.abs(touchDragX) >= 10 &&
                 ((touchDragX > 0 && pageData.pageNumber < 604) ||
@@ -2219,15 +2375,17 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     </div>
                   </>
                 )}
-              {/* Inner hairline border with subtle corner filigree */}
+              {/* Crisp double-hairline inner border with Islamic corner rosettes & center seals */}
               <div
-                className={`relative rounded-lg border px-2.5 py-4 sm:px-7 sm:py-6 overflow-hidden ${
+                className={`relative rounded-lg border px-2.5 py-4 sm:px-7 sm:py-6 ${
                   isNightPaper
-                    ? 'border-[#b99345]/40 bg-[#0a1710]/30'
-                    : 'border-[#b38939]/45 bg-[#fffdf6]/55'
+                    ? 'mushaf-frame-inner-dark bg-[#0a1710]/32'
+                    : 'mushaf-frame-inner-light bg-[#fffdf6]/58'
                 }`}
               >
-                <div className="opacity-65">
+                <MushafBorderMedallion edge="top" isNightPaper={isNightPaper} />
+                <MushafBorderMedallion edge="bottom" isNightPaper={isNightPaper} />
+                <div className="opacity-90">
                   <MushafCornerRosette position="tl" isNightPaper={isNightPaper} />
                   <MushafCornerRosette position="tr" isNightPaper={isNightPaper} />
                   <MushafCornerRosette position="bl" isNightPaper={isNightPaper} />
@@ -2405,15 +2563,15 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                           handleTapToken(token);
                                         }
                                       }}
-                                      className={`font-amiri text-[0.76em] cursor-pointer select-none px-1 rounded-md transition-colors inline ${
+                                      className={`font-amiri text-[0.76em] cursor-pointer select-none px-1 rounded-md quran-word-glow-transition inline ${
                                         isAyahHifzMarked
                                           ? isNightPaper
                                             ? 'bg-emerald-500/35 text-emerald-200 ring-1 ring-emerald-400/70 font-bold'
                                             : 'bg-emerald-600/20 text-[#0f5132] ring-1 ring-emerald-600/60 font-bold'
                                           : isAyahPlaying
                                           ? isNightPaper
-                                            ? 'text-[#f3d77f] bg-emerald-500/30'
-                                            : 'text-[#114B36] bg-[#e4ba5a]/45 font-bold'
+                                            ? 'quran-ayah-end-glow-dark'
+                                            : 'quran-ayah-end-glow-light'
                                           : isAyahSelected
                                           ? isNightPaper
                                             ? 'text-[#fae7a5] bg-[#e4ba5a]/20 ring-1 ring-[#e4ba5a]/45'
@@ -2462,17 +2620,17 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                         ? MUQATTAAT_STYLE
                                         : undefined
                                     }
-                                    className={`cursor-pointer rounded transition-colors inline ${
+                                    className={`cursor-pointer rounded quran-word-glow-transition inline ${
                                       isHiddenWord
                                         ? isNightPaper
                                           ? 'bg-[#173a26]/80 border-b-2 border-dashed border-[#e4ba5a]/55 px-0.5 select-none'
                                           : 'bg-[#e7d4a5]/65 border-b-2 border-dashed border-[#9e742a]/65 px-0.5 select-none'
                                         : isWordActive
-                                        ? 'bg-[#e4ba5a] text-[#1a1306] shadow-sm px-0.5'
+                                        ? 'quran-word-glow-active px-0.5'
                                         : isAyahPlaying
                                         ? isNightPaper
-                                          ? 'bg-emerald-500/25 text-white underline decoration-[#e4ba5a] decoration-2 underline-offset-8'
-                                          : 'bg-[#e4ba5a]/35 text-[#12261b] underline decoration-[#9E742A] decoration-2 underline-offset-8'
+                                          ? 'quran-ayah-glow-dark px-0.5'
+                                          : 'quran-ayah-glow-light px-0.5'
                                         : isAyahHifzMarked
                                         ? isNightPaper
                                           ? 'bg-emerald-500/20 border-b border-emerald-400/50'
@@ -2570,9 +2728,11 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                 handleTapMushafAyah(ayah, idx, true);
                               }
                             }}
-                            className={`cursor-pointer rounded-md px-1 transition-colors inline ${
+                            className={`cursor-pointer rounded-md px-1 quran-word-glow-transition inline ${
                               isPlaying
-                                ? 'bg-emerald-600/20'
+                                ? isNightPaper
+                                  ? 'quran-ayah-glow-dark'
+                                  : 'quran-ayah-glow-light'
                                 : isHifzMarked
                                 ? 'bg-emerald-600/15 ring-1 ring-emerald-500/40'
                                 : isSelected
@@ -2646,7 +2806,19 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   </div>
                 </div>
               </div>
-            </div>
+                  </div>
+
+                  {/* Right 3D Book-Edge Stack (Pages Already Read) */}
+                  <div
+                    aria-hidden="true"
+                    style={{ width: `${rightStackWidth}px` }}
+                    className={`pointer-events-none shrink-0 my-1.5 rounded-r-md border-y border-r shadow-[inset_2px_0_4px_rgba(0,0,0,0.22)] ${
+                      isNightPaper ? 'mushaf-stack-dark' : 'mushaf-stack-light'
+                    }`}
+                  />
+                </div>
+              );
+            })()}
 
             {/* Compact Tajweed Color Legend inside Mushaf Sheet */}
             {showTajweed && (
@@ -3562,13 +3734,13 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                                         ? MUQATTAAT_STYLE
                                         : undefined
                                     }
-                                    className={`cursor-pointer rounded transition-colors inline ${
+                                    className={`cursor-pointer rounded quran-word-glow-transition inline ${
                                       isHidden
                                         ? isNightPaper
                                           ? 'bg-[#173a26]/80 border-b-2 border-dashed border-[#e4ba5a]/55 px-1 select-none'
                                           : 'bg-[#e7d4a5]/65 border-b-2 border-dashed border-[#9e742a]/65 px-1 select-none'
                                         : isWordActive
-                                        ? 'bg-[#e4ba5a] text-[#1a1306] shadow-sm px-0.5'
+                                        ? 'quran-word-glow-active px-0.5'
                                         : 'hover:bg-[#e4ba5a]/15'
                                     }`}
                                   >

@@ -3,43 +3,75 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 
 const AUDIO_ROOT_DIR = 'quran_audio';
 const BACKUP_FILE_PATH = 'quran_backup/user_state.json';
-const NATIVE_SIZES_KEY = 'quran_native_audio_sizes_v1';
+const LEGACY_NATIVE_SIZES_KEY = 'quran_native_audio_sizes_v1';
+const NATIVE_TOTAL_BYTES_KEY = 'quran_native_audio_total_bytes_v2';
 
 const resolvedNativeAudioUrls = new Map<string, string>();
-let nativeSizesCache: Record<string, number> | null = null;
-let nativeSizesSaveTimer: number | null = null;
+let nativeTotalBytesCache: number | null = null;
+let nativeTotalSaveTimer: number | null = null;
 
-function loadNativeSizes(): Record<string, number> {
-  if (nativeSizesCache) return nativeSizesCache;
+function loadNativeTotalBytes(): number {
+  if (nativeTotalBytesCache !== null) return nativeTotalBytesCache;
   try {
-    const raw = localStorage.getItem(NATIVE_SIZES_KEY);
-    nativeSizesCache = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    const rawTotal = localStorage.getItem(NATIVE_TOTAL_BYTES_KEY);
+    if (rawTotal !== null) {
+      const parsed = Number(rawTotal);
+      if (Number.isFinite(parsed) && parsed >= 0) {
+        nativeTotalBytesCache = Math.round(parsed);
+        return nativeTotalBytesCache;
+      }
+    }
+    // One-time migration from legacy per-file map to avoid 5MB localStorage overflow
+    const legacyRaw = localStorage.getItem(LEGACY_NATIVE_SIZES_KEY);
+    if (legacyRaw) {
+      const legacyMap = JSON.parse(legacyRaw) as Record<string, number>;
+      let total = 0;
+      for (const key in legacyMap) {
+        const v = legacyMap[key];
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) total += v;
+      }
+      nativeTotalBytesCache = Math.round(total);
+      try {
+        localStorage.setItem(NATIVE_TOTAL_BYTES_KEY, String(nativeTotalBytesCache));
+        localStorage.removeItem(LEGACY_NATIVE_SIZES_KEY);
+      } catch {
+        // ignore quota issues
+      }
+      return nativeTotalBytesCache;
+    }
   } catch {
-    nativeSizesCache = {};
+    // ignore corrupted storage
   }
-  return nativeSizesCache;
+  nativeTotalBytesCache = 0;
+  return nativeTotalBytesCache;
 }
 
-function scheduleSaveNativeSizes(): void {
-  if (nativeSizesSaveTimer !== null) return;
-  nativeSizesSaveTimer = window.setTimeout(() => {
-    nativeSizesSaveTimer = null;
+function scheduleSaveNativeTotalBytes(): void {
+  if (nativeTotalSaveTimer !== null) return;
+  nativeTotalSaveTimer = window.setTimeout(() => {
+    nativeTotalSaveTimer = null;
     try {
-      localStorage.setItem(NATIVE_SIZES_KEY, JSON.stringify(loadNativeSizes()));
+      localStorage.setItem(NATIVE_TOTAL_BYTES_KEY, String(Math.max(0, loadNativeTotalBytes())));
     } catch {
       // ignore quota issues
     }
   }, 600);
 }
 
+function addNativeStorageBytes(bytes: number): void {
+  if (!Number.isFinite(bytes) || bytes <= 0) return;
+  nativeTotalBytesCache = loadNativeTotalBytes() + Math.round(bytes);
+  scheduleSaveNativeTotalBytes();
+}
+
+function subtractNativeStorageBytes(bytes: number): void {
+  if (!Number.isFinite(bytes) || bytes <= 0) return;
+  nativeTotalBytesCache = Math.max(0, loadNativeTotalBytes() - Math.round(bytes));
+  scheduleSaveNativeTotalBytes();
+}
+
 export function getNativeAudioStorageBytes(): number {
-  const sizes = loadNativeSizes();
-  let total = 0;
-  for (const key in sizes) {
-    const v = sizes[key];
-    if (typeof v === 'number' && v > 0) total += v;
-  }
-  return total;
+  return loadNativeTotalBytes();
 }
 
 export function isNativeFilesystemAvailable(): boolean {
@@ -111,6 +143,7 @@ export async function saveNativeAudioBlob(url: string, blob: Blob): Promise<stri
   const path = urlToNativeAudioPath(url);
   if (!path) return null;
 
+  const alreadyTracked = resolvedNativeAudioUrls.has(url);
   const base64 = await blobToBase64(blob);
   const res = await Filesystem.writeFile({
     path,
@@ -123,8 +156,9 @@ export async function saveNativeAudioBlob(url: string, blob: Blob): Promise<stri
   if (playable) {
     resolvedNativeAudioUrls.set(url, playable);
   }
-  loadNativeSizes()[path] = blob.size;
-  scheduleSaveNativeSizes();
+  if (!alreadyTracked && blob.size > 0) {
+    addNativeStorageBytes(blob.size);
+  }
   return playable;
 }
 
@@ -153,23 +187,35 @@ export async function deleteNativeAudioFile(url: string): Promise<void> {
   if (!isNativeFilesystemAvailable()) return;
   const path = urlToNativeAudioPath(url);
   if (!path) return;
+  let removedSize = 0;
   try {
-    await Filesystem.deleteFile({ path, directory: Directory.Data });
+    const info = await Filesystem.stat({ path, directory: Directory.Data });
+    if (typeof info.size === 'number' && info.size > 0) {
+      removedSize = info.size;
+    }
   } catch {
     // ignore missing file
   }
-  const sizes = loadNativeSizes();
-  if (path in sizes) {
-    delete sizes[path];
-    scheduleSaveNativeSizes();
+  try {
+    await Filesystem.deleteFile({ path, directory: Directory.Data });
+    if (removedSize > 0) {
+      subtractNativeStorageBytes(removedSize);
+    }
+  } catch {
+    // ignore missing file
   }
 }
 
 export async function clearAllNativeAudioFiles(): Promise<void> {
   resolvedNativeAudioUrls.clear();
-  nativeSizesCache = {};
+  nativeTotalBytesCache = 0;
+  if (nativeTotalSaveTimer !== null) {
+    window.clearTimeout(nativeTotalSaveTimer);
+    nativeTotalSaveTimer = null;
+  }
   try {
-    localStorage.removeItem(NATIVE_SIZES_KEY);
+    localStorage.removeItem(LEGACY_NATIVE_SIZES_KEY);
+    localStorage.removeItem(NATIVE_TOTAL_BYTES_KEY);
   } catch {
     // ignore
   }

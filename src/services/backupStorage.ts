@@ -16,6 +16,7 @@ const BACKUP_KEYS = [
   'quran_adult_quiz_stats_v1',
   'quran_kids_memorized',
   'quran_kids_letters',
+  'quran_kids_words',
   'quran_kids_duas',
   'quran_kids_quiz_ids',
   'quran_city',
@@ -30,6 +31,10 @@ const BACKUP_KEYS = [
   'quran_hijri_offset',
   'quran_font_scale',
   'quran_wide_mushaf',
+  'quran_mushaf_paper',
+  'quran_eye_comfort_tint',
+  'quran_auto_advance_page',
+  'quran_page_turn_sound',
   'quran_pen_continuous',
   'quran_seerah_book_page',
 ] as const;

@@ -9,6 +9,7 @@ import {
   formatApkSizeMb,
   formatReleaseDateKu,
   isCapacitorAndroidApp,
+  isPlayStoreBuild,
 } from '../services/apkUpdate';
 
 interface ApkUpdateSheetProps {
@@ -107,7 +108,7 @@ export const ApkAutoUpdateMonitor: React.FC = () => {
   const [pendingRelease, setPendingRelease] = useState<ApkReleaseInfo | null>(null);
 
   useEffect(() => {
-    if (!isCapacitorAndroidApp()) return;
+    if (isPlayStoreBuild() || !isCapacitorAndroidApp()) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       const status = await checkForApkUpdate(false);
@@ -149,7 +150,7 @@ export const ApkUpdateFooterAction: React.FC = () => {
     (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-  if (isIOS && !isNativeAndroid) {
+  if (isPlayStoreBuild() || (isIOS && !isNativeAndroid)) {
     return null;
   }
 
@@ -188,17 +189,19 @@ export const ApkUpdateFooterAction: React.FC = () => {
   return (
     <div className="pt-2 flex flex-col items-center gap-2">
       <div className="flex flex-wrap items-center justify-center gap-2.5">
-        <button
-          type="button"
-          onClick={handleManualCheck}
-          disabled={checking}
-          className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0a231c]/80 border border-[#d7b264]/30 hover:border-[#f2d289]/60 text-[11px] font-medium text-[#e5dcc5] cursor-pointer disabled:opacity-60 transition-colors"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 text-[#f2d289] ${checking ? 'animate-spin' : ''}`}
-          />
-          <span>{checking ? 'د پشکنینێ دایە...' : 'پشکنینا ئاپدەیتا APK'}</span>
-        </button>
+        {isNativeAndroid && (
+          <button
+            type="button"
+            onClick={handleManualCheck}
+            disabled={checking}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0a231c]/80 border border-[#d7b264]/30 hover:border-[#f2d289]/60 text-[11px] font-medium text-[#e5dcc5] cursor-pointer disabled:opacity-60 transition-colors"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-[#f2d289] ${checking ? 'animate-spin' : ''}`}
+            />
+            <span>{checking ? 'د پشکنینێ دایە...' : 'پشکنینا ئاپدەیتا APK'}</span>
+          </button>
+        )}
 
         {!isNativeAndroid && (
           <a

@@ -21,6 +21,7 @@ import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_179681893
 import prayerSkyFajrImg from '../assets/images/prayer_sky_fajr_1797690159643.jpg';
 import prayerSkyDayImg from '../assets/images/prayer_sky_day_1797690161507.jpg';
 import prayerSkyNightImg from '../assets/images/prayer_sky_night_1797690160953.jpg';
+import { PrivacyPolicyFooterLink } from './PrivacyPolicyModal';
 import {
   AppTab,
   CityPreset,
@@ -536,7 +537,75 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       : prayerHorizonImg;
 
   return (
-    <div className="relative pb-28">
+    <div className="relative isolate pb-28">
+      {/* Live Sky Mood Ambient Veil — smoothly cross-fades across the Home screen */}
+      <div
+        aria-hidden="true"
+        className="live-sky-veil pointer-events-none absolute -inset-x-4 sm:-inset-x-6 -top-6 h-[680px] -z-10 overflow-hidden"
+      >
+        <div
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            skyPhase === 'fajr' ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            background:
+              'radial-gradient(ellipse 88% 72% at 50% 8%, rgba(114, 128, 206, 0.32) 0%, rgba(196, 142, 168, 0.18) 38%, rgba(18, 42, 54, 0.14) 68%, transparent 100%)',
+          }}
+        />
+        <div
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            skyPhase === 'day' ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            background:
+              'radial-gradient(ellipse 90% 70% at 50% 4%, rgba(250, 224, 152, 0.22) 0%, rgba(52, 138, 110, 0.24) 40%, rgba(12, 54, 42, 0.1) 70%, transparent 100%)',
+          }}
+        />
+        <div
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            skyPhase === 'maghrib' ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            background:
+              'radial-gradient(ellipse 88% 72% at 50% 8%, rgba(232, 142, 74, 0.28) 0%, rgba(168, 92, 108, 0.18) 38%, rgba(22, 42, 36, 0.12) 68%, transparent 100%)',
+          }}
+        />
+        <div
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            skyPhase === 'night' ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{
+            background:
+              'radial-gradient(ellipse 90% 74% at 50% 6%, rgba(26, 62, 92, 0.38) 0%, rgba(14, 46, 38, 0.26) 44%, rgba(4, 16, 14, 0.14) 74%, transparent 100%)',
+          }}
+        />
+        {/* Delicate live twilight stars across upper sky during Night / Fajr / Maghrib */}
+        <div
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            skyPhase === 'night'
+              ? 'opacity-70'
+              : skyPhase === 'fajr'
+              ? 'opacity-40'
+              : skyPhase === 'maghrib'
+              ? 'opacity-30'
+              : 'opacity-0'
+          }`}
+        >
+          <span className="hero-real-star absolute top-[12%] start-[14%] w-1 h-1 rounded-full bg-[#fff3c4]" />
+          <span className="hero-real-star absolute top-[18%] end-[18%] w-1 h-1 rounded-full bg-[#fde8a6]" style={{ animationDelay: '1.1s' }} />
+          <span className="hero-real-star absolute top-[8%] start-[46%] w-[3px] h-[3px] rounded-full bg-white" style={{ animationDelay: '2.2s' }} />
+          <span className="hero-real-star absolute top-[26%] start-[28%] w-[2px] h-[2px] rounded-full bg-[#fae7a5]" style={{ animationDelay: '1.8s' }} />
+          <span className="hero-real-star absolute top-[24%] end-[34%] w-[2.5px] h-[2.5px] rounded-full bg-white/90" style={{ animationDelay: '0.6s' }} />
+          <span className="hero-real-star absolute top-[34%] end-[10%] w-[2px] h-[2px] rounded-full bg-[#fae7a5]/80" style={{ animationDelay: '2.9s' }} />
+        </div>
+        {/* Bottom soft fade into body background */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-32"
+          style={{
+            background: 'linear-gradient(180deg, transparent 0%, rgba(4, 17, 14, 0.35) 100%)',
+          }}
+        />
+      </div>
 
       {/* Portaled City Picker Modal Sheet (Always Unclipped & Accessible) */}
       {cityPickerOpen &&
@@ -2078,7 +2147,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         type="button"
                         onClick={() => igniteAndNavigate(card.id, card.id)}
                         data-ignited={isIgnited ? 'true' : undefined}
-                        className={`group royal-medallion-btn royal-card-interactive col-span-full relative overflow-hidden rounded-[22px] flex flex-col sm:flex-row items-stretch text-start transition-all duration-200 cursor-pointer border border-b-[3px] shadow-[inset_0_1px_0_rgba(255,248,214,0.24),0_18px_38px_-16px_rgba(0,0,0,0.88)] active:translate-y-[1px] active:scale-[0.99] ${
+                        className={`group royal-medallion-btn royal-card-interactive royal-card-rim-glint col-span-full relative overflow-hidden rounded-[22px] flex flex-col sm:flex-row items-stretch text-start transition-all duration-200 cursor-pointer border border-b-[3px] shadow-[inset_0_1px_0_rgba(255,248,214,0.24),0_18px_38px_-16px_rgba(0,0,0,0.88)] active:translate-y-[1px] active:scale-[0.99] ${
                           isIgnited
                             ? 'bg-[#143d31] border-[#fff3c4] border-b-[#9e6c1a] shadow-[0_0_32px_rgba(255,243,196,0.55)]'
                             : 'bg-gradient-to-l from-[#0c2d23] via-[#082019] to-[#051410] border-[#fae39c]/50 border-b-[#6b5320] hover:border-[#fff3c4]'
@@ -2113,14 +2182,53 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           </svg>
 
                           <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
-                            <div className="royal-medallion-box relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-b from-[#205e4c] via-[#0e2f26] to-[#061812] border border-[#fae39c]/65 ring-1 ring-inset ring-[#fff8dc]/25 shadow-[inset_0_1px_0_rgba(255,248,214,0.34),0_8px_18px_rgba(0,0,0,0.65)] flex items-center justify-center shrink-0">
+                            <div className="royal-octagram-seal relative w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-full shadow-[0_8px_18px_rgba(0,0,0,0.68)] flex items-center justify-center shrink-0">
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 48 48"
+                                fill="none"
+                                className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-92 text-[#f2d289]"
+                              >
+                                <rect
+                                  x="9"
+                                  y="9"
+                                  width="30"
+                                  height="30"
+                                  rx="2.5"
+                                  stroke="currentColor"
+                                  strokeWidth="1.25"
+                                  fill="rgba(11, 38, 30, 0.72)"
+                                />
+                                <rect
+                                  x="9"
+                                  y="9"
+                                  width="30"
+                                  height="30"
+                                  rx="2.5"
+                                  transform="rotate(45 24 24)"
+                                  stroke="#fff2bd"
+                                  strokeOpacity="0.88"
+                                  strokeWidth="1.1"
+                                  fill="rgba(14, 48, 38, 0.55)"
+                                />
+                                <circle
+                                  cx="24"
+                                  cy="24"
+                                  r="16.2"
+                                  stroke="currentColor"
+                                  strokeOpacity="0.45"
+                                  strokeWidth="0.7"
+                                />
+                              </svg>
                               {isIgnited && (
                                 <span
                                   aria-hidden="true"
-                                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-2xl border-2 border-[#fff3c4]"
+                                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-full border-2 border-[#fff3c4]"
                                 />
                               )}
-                              <SectionEmblem id={card.id} ignited={isIgnited} />
+                              <div className="relative z-10 flex items-center justify-center">
+                                <SectionEmblem id={card.id} ignited={isIgnited} />
+                              </div>
                             </div>
 
                             <div className="min-w-0 flex-1">
@@ -2148,12 +2256,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       type="button"
                       onClick={() => igniteAndNavigate(card.id, card.id)}
                       data-ignited={isIgnited ? 'true' : undefined}
-                      className={`group royal-medallion-btn royal-card-interactive col-span-1 relative overflow-hidden rounded-[20px] flex flex-col text-start transition-all duration-200 cursor-pointer border border-b-[3px] shadow-[inset_0_1px_0_rgba(255,248,214,0.16),0_12px_28px_-14px_rgba(0,0,0,0.85)] active:translate-y-[1px] active:scale-[0.97] ${
+                      className={`group royal-medallion-btn royal-card-interactive royal-card-rim-glint col-span-1 relative overflow-hidden rounded-[20px] flex flex-col text-start transition-all duration-200 cursor-pointer border border-b-[3px] shadow-[inset_0_1px_0_rgba(255,248,214,0.16),0_12px_28px_-14px_rgba(0,0,0,0.85)] active:translate-y-[1px] active:scale-[0.97] ${
                         isIgnited
                           ? 'bg-[#143d31] border-[#fff3c4] border-b-[#9e6c1a] shadow-[0_0_30px_rgba(255,243,196,0.55)]'
                           : card.featuredGlow
-                          ? 'bg-[#071b15] border-[#fae39c]/55 border-b-[#695220] hover:border-[#fff3c4] hover:shadow-[0_14px_30px_-12px_rgba(242,210,137,0.34)]'
-                          : 'bg-[#061813] border-[#d7b264]/35 border-b-[#030c09] hover:border-[#fae7a5]/75 hover:shadow-[0_14px_28px_-12px_rgba(215,178,100,0.28)]'
+                          ? 'bg-[#071b15] border-[#fae39c]/68 border-b-[#856224] shadow-[inset_0_1px_0_rgba(255,248,214,0.28),0_12px_28px_-14px_rgba(0,0,0,0.85),0_0_18px_-10px_rgba(242,210,137,0.34)] hover:border-[#fff3c4] hover:shadow-[0_14px_30px_-12px_rgba(242,210,137,0.42)]'
+                          : 'bg-[#071b15] border-[#fae39c]/55 border-b-[#695220] hover:border-[#fff3c4] hover:shadow-[0_14px_30px_-12px_rgba(242,210,137,0.34)]'
                       }`}
                     >
                       {/* Topic Artwork Scene */}
@@ -2165,21 +2273,54 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           className="w-full h-full"
                         />
 
-                        {card.featuredGlow && (
-                          <svg aria-hidden="true" className="pointer-events-none absolute top-2 start-2 z-30 w-3.5 h-3.5 text-[#fff3c4]/75 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3">
-                            <path d="M2 9V2H9" />
+                        {/* Octagram 8-Point Islamic Star Jewel Crest (Leaves emblem unchanged) */}
+                        <div className="royal-octagram-seal absolute bottom-1.5 end-2 z-30 w-10 h-10 rounded-full shadow-[0_6px_14px_rgba(0,0,0,0.85)] flex items-center justify-center">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 40 40"
+                            fill="none"
+                            className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-92 text-[#f2d289]"
+                          >
+                            <rect
+                              x="7.5"
+                              y="7.5"
+                              width="25"
+                              height="25"
+                              rx="2"
+                              stroke="currentColor"
+                              strokeWidth="1.2"
+                              fill="rgba(7, 25, 20, 0.88)"
+                            />
+                            <rect
+                              x="7.5"
+                              y="7.5"
+                              width="25"
+                              height="25"
+                              rx="2"
+                              transform="rotate(45 20 20)"
+                              stroke="#fff2bd"
+                              strokeOpacity="0.9"
+                              strokeWidth="1.05"
+                              fill="rgba(13, 45, 36, 0.72)"
+                            />
+                            <circle
+                              cx="20"
+                              cy="20"
+                              r="13.2"
+                              stroke="currentColor"
+                              strokeOpacity="0.42"
+                              strokeWidth="0.65"
+                            />
                           </svg>
-                        )}
-
-                        {/* Compact Tucked Jewel Crest */}
-                        <div className="royal-medallion-box absolute bottom-1.5 end-2 z-30 w-9 h-9 rounded-xl bg-gradient-to-b from-[#174739]/95 to-[#051611]/95 border border-[#fae39c]/65 ring-1 ring-inset ring-[#fff8dc]/25 shadow-[0_6px_14px_rgba(0,0,0,0.82)] flex items-center justify-center">
                           {isIgnited && (
                             <span
                               aria-hidden="true"
-                              className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-xl border-2 border-[#fff3c4]"
+                              className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border-2 border-[#fff3c4]"
                             />
                           )}
-                          <SectionEmblem id={card.id} ignited={isIgnited} sizeClassName="w-5 h-5" />
+                          <div className="relative z-10 flex items-center justify-center">
+                            <SectionEmblem id={card.id} ignited={isIgnited} sizeClassName="w-[18px] h-[18px]" />
+                          </div>
                         </div>
                       </div>
 
@@ -2219,6 +2360,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <p className="text-[#d7b264] font-semibold" dir="ltr">
             copyright © hejarhelweyi
           </p>
+          <div className="pt-0.5">
+            <PrivacyPolicyFooterLink />
+          </div>
           <ApkUpdateFooterAction />
         </footer>
       </div>

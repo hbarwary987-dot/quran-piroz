@@ -12,6 +12,7 @@ import {
   Loader2,
   MapPin,
   Minus,
+  Moon,
   Navigation,
   Pause,
   Play,
@@ -19,6 +20,10 @@ import {
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
+  Sun,
+  Sunrise,
+  Sunset,
   Volume2,
 } from 'lucide-react';
 import { CityPreset, KhatmaState, PrayerTimesData, UILanguage } from '../types/quran';
@@ -1010,6 +1015,106 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     return addMinutesToTime(adjustedTimings.Fajr, -10);
   }, [adjustedTimings]);
 
+  const spiritualTimeline = useMemo(() => {
+    if (!adjustedTimings || !nightMilestones) return null;
+
+    const toMins = (timeStr: string) => {
+      const [h, m] = timeStr.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+      return h * 60 + m;
+    };
+
+    const fajrM = toMins(adjustedTimings.Fajr);
+    const sunriseM = toMins(adjustedTimings.Sunrise);
+    const dhuhrM = toMins(adjustedTimings.Dhuhr);
+    const asrM = toMins(adjustedTimings.Asr);
+    const maghribM = toMins(adjustedTimings.Maghrib);
+
+    const duhaStartM = sunriseM + 15;
+    const duhaEndM = dhuhrM - 15;
+    const nightDur = fajrM + 1440 - maghribM;
+    const midnightRaw = maghribM + Math.round(nightDur / 2);
+    const lastThirdRaw = fajrM + 1440 - Math.round(nightDur / 3);
+    const saharRaw = fajrM + 1440 - 45;
+
+    const normM = (val: number) => ((Math.round(val) % 1440) + 1440) % 1440;
+    const nowM = now.getHours() * 60 + now.getMinutes();
+
+    const isInWindow = (start: number, end: number) => {
+      const s = normM(start);
+      const e = normM(end);
+      if (s <= e) return nowM >= s && nowM < e;
+      return nowM >= s || nowM < e;
+    };
+
+    const formatRemain = (end: number) => {
+      let diff = normM(end) - nowM;
+      if (diff <= 0) diff += 1440;
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+      if (h > 0) return `${h} س ${m} خ مایە`;
+      return `${m} خ مایە`;
+    };
+
+    const fmtFromMins = (mins: number) => {
+      const n = normM(mins);
+      return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+    };
+
+    const items = [
+      {
+        id: 'duha' as const,
+        label: 'تێشتەگەهـ',
+        sub: 'الضحى',
+        time: formatTime12h(fmtFromMins(duhaStartM)),
+        endTime: formatTime12h(fmtFromMins(duhaEndM)),
+        active: isInWindow(duhaStartM, duhaEndM),
+        remain: isInWindow(duhaStartM, duhaEndM) ? formatRemain(duhaEndM) : null,
+      },
+      {
+        id: 'evening' as const,
+        label: 'ئێڤاری',
+        sub: 'عەسر تا مەغرەب',
+        time: formatTime12h(fmtFromMins(asrM)),
+        endTime: formatTime12h(fmtFromMins(maghribM)),
+        active: isInWindow(asrM, maghribM),
+        remain: isInWindow(asrM, maghribM) ? formatRemain(maghribM) : null,
+      },
+      {
+        id: 'midnight' as const,
+        label: 'نیڤا شەڤێ',
+        sub: 'منتصف الليل',
+        time: formatTime12h(nightMilestones.midnight),
+        endTime: formatTime12h(nightMilestones.lastThird),
+        active: isInWindow(midnightRaw, lastThirdRaw),
+        remain: isInWindow(midnightRaw, lastThirdRaw) ? formatRemain(lastThirdRaw) : null,
+      },
+      {
+        id: 'lastThird' as const,
+        label: 'سێیەما دووماهیێ',
+        sub: 'تەهەجود',
+        time: formatTime12h(nightMilestones.lastThird),
+        endTime: formatTime12h(adjustedTimings.Fajr),
+        active: isInWindow(lastThirdRaw, fajrM),
+        remain: isInWindow(lastThirdRaw, fajrM) ? formatRemain(fajrM) : null,
+      },
+      {
+        id: 'sahar' as const,
+        label: 'سەحەر',
+        sub: 'بەری سپێدێ',
+        time: formatTime12h(fmtFromMins(saharRaw)),
+        endTime: formatTime12h(adjustedTimings.Fajr),
+        active: isInWindow(saharRaw, fajrM),
+        remain: isInWindow(saharRaw, fajrM) ? formatRemain(fajrM) : null,
+      },
+    ];
+
+    const dayProgressPct = Math.max(0, Math.min(100, Math.round((nowM / 1440) * 100)));
+    const activeItem = [...items].reverse().find((it) => it.active) ?? null;
+
+    return { items, dayProgressPct, activeItem };
+  }, [adjustedTimings, nightMilestones, now]);
+
   const autoMorningAzkarTime = adjustedTimings ? addMinutesToTime(adjustedTimings.Fajr, 15) : null;
   const autoEveningAzkarTime = adjustedTimings ? addMinutesToTime(adjustedTimings.Asr, 15) : null;
 
@@ -1666,55 +1771,112 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   })}
                 </div>
 
-                {/* Compact Imsak, Duha, Midnight & Last Third Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
-                  {imsakTime && (
-                    <div className="px-3 py-2.5 rounded-2xl bg-[#071812] border border-[#c8a951]/20 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#c8d4cc]">ئیمساک</span>
-                      <span
-                        dir="ltr"
-                        className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
-                      >
-                        {formatTime12h(imsakTime)}
-                      </span>
-                    </div>
-                  )}
-
-                  {duhaStartTime && (
-                    <div className="px-3 py-2.5 rounded-2xl bg-[#071812] border border-[#c8a951]/20 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#c8d4cc]">الضحى</span>
-                      <span
-                        dir="ltr"
-                        className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
-                      >
-                        {formatTime12h(duhaStartTime)}
-                      </span>
-                    </div>
-                  )}
-
-                  {nightMilestones && (
-                    <>
-                      <div className="px-3 py-2.5 rounded-2xl bg-[#071812] border border-[#c8a951]/20 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-[#c8d4cc]">نیڤا شەڤێ</span>
-                        <span
-                          dir="ltr"
-                          className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
-                        >
-                          {formatTime12h(nightMilestones.midnight)}
+                {/* Smart Tahajjud & Spiritual Timeline */}
+                {spiritualTimeline && (
+                  <div className="rounded-2xl bg-[#071812]/92 border border-[#d7b264]/30 p-3 sm:p-3.5 space-y-3 shadow-[inset_0_1px_0_rgba(255,248,214,0.12)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Sparkles className="w-3.5 h-3.5 text-[#f2d289] shrink-0" />
+                        <span className="text-xs font-bold text-[#fae7a5]">
+                          هێڵا زەمەنی یا ڕوحانی
                         </span>
+                        {spiritualTimeline.activeItem && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/45 text-amber-200 whitespace-nowrap">
+                            نها: {spiritualTimeline.activeItem.label}
+                            {spiritualTimeline.activeItem.remain
+                              ? ` · ${spiritualTimeline.activeItem.remain}`
+                              : ''}
+                          </span>
+                        )}
                       </div>
-                      <div className="px-3 py-2.5 rounded-2xl bg-[#071812] border border-[#c8a951]/20 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-[#c8d4cc]">ثلثێ دویماهیێ</span>
-                        <span
-                          dir="ltr"
-                          className="font-mono-num text-xs font-bold text-[#efd077] tabular-nums shrink-0"
-                        >
-                          {formatTime12h(nightMilestones.lastThird)}
-                        </span>
-                      </div>
-                    </>
-                  )}
-                </div>
+                      {imsakTime && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#0b231b] border border-[#c8a951]/28">
+                          <span className="text-[10px] font-semibold text-[#c8d4cc]">ئیمساک</span>
+                          <span
+                            dir="ltr"
+                            className="font-mono-num text-[11px] font-bold text-[#efd077] tabular-nums"
+                          >
+                            {formatTime12h(imsakTime)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Live 24h Day-to-Night Golden Timeline Bar */}
+                    <div className="relative h-2 rounded-full bg-[#0c2920] overflow-visible border border-[#d7b264]/20" dir="ltr">
+                      <div
+                        className="absolute inset-0 rounded-full opacity-85"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, rgba(251,191,36,0.42) 0%, rgba(110,136,214,0.4) 22%, rgba(250,224,142,0.5) 42%, rgba(232,142,74,0.46) 72%, rgba(30,68,96,0.58) 88%, rgba(242,202,110,0.48) 100%)',
+                        }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        style={{ left: `${spiritualTimeline.dayProgressPct}%` }}
+                        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#fff5cf] border-2 border-[#c99228] shadow-[0_0_12px_rgba(250,224,142,0.95)] transition-all duration-700"
+                      />
+                    </div>
+
+                    {/* 5 Chronological Spiritual Windows */}
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      {spiritualTimeline.items.map((item) => {
+                        const Icon =
+                          item.id === 'duha'
+                            ? Sunrise
+                            : item.id === 'evening'
+                            ? Sunset
+                            : item.id === 'sahar'
+                            ? Sun
+                            : Moon;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`rounded-xl border px-2.5 py-2 flex flex-col justify-between gap-1 transition-all ${
+                              item.active
+                                ? 'bg-[#123528] border-[#fae39c]/75 shadow-[0_0_16px_-6px_rgba(242,210,137,0.55)]'
+                                : 'bg-[#061510] border-[#c8a951]/20'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span
+                                className={`text-[11px] font-bold truncate ${
+                                  item.active ? 'text-[#fff4cc]' : 'text-[#d8e1db]'
+                                }`}
+                              >
+                                {item.label}
+                              </span>
+                              <Icon
+                                className={`w-3 h-3 shrink-0 ${
+                                  item.active ? 'text-[#fae39c]' : 'text-[#d7b264]/65'
+                                }`}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span
+                                dir="ltr"
+                                className={`font-mono-num text-[11px] font-bold tabular-nums ${
+                                  item.active ? 'text-[#f8dd89]' : 'text-[#efd077]'
+                                }`}
+                              >
+                                {item.time}
+                              </span>
+                              {item.active && (
+                                <span
+                                  aria-hidden="true"
+                                  className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]"
+                                />
+                              )}
+                            </div>
+                            <span className="text-[9.5px] text-[#9eb3a6] truncate">
+                              {item.active && item.remain ? item.remain : item.sub}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Clean Compact Toolbar: Timetable + Azkar/Friday Alerts + Calculation Preferences */}
                 <div className="pt-1 space-y-2.5">

@@ -1583,7 +1583,7 @@ export const ScholarDoskiView: React.FC<{
             </div>
           ) : filteredTafsirAyahs.length === 0 ? (
             <div className="emerald-card rounded-3xl p-8 text-center text-sm text-[#9eb2a5]">
-              چ ئایەت ب ڤێ گەڕیانێ نەهاتنە دیتن.
+              چ ئایەت ب ڤێ لێگەڕیانێ نەهاتنە دیتن.
             </div>
           ) : (
             <div className="space-y-3.5">

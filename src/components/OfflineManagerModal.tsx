@@ -81,9 +81,6 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       refreshStats();
-      setPackError('');
-      setMushafError('');
-      setSurahError('');
       setConfirmClear(false);
     }
   }, [isOpen]);

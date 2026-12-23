@@ -30,7 +30,7 @@ const NAV_ITEMS: Array<{
   { id: 'seerah', label: 'ژیاننامە و ٩٩ ناڤ', shortLabel: 'ژیاننامە' },
   { id: 'zakat', label: 'زەکات', shortLabel: 'زەکات' },
   { id: 'calendar', label: 'ڕۆژ ژمێریا کۆچی', shortLabel: 'ڕۆژ ژمێری' },
-  { id: 'search', label: 'لێگەڕیان', shortLabel: 'گەڕیان' },
+  { id: 'search', label: 'لێگەڕیان', shortLabel: 'لێگەڕیان' },
 ];
 
 export const TopHeader: React.FC<TopHeaderProps> = ({

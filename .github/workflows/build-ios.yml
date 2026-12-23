@@ -41,6 +41,9 @@ jobs:
           /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PLIST"
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $RUN_NUM" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $RUN_NUM" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.$RUN_NUM" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.$RUN_NUM" "$PLIST"
 
       - name: Generate iOS App Icons and Splash
         run: |

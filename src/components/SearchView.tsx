@@ -255,7 +255,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       occurrences: 'جار دووبارە بوو',
       surahsCount: 'سوورەت',
       recent: 'لێگەڕیانێن دوایین',
-      suggestions: 'پێشنیارێن گەڕیانێ',
+      suggestions: 'پێشنیارێن لێگەڕیانێ',
       quickJumpAyah: 'چوون بۆ ئایەتێ',
       quickJumpSurah: 'ڤەکرنا سوورەتێ',
       showMore: 'ئەنجامێن زێدەتر',

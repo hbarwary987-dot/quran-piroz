@@ -79,18 +79,31 @@ const VAPID_FILE = path.join(DATA_DIR, 'vapid-keys.json');
 const SUBS_FILE = path.join(DATA_DIR, 'push-subscriptions.json');
 
 const MUEZZIN_NAMES: Record<string, string> = {
-  'ahmad-alnufais': 'أحمد النفيس',
-  'mishary-afasy': 'مشاري العفاسي',
+  'ahmad-alnufais': 'ئەحمەد ئەلنەفیس (أحمد النفيس)',
+  alafasy: 'میشاری ڕاشد ئەلعەفاسی',
+  makkah: 'بانگێ مەککەیا پیرۆز (شێخ عەلی مەللا)',
+  madinah: 'بانگێ مەدینەیا منەوەرە (عەبدولمەجید ئەلسورەیحی)',
+  abdulbasit: 'شێخ عەبدولباست عەبدوسەمەد',
+  qatami: 'شێخ ناصر القطامي',
+  sobhi: 'إسلام صبحي',
+  deghreri: 'شێخ حمد الدغريري',
+  'fajr-alafasy': 'بانگێ سپێدێ: میشاری ئەلعەفاسی',
+  'fajr-makkah': 'بانگێ سپێدێ: مەککەیا پیرۆز',
+  'fajr-madinah': 'بانگێ سپێدێ: مەدینەیا منەوەرە',
+  'fajr-qatami': 'بانگێ سپێدێ: ناصر القطامي',
+  'fajr-salimi': 'بانگێ سپێدێ: منصور السالمي',
+  'fajr-abdulbasit': 'بانگێ سپێدێ: عەبدولباست عەبدوسەمەد',
+  'fajr-yamani': 'بانگێ سپێدێ: وديع اليمني',
+  // Legacy IDs kept for existing subscribers
+  'mishary-afasy': 'میشاری ڕاشد ئەلعەفاسی',
   'makkah-ali-mulla': 'علي أحمد ملا (مەککە)',
   'madinah-essam-bukhari': 'عصام بخاري (مەدینە)',
   'nasser-alqatami': 'ناصر القطامي',
   'yasser-aldosari': 'ياسر الدوسري',
-  'abdulbasit-adham': 'عبدالباسط عبدالصمد',
+  'abdulbasit-adham': 'شێخ عەبدولباست عەبدوسەمەد',
   'islam-sobhi': 'إسلام صبحي',
   'kurdish-zakho': 'بانگێ زاخۆ / بادینی',
   'fajr-afasy': 'بانگێ سپێدێ (العفاسي)',
-  'fajr-makkah': 'بانگێ سپێدێ (مەککە)',
-  'fajr-madinah': 'بانگێ سپێدێ (مەدینە)',
 };
 
 const PRAYER_ITEMS: Array<{ key: keyof PrayerAlertsMap; labelKu: string }> = [
@@ -117,7 +130,7 @@ function atomicWriteJson(filePath: string, data: unknown): void {
 function loadOrCreateVapidKeys(): { publicKey: string; privateKey: string; subject: string } {
   const envPub = (process.env.VAPID_PUBLIC_KEY || '').trim();
   const envPriv = (process.env.VAPID_PRIVATE_KEY || '').trim();
-  const subject = (process.env.VAPID_SUBJECT || 'mailto:contact@quranpiroz.app').trim();
+  const subject = (process.env.VAPID_SUBJECT || 'mailto:hbarwary987@gmail.com').trim();
 
   if (envPub && envPriv) {
     return { publicKey: envPub, privateKey: envPriv, subject };
