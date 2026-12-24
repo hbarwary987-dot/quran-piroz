@@ -1764,8 +1764,47 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {/* Header Row: Title + City Selector + Prominent Next Prayer Countdown CTA */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-b from-[#1e5a47] via-[#0c2d23] to-[#061812] border border-[#fae39c]/65 ring-1 ring-inset ring-[#fff8dc]/25 shadow-[inset_0_1px_0_rgba(255,248,214,0.3),0_8px_18px_rgba(0,0,0,0.65)] flex items-center justify-center shrink-0">
-                  <SectionEmblem id="prayer" sizeClassName="w-7 h-7 sm:w-8 sm:h-8" />
+                <div className="royal-octagram-seal relative w-12 h-12 rounded-full shadow-[0_8px_18px_rgba(0,0,0,0.68)] flex items-center justify-center shrink-0">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 48 48"
+                    fill="none"
+                    className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-96 text-[#f2d289]"
+                  >
+                    <rect
+                      x="9"
+                      y="9"
+                      width="30"
+                      height="30"
+                      rx="2.5"
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                      fill="rgba(11, 38, 30, 0.78)"
+                    />
+                    <rect
+                      x="9"
+                      y="9"
+                      width="30"
+                      height="30"
+                      rx="2.5"
+                      transform="rotate(45 24 24)"
+                      stroke="#fff4c4"
+                      strokeOpacity="0.92"
+                      strokeWidth="1.1"
+                      fill="rgba(16, 54, 42, 0.62)"
+                    />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="16"
+                      stroke="currentColor"
+                      strokeOpacity="0.48"
+                      strokeWidth="0.7"
+                    />
+                  </svg>
+                  <div className="relative z-10 flex items-center justify-center">
+                    <SectionEmblem id="prayer" sizeClassName="w-6 h-6 sm:w-7 sm:h-7" />
+                  </div>
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2319,7 +2358,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             />
                           )}
                           <div className="relative z-10 flex items-center justify-center">
-                            <SectionEmblem id={card.id} ignited={isIgnited} sizeClassName="w-[18px] h-[18px]" />
+                            <SectionEmblem id={card.id} ignited={isIgnited} sizeClassName="w-[21px] h-[21px]" />
                           </div>
                         </div>
                       </div>

@@ -26,21 +26,21 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
   const renderDefs = () => (
     <defs>
       <linearGradient id={gGold} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#fffbe8" />
-        <stop offset="44%" stopColor="#f0c869" />
-        <stop offset="100%" stopColor="#9c6c1d" />
+        <stop offset="0%" stopColor="#fffdf0" />
+        <stop offset="46%" stopColor="#f5d277" />
+        <stop offset="100%" stopColor="#b07b22" />
       </linearGradient>
       <linearGradient id={gGoldSoft} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#fff2bd" />
-        <stop offset="100%" stopColor="#b88428" />
+        <stop offset="0%" stopColor="#fff6cc" />
+        <stop offset="100%" stopColor="#c79130" />
       </linearGradient>
       <linearGradient id={gEmerald} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#2f9f79" />
-        <stop offset="100%" stopColor="#0a2e23" />
+        <stop offset="0%" stopColor="#35b085" />
+        <stop offset="100%" stopColor="#0c3629" />
       </linearGradient>
       <linearGradient id={gEmeraldDeep} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#1e6b54" />
-        <stop offset="100%" stopColor="#051712" />
+        <stop offset="0%" stopColor="#227a60" />
+        <stop offset="100%" stopColor="#071f18" />
       </linearGradient>
       <linearGradient id={gSapphire} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#e0f2fe" />
@@ -48,7 +48,8 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
         <stop offset="100%" stopColor="#0284c7" />
       </linearGradient>
       <radialGradient id={gGlow} cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#fff6d1" stopOpacity="0.82" />
+        <stop offset="0%" stopColor="#fff6cf" stopOpacity="0.92" />
+        <stop offset="55%" stopColor="#e8c268" stopOpacity="0.28" />
         <stop offset="100%" stopColor="#d7b264" stopOpacity="0" />
       </radialGradient>
     </defs>
@@ -117,6 +118,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
           <path
             d="M18 11.2C15.2 9.1 11 8.6 6.5 9.3V24.6C11 23.9 15.2 24.6 18 26.8C20.8 24.6 25 23.9 29.5 24.6V9.3C25 8.6 20.8 9.1 18 11.2Z"
             fill={`url(#${gEmerald})`}
@@ -153,6 +155,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
           <path d="M8 9H17C18.8 9 20 10.2 20 12V13.8H16.8V12.2H8V9Z" fill={`url(#${gGold})`} />
           <path d="M18.4 15C18.4 15 16.2 18 16.2 19.6A2.2 2.2 0 0 0 20.6 19.6C20.6 18 18.4 15 18.4 15Z" fill={`url(#${gSapphire})`} />
           <rect x="8.5" y="23.5" width="19" height="8.5" rx="1.6" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
@@ -163,6 +166,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
           <path
             d="M18 15C15.2 13.2 11 12.6 7 13.4V27.5C11 26.8 15.2 27.5 18 29.4C20.8 27.5 25 26.8 29 27.5V13.4C25 12.6 20.8 13.2 18 15Z"
             fill={`url(#${gEmerald})`}
@@ -239,6 +243,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="17.5" r="12" fill={`url(#${gGlow})`} />
           <circle cx="18" cy="7" r="2.2" fill={`url(#${gGold})`} />
           <circle cx="24" cy="9.2" r="1.9" fill={`url(#${gGoldSoft})`} />
           <circle cx="27" cy="14.5" r="1.9" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.1" />
@@ -276,6 +281,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
           <path
             d="M18 10.5C15 8.5 11 8 7 8.8V25.5C11 24.8 15 25.5 18 27.5C21 25.5 25 24.8 29 25.5V8.8C25 8 21 8.5 18 10.5Z"
             fill={`url(#${gEmeraldDeep})`}
@@ -315,6 +321,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
           <path
             d="M18 12C15.2 10.3 11 9.8 7 10.6V26C11 25.4 15.2 26 18 27.8C20.8 26 25 25.4 29 26V10.6C25 9.8 20.8 10.3 18 12Z"
             fill={`url(#${gEmerald})`}
@@ -330,6 +337,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18" r="12" fill={`url(#${gGlow})`} />
           <circle cx="16.5" cy="18" r="10.5" fill={`url(#${gEmerald})`} stroke={`url(#${gGold})`} strokeWidth="1.4" />
           <circle cx="16.5" cy="14.5" r="3.6" fill="#edd0aa" />
           <path d="M10.5 25C10.5 21.8 13.2 19.8 16.5 19.8C19.8 19.8 22.5 21.8 22.5 25" fill="#091d18" stroke={`url(#${gGold})`} strokeWidth="1.1" />
@@ -342,6 +350,7 @@ export const SectionEmblem: React.FC<SectionEmblemProps> = ({
       return (
         <svg viewBox="0 0 36 36" className={cls} fill="none">
           {renderDefs()}
+          <circle cx="18" cy="18.5" r="12" fill={`url(#${gGlow})`} />
           <path
             d="M9.5 8.5H24.5C26 8.5 27 9.6 27 11V26.5C27 28 26 29 24.5 29H9.5C8 29 7 28 7 26.5V11C7 9.6 8 8.5 9.5 8.5Z"
             fill={`url(#${gEmeraldDeep})`}

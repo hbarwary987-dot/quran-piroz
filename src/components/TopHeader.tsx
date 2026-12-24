@@ -110,25 +110,68 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   : 'border border-transparent text-[#d9dfd9] hover:text-[#fae7a5] hover:bg-[#d7b264]/10 hover:border-[#d7b264]/28'
               }`}
             >
-              {/* Royal Medallion Icon Box (Matches Home Dashboard Emblems) */}
+              {/* Royal Octagram 8-Point Star Seal Medallion (Matches Home Dashboard Emblems) */}
               <span
-                className={`relative w-6 h-6 rounded-lg bg-gradient-to-b from-[#1a4a3c] to-[#081a15] border flex items-center justify-center shrink-0 transition-all duration-200 ${
+                className={`royal-octagram-seal relative w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 ${
                   isActive
-                    ? 'border-[#fae39c]/85 shadow-[0_0_10px_rgba(250,231,165,0.4)]'
-                    : 'border-[#d7b264]/38 shadow-[inset_0_1px_0_rgba(255,243,196,0.16)] group-hover:border-[#fae7a5]/70'
+                    ? 'scale-105 shadow-[0_0_14px_rgba(250,231,165,0.48)]'
+                    : 'shadow-[0_3px_10px_rgba(0,0,0,0.55)] group-hover:scale-105'
                 }`}
               >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 36 36"
+                  fill="none"
+                  className={`royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full transition-all duration-300 ${
+                    isActive
+                      ? 'text-[#fff3c4] opacity-100'
+                      : 'text-[#e8c66e] opacity-82 group-hover:text-[#fff3c4] group-hover:opacity-100 group-hover:rotate-[22.5deg]'
+                  }`}
+                >
+                  <rect
+                    x="6.5"
+                    y="6.5"
+                    width="23"
+                    height="23"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    fill={isActive ? 'rgba(24, 72, 54, 0.92)' : 'rgba(8, 28, 22, 0.88)'}
+                  />
+                  <rect
+                    x="6.5"
+                    y="6.5"
+                    width="23"
+                    height="23"
+                    rx="2"
+                    transform="rotate(45 18 18)"
+                    stroke={isActive ? '#fff7d6' : '#f2d289'}
+                    strokeOpacity={isActive ? '0.96' : '0.82'}
+                    strokeWidth="1.05"
+                    fill={isActive ? 'rgba(30, 86, 65, 0.72)' : 'rgba(13, 44, 35, 0.65)'}
+                  />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="11.8"
+                    stroke="currentColor"
+                    strokeOpacity="0.4"
+                    strokeWidth="0.65"
+                  />
+                </svg>
                 {isBursting && (
                   <span
                     aria-hidden="true"
-                    className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-lg border-2 border-[#fff3c4]"
+                    className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border-2 border-[#fff3c4]"
                   />
                 )}
-                <SectionEmblem
-                  id={item.id}
-                  ignited={isBursting || isActive}
-                  sizeClassName="w-[18px] h-[18px]"
-                />
+                <span className="relative z-10 flex items-center justify-center">
+                  <SectionEmblem
+                    id={item.id}
+                    ignited={isBursting || isActive}
+                    sizeClassName="w-[17px] h-[17px]"
+                  />
+                </span>
               </span>
 
               <span className="sm:hidden truncate max-w-[70px]">{item.shortLabel}</span>
