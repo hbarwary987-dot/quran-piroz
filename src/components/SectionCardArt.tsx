@@ -237,7 +237,7 @@ const ScenicVectorArt: React.FC<{ id: AppTab }> = ({ id }) => {
   );
 };
 
-export const SectionCardArt: React.FC<SectionCardArtProps> = ({
+export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
   id,
   title,
   ignited = false,
@@ -245,28 +245,32 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = ({
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const imgSrc = CARD_IMAGE_MAP[id];
+  const showImage = Boolean(imgSrc && !imgFailed);
 
   return (
     <div className={`relative overflow-hidden bg-[#04130f] ${className}`}>
-      {/* Always-Ready Emerald Sanctuary Fallback Underneath */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#133e32] via-[#071c16] to-[#030e0b] flex items-center justify-center"
-      >
-        <SectionEmblem id={id} ignited={ignited} sizeClassName="w-11 h-11 opacity-80" />
-      </div>
+      {/* Render emblem fallback only when no image is available or image failed */}
+      {!showImage && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#133e32] via-[#071c16] to-[#030e0b] flex items-center justify-center"
+        >
+          <SectionEmblem id={id} ignited={ignited} sizeClassName="w-11 h-11 opacity-80" />
+        </div>
+      )}
 
-      {imgSrc && !imgFailed ? (
+      {showImage ? (
         <img
           src={imgSrc}
           alt={title}
           loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="relative z-10 w-full h-full object-cover opacity-100 select-none contrast-[1.04] saturate-[1.06] transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className="relative z-10 w-full h-full object-cover opacity-100 select-none transition-transform duration-300 ease-out group-hover:scale-[1.035]"
         />
       ) : (
-        <div className="relative z-10 w-full h-full transition-transform duration-500 ease-out group-hover:scale-[1.04]">
+        <div className="relative z-10 w-full h-full transition-transform duration-300 ease-out group-hover:scale-[1.035]">
           <ScenicVectorArt id={id} />
         </div>
       )}
@@ -281,13 +285,13 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = ({
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
         {/* Crisp inner hairline rim */}
         <div
-          className={`absolute inset-[4px] rounded-[14px] border transition-colors duration-300 ${
+          className={`absolute inset-[4px] rounded-[14px] border transition-colors duration-200 ${
             ignited
-              ? 'border-[#fff3c4]/85 shadow-[inset_0_0_14px_rgba(255,243,196,0.32)]'
+              ? 'border-[#fff3c4]/85'
               : 'border-[#fae39c]/42 group-hover:border-[#fff3c4]/72'
           }`}
         />
-        {/* 4 crisp miniature Islamic gold corner filigree ornaments (inset clear of card radius) */}
+        {/* 4 crisp miniature Islamic gold corner filigree ornaments (inset clear of card radius, zero GPU filter) */}
         {[
           'top-[6px] left-[6px]',
           'top-[6px] right-[6px] -scale-x-100',
@@ -298,7 +302,7 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = ({
             key={idx}
             viewBox="0 0 24 24"
             fill="none"
-            className={`absolute ${pos} w-4 h-4 sm:w-[18px] sm:h-[18px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.92)] transition-colors duration-300 ${
+            className={`absolute ${pos} w-4 h-4 sm:w-[18px] sm:h-[18px] transition-colors duration-200 ${
               ignited
                 ? 'text-[#fff6d1]'
                 : 'text-[#fae099]/92 group-hover:text-[#fff6d1]'
@@ -307,20 +311,20 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = ({
             <path
               d="M1.5 16V6.5C1.5 3.74 3.74 1.5 6.5 1.5H16"
               stroke="currentColor"
-              strokeWidth="1.35"
+              strokeWidth="1.45"
               strokeLinecap="round"
             />
             <path
               d="M4.2 12V7.2C4.2 5.54 5.54 4.2 7.2 4.2H12"
               stroke="currentColor"
-              strokeWidth="0.8"
-              strokeOpacity="0.8"
+              strokeWidth="0.85"
+              strokeOpacity="0.82"
               strokeLinecap="round"
             />
             <polygon
               points="7.2,5.6 8.8,7.2 7.2,8.8 5.6,7.2"
               fill="currentColor"
-              fillOpacity="0.9"
+              fillOpacity="0.92"
             />
             <circle cx="16" cy="1.5" r="1.05" fill="currentColor" fillOpacity="0.95" />
             <circle cx="1.5" cy="16" r="1.05" fill="currentColor" fillOpacity="0.95" />
@@ -329,4 +333,6 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = ({
       </div>
     </div>
   );
-};
+});
+
+SectionCardArt.displayName = 'SectionCardArt';

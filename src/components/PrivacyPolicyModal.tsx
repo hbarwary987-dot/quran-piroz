@@ -76,11 +76,11 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({ open, on
           <p className="text-xs text-[#9eb3a6] pt-1">
             بۆ پەیوەندیێ:{' '}
             <a
-              href="mailto:hbarwary987@gmail.com"
+              href="mailto:quranapiroz.app@gmail.com"
               className="text-[#fae7a5] underline"
               dir="ltr"
             >
-              hbarwary987@gmail.com
+              quranapiroz.app@gmail.com
             </a>
           </p>
         </div>

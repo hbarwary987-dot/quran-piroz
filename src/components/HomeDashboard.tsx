@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -61,6 +61,7 @@ import { SectionCardArt } from './SectionCardArt';
 import { RamadanCompanionCard } from './RamadanCompanionCard';
 import { RealisticMoon, RealisticSun } from './RealisticSkyCelestials';
 import { SeasonalMihrabHero } from './SeasonalMihrabHero';
+import { LiveCountdown } from './LiveCountdown';
 import { TOTAL_QUIZ_COUNT } from '../data/quizBank';
 
 const HERO_NIGHT_IMG = '/assets/aistudio/1797693867121_6d4af221.jpg';
@@ -265,9 +266,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     };
   }, [selectedCity]);
 
+  const handlePrayerRollover = useCallback(() => {
+    setNow(new Date());
+  }, []);
+
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
+    const sync = () => setNow(new Date());
+    const t = window.setInterval(sync, 15000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   const [prayerOffsets, setPrayerOffsets] = useState(() => getPrayerOffsets());
@@ -317,7 +330,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const skyArc = useMemo(
     () => getSkyArcProgress(adjustedTimings, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [adjustedTimings, now.getHours(), now.getMinutes(), now.getSeconds()]
+    [adjustedTimings, now.getHours(), now.getMinutes()]
   );
 
   const skyArcTheta = Math.PI * (1 - skyArc.progress);
@@ -771,7 +784,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     src={normalHeroImgSrc}
                     alt=""
                     aria-hidden="true"
-                    className={`hidden sm:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl select-none transition-all duration-700 ${
+                    decoding="async"
+                    className={`hidden sm:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-105 blur-xl select-none transition-opacity duration-700 ${
                       isHeroDayMode
                         ? 'brightness-[0.44] saturate-[1.1]'
                         : 'brightness-[0.34] saturate-[1.18]'
@@ -847,7 +861,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           background:
                             'radial-gradient(ellipse 85% 48% at 16% 24%, rgba(255,214,130,0.62) 0%, rgba(251,146,60,0.34) 40%, rgba(190,108,132,0.16) 66%, transparent 88%), linear-gradient(180deg, rgba(253,186,116,0.18) 0%, rgba(251,146,60,0.22) 34%, transparent 56%)',
                         }}
-                        className="mix-blend-screen pointer-events-none absolute inset-0 transition-opacity duration-1000"
+                        className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
                       />
                     )}
 
@@ -860,7 +874,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           background:
                             'radial-gradient(ellipse 88% 50% at 86% 42%, rgba(255,190,92,0.66) 0%, rgba(234,88,12,0.42) 38%, rgba(153,27,76,0.22) 66%, transparent 88%), linear-gradient(180deg, rgba(234,88,12,0.2) 0%, rgba(251,146,60,0.24) 36%, transparent 58%)',
                         }}
-                        className="mix-blend-screen pointer-events-none absolute inset-0 transition-opacity duration-1000"
+                        className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
                       />
                     )}
 
@@ -929,7 +943,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                               animationDelay: star.delay,
                               animationDuration: star.dur,
                             }}
-                            className="hero-real-star mix-blend-screen absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center"
+                            className="hero-real-star absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center"
                           >
                             {star.glint && (
                               <>
@@ -973,14 +987,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           background:
                             'radial-gradient(circle, rgba(255,228,138,0.72) 0%, rgba(245,158,11,0.34) 42%, rgba(217,119,6,0.12) 64%, transparent 78%)',
                         }}
-                        className="royal-lantern-light mix-blend-screen w-36 h-44 sm:w-44 sm:h-52 rounded-full blur-xl"
+                        className="royal-lantern-light w-36 h-44 sm:w-44 sm:h-52 rounded-full"
                       />
                       <div
                         style={{
                           background:
-                            'radial-gradient(circle, rgba(255,253,235,0.92) 0%, rgba(253,210,72,0.55) 48%, transparent 78%)',
+                            'radial-gradient(circle, rgba(255,253,235,0.88) 0%, rgba(253,210,72,0.42) 48%, transparent 76%)',
                         }}
-                        className="royal-candle-core mix-blend-screen absolute w-10 h-14 sm:w-12 sm:h-16 rounded-full blur-[5px]"
+                        className="royal-candle-core absolute w-10 h-14 sm:w-12 sm:h-16 rounded-full"
                       />
                     </div>
 
@@ -991,9 +1005,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         top: '83.5%',
                         opacity: Math.max(0, (realisticSky.lanternOpacity - 0.25) * 1.3),
                         background:
-                          'radial-gradient(ellipse, rgba(255,222,125,0.42) 0%, rgba(234,158,38,0.18) 52%, transparent 76%)',
+                          'radial-gradient(ellipse, rgba(255,222,125,0.38) 0%, rgba(234,158,38,0.14) 50%, transparent 76%)',
                       }}
-                      className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 sm:w-48 h-16 rounded-full blur-xl transition-opacity duration-1000"
+                      className="royal-lantern-light pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 sm:w-48 h-16 rounded-full transition-opacity duration-1000"
                     />
 
                     {/* 3. Lit Brass Mabkhara: Glowing Charcoal Ember + Realistic Rising Oud Smoke Plume */}
@@ -1004,10 +1018,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         left: '59.0%',
                         top: '69.3%',
                         background: isHeroDayMode
-                          ? 'radial-gradient(ellipse at 50% 52%, rgba(255,140,42,0.52) 0%, rgba(234,88,12,0.22) 48%, transparent 78%)'
-                          : 'radial-gradient(ellipse at 50% 52%, rgba(255,142,40,0.88) 0%, rgba(234,88,12,0.5) 42%, rgba(194,65,12,0.18) 68%, transparent 86%)',
+                          ? 'radial-gradient(ellipse at 50% 52%, rgba(255,140,42,0.5) 0%, rgba(234,88,12,0.2) 48%, transparent 78%)'
+                          : 'radial-gradient(ellipse at 50% 52%, rgba(255,142,40,0.84) 0%, rgba(234,88,12,0.44) 42%, rgba(194,65,12,0.14) 68%, transparent 86%)',
                       }}
-                      className="mabkhara-ember-glow mix-blend-screen pointer-events-none absolute w-8 h-6 sm:w-10 sm:h-7 rounded-full blur-[5px]"
+                      className="mabkhara-ember-glow pointer-events-none absolute w-10 h-8 sm:w-12 sm:h-9 rounded-full"
                     />
                     <div
                       aria-hidden="true"
@@ -1015,10 +1029,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         left: '59.0%',
                         top: '69.0%',
                         background: isHeroDayMode
-                          ? 'radial-gradient(circle, rgba(255,214,120,0.34) 0%, rgba(249,115,22,0.12) 48%, transparent 76%)'
-                          : 'radial-gradient(circle, rgba(255,210,115,0.58) 0%, rgba(245,108,24,0.26) 44%, transparent 76%)',
+                          ? 'radial-gradient(circle, rgba(255,214,120,0.32) 0%, rgba(249,115,22,0.1) 48%, transparent 76%)'
+                          : 'radial-gradient(circle, rgba(255,210,115,0.5) 0%, rgba(245,108,24,0.2) 44%, transparent 76%)',
                       }}
-                      className="mabkhara-ember-glow mix-blend-screen pointer-events-none absolute w-14 h-12 sm:w-16 sm:h-14 rounded-full blur-lg"
+                      className="mabkhara-ember-glow pointer-events-none absolute w-16 h-14 sm:w-20 sm:h-16 rounded-full"
                     />
                     {/* Pinpoint Glowing Coals Visible Through Pierced Filigree Vents */}
                     {[
@@ -1037,10 +1051,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           animationDelay: coal.delay,
                           animationDuration: coal.dur,
                         }}
-                        className={`mabkhara-ember-glow mix-blend-screen pointer-events-none absolute ${coal.s} rounded-full bg-[#ffcb6b] ${
+                        className={`mabkhara-ember-glow pointer-events-none absolute ${coal.s} rounded-full bg-[#ffcb6b] ${
                           isHeroDayMode
-                            ? 'opacity-65 shadow-[0_0_4px_rgba(249,115,22,0.75)]'
-                            : 'opacity-95 shadow-[0_0_6px_rgba(255,132,36,0.95),0_0_10px_rgba(234,88,12,0.7)]'
+                            ? 'opacity-65'
+                            : 'opacity-95 shadow-[0_0_5px_rgba(255,132,36,0.9)]'
                         }`}
                       />
                     ))}
@@ -1059,7 +1073,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           animationDelay: spark.delay,
                           animationDuration: spark.dur,
                         }}
-                        className={`mabkhara-coal-spark mix-blend-screen pointer-events-none absolute w-[2px] h-[2px] rounded-full bg-[#ffd27d] shadow-[0_0_4px_#f97316] ${
+                        className={`mabkhara-coal-spark pointer-events-none absolute w-[2px] h-[2px] rounded-full bg-[#ffd27d] ${
                           isHeroDayMode ? 'opacity-50' : 'opacity-95'
                         }`}
                       />
@@ -1085,10 +1099,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             ? 'radial-gradient(ellipse at 50% 80%, rgba(255,244,224,0.45) 0%, transparent 72%)'
                             : 'radial-gradient(ellipse at 50% 80%, rgba(255,196,120,0.48) 0%, rgba(255,232,196,0.22) 45%, transparent 78%)',
                         }}
-                        className="mabkhara-ember-glow mix-blend-screen absolute w-7 h-10 rounded-full blur-[5px]"
+                        className="mabkhara-ember-glow absolute w-9 h-12 rounded-full"
                       />
 
-                      {/* Sinuous Laminar SVG Smoke Ribbons With Subtle Organic Curl Warp */}
+                      {/* Pure-GPU Sinuous Smoke Ribbons (Zero feTurbulence CPU filter) */}
                       <svg
                         viewBox="0 0 120 220"
                         fill="none"
@@ -1096,35 +1110,24 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       >
                         <defs>
                           <linearGradient id="mabkharaSmokeGradMain" x1="0" y1="1" x2="0" y2="0">
-                            <stop offset="0%" stopColor={isHeroDayMode ? '#ffffff' : '#ffe8c2'} stopOpacity="0.82" />
-                            <stop offset="22%" stopColor={isHeroDayMode ? '#f8fafc' : '#f3f1ec'} stopOpacity="0.62" />
-                            <stop offset="58%" stopColor={isHeroDayMode ? '#eef2f6' : '#dfe7f0'} stopOpacity="0.34" />
+                            <stop offset="0%" stopColor={isHeroDayMode ? '#ffffff' : '#ffe8c2'} stopOpacity="0.46" />
+                            <stop offset="28%" stopColor={isHeroDayMode ? '#f8fafc' : '#f3f1ec'} stopOpacity="0.28" />
+                            <stop offset="68%" stopColor={isHeroDayMode ? '#eef2f6' : '#dfe7f0'} stopOpacity="0.12" />
                             <stop offset="100%" stopColor="#d8e3ee" stopOpacity="0" />
                           </linearGradient>
                           <linearGradient id="mabkharaSmokeGradSoft" x1="0" y1="1" x2="0" y2="0">
-                            <stop offset="0%" stopColor={isHeroDayMode ? '#ffffff' : '#ffdca6'} stopOpacity="0.58" />
-                            <stop offset="32%" stopColor="#edf2f7" stopOpacity="0.38" />
-                            <stop offset="72%" stopColor="#d6e0ea" stopOpacity="0.16" />
+                            <stop offset="0%" stopColor={isHeroDayMode ? '#ffffff' : '#ffdca6'} stopOpacity="0.34" />
+                            <stop offset="38%" stopColor="#edf2f7" stopOpacity="0.18" />
+                            <stop offset="76%" stopColor="#d6e0ea" stopOpacity="0.06" />
                             <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0" />
                           </linearGradient>
-                          <filter id="mabkharaSmokeWarp" x="-30%" y="-20%" width="160%" height="140%">
-                            <feTurbulence
-                              type="fractalNoise"
-                              baseFrequency="0.028 0.018"
-                              numOctaves="2"
-                              seed="7"
-                              result="noise"
-                            />
-                            <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G" />
-                            <feGaussianBlur stdDeviation="2.6" />
-                          </filter>
                         </defs>
 
-                        <g filter="url(#mabkharaSmokeWarp)">
+                        <g>
                           <path
                             d="M60 218 C59 194, 46 176, 56 150 C68 122, 42 96, 62 66 C76 44, 52 24, 58 2"
                             stroke="url(#mabkharaSmokeGradMain)"
-                            strokeWidth="6.5"
+                            strokeWidth="12"
                             strokeLinecap="round"
                             className="mabkhara-ribbon-wisp"
                             style={{ animationDelay: '0s', animationDuration: '6.6s', transformOrigin: '60px 218px' }}
@@ -1132,7 +1135,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           <path
                             d="M60 218 C64 196, 74 174, 62 146 C48 118, 76 92, 54 62 C38 40, 68 20, 62 0"
                             stroke="url(#mabkharaSmokeGradSoft)"
-                            strokeWidth="9.5"
+                            strokeWidth="18"
                             strokeLinecap="round"
                             className="mabkhara-ribbon-wisp"
                             style={{ animationDelay: '-2.3s', animationDuration: '7.4s', transformOrigin: '60px 218px' }}
@@ -1140,7 +1143,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           <path
                             d="M60 218 C57 198, 52 178, 63 152 C74 126, 48 98, 66 72 C80 50, 56 26, 60 6"
                             stroke="url(#mabkharaSmokeGradMain)"
-                            strokeWidth="4.2"
+                            strokeWidth="7"
                             strokeLinecap="round"
                             className="mabkhara-ribbon-wisp"
                             style={{ animationDelay: '-4.5s', animationDuration: '6.1s', transformOrigin: '60px 218px' }}
@@ -1148,32 +1151,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         </g>
                       </svg>
 
-                      {/* Layered Translucent Billowing Smoke Curls (Narrow Hot Base -> Wide Silky Drift) */}
+                      {/* Layered Translucent Billowing Smoke Curls (Zero blur GPU filter) */}
                       {[
-                        { size: 'w-7 h-10', bottom: '1%', delay: '0s', dur: '7.8s', alt: false, warm: true },
-                        { size: 'w-9 h-12', bottom: '0%', delay: '-1.3s', dur: '8.6s', alt: true, warm: true },
-                        { size: 'w-11 h-14', bottom: '1%', delay: '-2.8s', dur: '9.1s', alt: false, warm: false },
-                        { size: 'w-10 h-13', bottom: '2%', delay: '-4.2s', dur: '8.2s', alt: true, warm: false },
-                        { size: 'w-12 h-16', bottom: '0%', delay: '-5.7s', dur: '9.5s', alt: false, warm: false },
-                        { size: 'w-8 h-12', bottom: '1%', delay: '-6.9s', dur: '7.5s', alt: true, warm: true },
+                        { size: 'w-9 h-12', bottom: '1%', delay: '0s', dur: '7.8s', alt: false, warm: true },
+                        { size: 'w-11 h-14', bottom: '0%', delay: '-1.3s', dur: '8.6s', alt: true, warm: true },
+                        { size: 'w-12 h-16', bottom: '1%', delay: '-2.8s', dur: '9.1s', alt: false, warm: false },
+                        { size: 'w-10 h-14', bottom: '2%', delay: '-4.2s', dur: '8.2s', alt: true, warm: false },
                       ].map((wisp, idx) => (
                         <span
                           key={`smoke-puff-${idx}`}
                           style={{
                             left: '50%',
                             bottom: wisp.bottom,
-                            marginLeft: idx % 2 === 0 ? '-14px' : '-20px',
+                            marginLeft: idx % 2 === 0 ? '-18px' : '-22px',
                             animationDelay: wisp.delay,
                             animationDuration: wisp.dur,
                             background: isHeroDayMode
-                              ? 'radial-gradient(ellipse at 50% 64%, rgba(255,255,255,0.44) 0%, rgba(241,245,249,0.22) 48%, transparent 78%)'
+                              ? 'radial-gradient(ellipse at 50% 64%, rgba(255,255,255,0.34) 0%, rgba(241,245,249,0.14) 48%, transparent 74%)'
                               : wisp.warm
-                              ? 'radial-gradient(ellipse at 56% 62%, rgba(255,240,210,0.42) 0%, rgba(226,232,240,0.2) 48%, transparent 78%)'
-                              : 'radial-gradient(ellipse at 44% 58%, rgba(241,245,249,0.34) 0%, rgba(203,213,225,0.16) 52%, transparent 80%)',
+                              ? 'radial-gradient(ellipse at 56% 62%, rgba(255,240,210,0.3) 0%, rgba(226,232,240,0.12) 48%, transparent 74%)'
+                              : 'radial-gradient(ellipse at 44% 58%, rgba(241,245,249,0.24) 0%, rgba(203,213,225,0.1) 52%, transparent 76%)',
                           }}
                           className={`${
                             wisp.alt ? 'balcony-incense-wisp-alt' : 'balcony-incense-wisp'
-                          } pointer-events-none absolute ${wisp.size} rounded-full blur-md mix-blend-screen`}
+                          } pointer-events-none absolute ${wisp.size} rounded-full`}
                         />
                       ))}
                     </div>
@@ -1185,10 +1186,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         left: '34%',
                         top: '69%',
                         background: isHeroDayMode
-                          ? 'radial-gradient(ellipse, rgba(255,250,224,0.42) 0%, rgba(250,204,92,0.16) 52%, transparent 76%)'
-                          : 'radial-gradient(ellipse, rgba(255,236,158,0.46) 0%, rgba(217,119,6,0.16) 50%, transparent 76%)',
+                          ? 'radial-gradient(ellipse, rgba(255,250,224,0.34) 0%, rgba(250,204,92,0.12) 48%, transparent 76%)'
+                          : 'radial-gradient(ellipse, rgba(255,236,158,0.38) 0%, rgba(217,119,6,0.12) 48%, transparent 76%)',
                       }}
-                      className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 sm:w-48 h-24 rounded-full blur-2xl"
+                      className="royal-emblem-pulse pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-44 sm:w-52 h-28 rounded-full"
                     />
 
                     {/* Serene Floating Golden Motes Rising Over the Quran & Balcony */}
@@ -1292,7 +1293,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   aria-hidden="true"
                   viewBox="0 0 1000 100"
                   preserveAspectRatio="none"
-                  className="pointer-events-none absolute inset-0 w-full h-full opacity-25 mix-blend-screen"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-22"
                   fill="none"
                 >
                   <path d="M-20 85 Q180 20 390 55 T790 22 T1040 60" stroke="#7fd1b9" strokeWidth="1" strokeOpacity="0.45" />
@@ -1467,7 +1468,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           ? 'radial-gradient(circle, rgba(224,242,254,0.34) 0%, rgba(125,211,252,0.14) 45%, transparent 74%)'
                           : 'radial-gradient(circle, rgba(255,244,196,0.42) 0%, rgba(250,204,21,0.16) 45%, transparent 74%)',
                     }}
-                    className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-36 sm:h-36 rounded-full blur-xl"
+                    className="royal-emblem-pulse pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-28 h-28 sm:w-40 sm:h-40 rounded-full"
                   />
                 )}
 
@@ -1479,9 +1480,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       left: '74%',
                       top: '58%',
                       background:
-                        'radial-gradient(ellipse, rgba(253,186,116,0.34) 0%, rgba(244,114,182,0.16) 42%, transparent 76%)',
+                        'radial-gradient(ellipse, rgba(253,186,116,0.3) 0%, rgba(244,114,182,0.12) 44%, transparent 76%)',
                     }}
-                    className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-48 h-28 sm:w-72 sm:h-40 rounded-full blur-2xl"
+                    className="royal-emblem-pulse pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-52 h-32 sm:w-76 sm:h-44 rounded-full"
                   />
                 )}
 
@@ -1493,9 +1494,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       left: '76%',
                       top: '28%',
                       background:
-                        'radial-gradient(circle, rgba(255,250,220,0.46) 0%, rgba(250,204,21,0.18) 46%, transparent 76%)',
+                        'radial-gradient(circle, rgba(255,250,220,0.4) 0%, rgba(250,204,21,0.14) 46%, transparent 76%)',
                     }}
-                    className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-32 h-32 sm:w-48 sm:h-48 rounded-full blur-2xl"
+                    className="royal-emblem-pulse pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-36 h-36 sm:w-52 sm:h-52 rounded-full"
                   />
                 )}
 
@@ -1529,10 +1530,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           animationDelay: star.delay,
                           animationDuration: star.dur,
                         }}
-                        className="prayer-star-twinkle mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                        className="prayer-star-twinkle pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
                       >
                         <div
-                          className={`rounded-full blur-[2px] ${
+                          className={`rounded-full ${
                             star.bright ? 'w-3.5 h-3.5 sm:w-5 sm:h-5' : 'w-2 h-2 sm:w-3 sm:h-3'
                           }`}
                           style={{
@@ -1550,8 +1551,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         <span
                           className={`absolute rounded-full bg-[#fffef8] ${
                             star.bright
-                              ? 'w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px] shadow-[0_0_6px_rgba(255,248,214,0.95)]'
-                              : 'w-[1.5px] h-[1.5px] sm:w-[2px] sm:h-[2px] shadow-[0_0_4px_rgba(255,244,196,0.8)]'
+                              ? 'w-[2.5px] h-[2.5px] sm:w-[3px] sm:h-[3px]'
+                              : 'w-[1.5px] h-[1.5px] sm:w-[2px] sm:h-[2px]'
                           }`}
                         />
                       </div>
@@ -1566,14 +1567,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     { left: '31%', top: '38%', size: 'w-[1.5px] h-[1.5px]', delay: '-1.4s', dur: '6.1s' },
                     { left: '38%', top: '48%', size: 'w-[2.5px] h-[2.5px]', delay: '-2.6s', dur: '5.5s' },
                     { left: '44%', top: '53%', size: 'w-[2px] h-[2px]', delay: '-0.8s', dur: '6.4s' },
-                    { left: '49%', top: '46%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.2s', dur: '5.8s' },
                     { left: '53%', top: '55%', size: 'w-[2.5px] h-[2.5px]', delay: '-1.9s', dur: '5.1s' },
-                    { left: '57%', top: '49%', size: 'w-[2px] h-[2px]', delay: '-4.0s', dur: '6.2s' },
                     { left: '62%', top: '58%', size: 'w-[2px] h-[2px]', delay: '-0.5s', dur: '5.7s' },
-                    { left: '66%', top: '52%', size: 'w-[1.5px] h-[1.5px]', delay: '-2.3s', dur: '6.0s' },
-                    { left: '52%', top: '39%', size: 'w-[1.5px] h-[1.5px]', delay: '-3.6s', dur: '5.4s' },
-                    { left: '33%', top: '57%', size: 'w-[2px] h-[2px]', delay: '-1.1s', dur: '5.9s' },
-                    { left: '69%', top: '56%', size: 'w-[2px] h-[2px]', delay: '-2.8s', dur: '5.3s' },
                   ].map((dust, idx) => (
                     <span
                       key={`twilight-dust-${idx}`}
@@ -1584,7 +1579,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         animationDelay: dust.delay,
                         animationDuration: dust.dur,
                       }}
-                      className={`twilight-dust-shimmer mix-blend-screen pointer-events-none absolute ${dust.size} rounded-full bg-[#ffe89e] shadow-[0_0_8px_rgba(255,224,130,0.85)]`}
+                      className={`twilight-dust-shimmer pointer-events-none absolute ${dust.size} rounded-full bg-[#ffe89e]`}
                     />
                   ))}
 
@@ -1597,9 +1592,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         left: '29.8%',
                         top: '68.8%',
                         background:
-                          'radial-gradient(ellipse, rgba(255,224,130,0.68) 0%, rgba(245,158,11,0.34) 45%, transparent 76%)',
+                          'radial-gradient(ellipse, rgba(255,224,130,0.62) 0%, rgba(245,158,11,0.28) 46%, transparent 76%)',
                       }}
-                      className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-8 h-10 sm:w-14 sm:h-16 rounded-full blur-[4px]"
+                      className="mosque-wall-lamp pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-10 h-12 sm:w-16 sm:h-18 rounded-full"
                     />
 
                     {[
@@ -1631,23 +1626,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         key={`mosque-lamp-${idx}`}
                         aria-hidden="true"
                         style={{ left: lamp.left, top: lamp.top, animationDelay: lamp.delay }}
-                        className="mosque-wall-lamp mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                        className="mosque-wall-lamp pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
                       >
                         <div
-                          className={`rounded-full blur-[3px] ${
+                          className={`rounded-full ${
                             lamp.size === 'lg'
-                              ? 'w-4 h-5 sm:w-6 sm:h-7'
+                              ? 'w-5 h-6 sm:w-7 sm:h-8'
                               : lamp.size === 'md'
-                              ? 'w-3 h-4 sm:w-5 sm:h-6'
-                              : 'w-2.5 h-3 sm:w-4 sm:h-4.5'
+                              ? 'w-3.5 h-4.5 sm:w-5.5 sm:h-6.5'
+                              : 'w-3 h-3.5 sm:w-4.5 sm:h-5'
                           }`}
                           style={{
                             background:
-                              'radial-gradient(circle, rgba(255,232,145,0.82) 0%, rgba(245,172,54,0.42) 48%, transparent 78%)',
+                              'radial-gradient(circle, rgba(255,232,145,0.78) 0%, rgba(245,172,54,0.34) 46%, transparent 74%)',
                           }}
                         />
                         <span
-                          className={`absolute rounded-full bg-[#fff9dc] shadow-[0_0_6px_#fde047] ${
+                          className={`absolute rounded-full bg-[#fff9dc] ${
                             lamp.size === 'lg'
                               ? 'w-1 h-1.5 sm:w-1.5 sm:h-2'
                               : 'w-[3px] h-[3px] sm:w-1 sm:h-1'
@@ -1662,9 +1657,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         left: '31%',
                         top: '80%',
                         background:
-                          'radial-gradient(ellipse, rgba(250,204,88,0.28) 0%, rgba(217,119,6,0.1) 50%, transparent 76%)',
+                          'radial-gradient(ellipse, rgba(250,204,88,0.26) 0%, rgba(217,119,6,0.08) 50%, transparent 76%)',
                       }}
-                      className="royal-lantern-light mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-36 h-7 sm:w-60 sm:h-10 rounded-full blur-md"
+                      className="royal-lantern-light pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-40 h-9 sm:w-64 sm:h-12 rounded-full"
                     />
                   </div>
                 )}
@@ -1769,7 +1764,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     aria-hidden="true"
                     viewBox="0 0 48 48"
                     fill="none"
-                    className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-96 text-[#f2d289]"
+                    className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-96 text-[#f8e8b8]"
                   >
                     <rect
                       x="9"
@@ -1779,7 +1774,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       rx="2.5"
                       stroke="currentColor"
                       strokeWidth="1.25"
-                      fill="rgba(11, 38, 30, 0.78)"
+                      fill="rgba(12, 54, 43, 0.8)"
                     />
                     <rect
                       x="9"
@@ -1788,10 +1783,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       height="30"
                       rx="2.5"
                       transform="rotate(45 24 24)"
-                      stroke="#fff4c4"
+                      stroke="#fff9e2"
                       strokeOpacity="0.92"
                       strokeWidth="1.1"
-                      fill="rgba(16, 54, 42, 0.62)"
+                      fill="rgba(22, 82, 66, 0.66)"
                     />
                     <circle
                       cx="24"
@@ -1833,9 +1828,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="inline-flex items-center gap-2.5 min-h-[46px] px-4 py-1.5 rounded-xl gold-cta border-b-[3px] border-[#8b5e16] text-xs sm:text-sm font-bold shadow-[inset_0_1px_0_rgba(255,252,235,0.68),0_8px_22px_rgba(227,182,90,0.34)] cursor-pointer active:translate-y-[1px] active:scale-[0.98] transition-all shrink-0"
               >
                 <span className="text-xs sm:text-sm">{nextPrayerInfo.label}</span>
-                <span className="font-mono-num text-sm sm:text-base font-extrabold tracking-tight tabular-nums" dir="ltr">
-                  {nextPrayerInfo.countdown}
-                </span>
+                <LiveCountdown
+                  targetTime={nextPrayerInfo.time}
+                  onRollover={handlePrayerRollover}
+                  className="font-mono-num text-sm sm:text-base font-extrabold tracking-tight tabular-nums"
+                />
               </button>
             </div>
 
@@ -1934,9 +1931,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {/* Warm Manuscript Halo & 4 Corner Arabesque Flourishes */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-12 top-10 bottom-8 rounded-full blur-2xl opacity-35"
+            className="pointer-events-none absolute inset-x-12 top-10 bottom-8 rounded-full opacity-40"
             style={{
-              background: 'radial-gradient(ellipse at center, rgba(242,210,137,0.24) 0%, transparent 72%)',
+              background: 'radial-gradient(ellipse at center, rgba(242,210,137,0.22) 0%, transparent 70%)',
             }}
           />
           <svg aria-hidden="true" className="pointer-events-none absolute top-3 start-3 w-5 h-5 text-[#fae39c]/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3">
@@ -2143,7 +2140,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </section>
 
         {/* 5. Three Curated Royal Sanctuary Sections with Sculpted Jewel Medallions */}
-        <div className="space-y-7 pt-2">
+        <div className="perf-defer-section space-y-7 pt-2">
           {sectionGroups.map((group) => (
             <section key={group.id} className="space-y-3.5">
               {/* Architectural Section Heading with Octagram Jewel & Filigree Hairline */}
@@ -2210,10 +2207,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         <div className="relative flex-1 p-4 sm:p-5 flex items-center justify-between gap-3.5 min-w-0 bg-gradient-to-l from-[#071c16] via-[#061813] to-[#04110d]">
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute -top-10 start-6 w-48 h-28 rounded-full blur-2xl opacity-35"
+                            className="pointer-events-none absolute -top-10 start-6 w-52 h-32 rounded-full opacity-35"
                             style={{
                               background:
-                                'radial-gradient(circle, rgba(250,224,140,0.45) 0%, transparent 72%)',
+                                'radial-gradient(circle, rgba(250,224,140,0.4) 0%, transparent 70%)',
                             }}
                           />
                           <svg aria-hidden="true" className="pointer-events-none absolute bottom-2.5 end-2.5 w-4 h-4 text-[#fae39c]/45" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3">
@@ -2226,7 +2223,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                                 aria-hidden="true"
                                 viewBox="0 0 48 48"
                                 fill="none"
-                                className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-92 text-[#f2d289]"
+                                className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-94 text-[#f8e8b8]"
                               >
                                 <rect
                                   x="9"
@@ -2236,7 +2233,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                                   rx="2.5"
                                   stroke="currentColor"
                                   strokeWidth="1.25"
-                                  fill="rgba(11, 38, 30, 0.72)"
+                                  fill="rgba(12, 54, 43, 0.78)"
                                 />
                                 <rect
                                   x="9"
@@ -2245,10 +2242,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                                   height="30"
                                   rx="2.5"
                                   transform="rotate(45 24 24)"
-                                  stroke="#fff2bd"
-                                  strokeOpacity="0.88"
+                                  stroke="#fff9e2"
+                                  strokeOpacity="0.9"
                                   strokeWidth="1.1"
-                                  fill="rgba(14, 48, 38, 0.55)"
+                                  fill="rgba(22, 82, 66, 0.62)"
                                 />
                                 <circle
                                   cx="24"
@@ -2318,7 +2315,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             aria-hidden="true"
                             viewBox="0 0 40 40"
                             fill="none"
-                            className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-92 text-[#f2d289]"
+                            className="royal-octagram-frame pointer-events-none absolute inset-0 w-full h-full opacity-94 text-[#f8e8b8]"
                           >
                             <rect
                               x="7.5"
@@ -2328,7 +2325,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                               rx="2"
                               stroke="currentColor"
                               strokeWidth="1.2"
-                              fill="rgba(7, 25, 20, 0.88)"
+                              fill="rgba(10, 48, 38, 0.88)"
                             />
                             <rect
                               x="7.5"
@@ -2337,10 +2334,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                               height="25"
                               rx="2"
                               transform="rotate(45 20 20)"
-                              stroke="#fff2bd"
-                              strokeOpacity="0.9"
+                              stroke="#fff9e2"
+                              strokeOpacity="0.92"
                               strokeWidth="1.05"
-                              fill="rgba(13, 45, 36, 0.72)"
+                              fill="rgba(22, 82, 66, 0.7)"
                             />
                             <circle
                               cx="20"
@@ -2387,7 +2384,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
 
         {/* Illuminated Royal Sanctuary Footer */}
-        <footer className="pt-8 pb-3 text-center text-xs text-[#9eb3a6] space-y-2">
+        <footer className="perf-defer-section pt-8 pb-3 text-center text-xs text-[#9eb3a6] space-y-2">
           <div className="flex items-center justify-center gap-2.5 max-w-xs mx-auto opacity-75" aria-hidden="true">
             <span className="h-px flex-1 bg-gradient-to-l from-[#d7b264]/55 to-transparent" />
             <svg className="w-2.5 h-2.5 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">

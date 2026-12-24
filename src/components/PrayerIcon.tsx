@@ -12,7 +12,7 @@ interface PrayerIconProps {
  * Bespoke emerald-and-aged-gold SVG icons tailored for each of the 5 daily prayers
  * plus Imsak/Sunrise with crisp mobile legibility.
  */
-export const PrayerIcon: React.FC<PrayerIconProps> = ({
+const PrayerIconBase: React.FC<PrayerIconProps> = ({
   prayer,
   className = 'w-5 h-5',
   active = false,
@@ -22,19 +22,20 @@ export const PrayerIcon: React.FC<PrayerIconProps> = ({
   const gGold = `pi-${uid}-g`;
   const gGlow = `pi-${uid}-glow`;
 
-  const mainStroke = active ? '#fff8dc' : `url(#${gGold})`;
+  const mainStroke = active ? '#fffdf2' : `url(#${gGold})`;
 
   return (
     <svg viewBox="0 0 28 28" className={className} fill="none" aria-hidden="true">
       <defs>
         <linearGradient id={gGold} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff8dc" />
-          <stop offset="50%" stopColor="#f0c869" />
-          <stop offset="100%" stopColor="#b07b22" />
+          <stop offset="0%" stopColor="#fffdf4" />
+          <stop offset="52%" stopColor="#f6e4b2" />
+          <stop offset="100%" stopColor="#d4aa56" />
         </linearGradient>
         <radialGradient id={gGlow} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fff4c7" stopOpacity={active ? '0.65' : '0.32'} />
-          <stop offset="100%" stopColor="#e5b95b" stopOpacity="0" />
+          <stop offset="0%" stopColor="#fff8dc" stopOpacity={active ? '0.68' : '0.34'} />
+          <stop offset="60%" stopColor="#58d5b2" stopOpacity={active ? '0.18' : '0.12'} />
+          <stop offset="100%" stopColor="#0f4739" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -124,3 +125,6 @@ export const PrayerIcon: React.FC<PrayerIconProps> = ({
     </svg>
   );
 };
+
+export const PrayerIcon = React.memo(PrayerIconBase);
+PrayerIcon.displayName = 'PrayerIcon';

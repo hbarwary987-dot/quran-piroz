@@ -130,7 +130,7 @@ function atomicWriteJson(filePath: string, data: unknown): void {
 function loadOrCreateVapidKeys(): { publicKey: string; privateKey: string; subject: string } {
   const envPub = (process.env.VAPID_PUBLIC_KEY || '').trim();
   const envPriv = (process.env.VAPID_PRIVATE_KEY || '').trim();
-  const subject = (process.env.VAPID_SUBJECT || 'mailto:hbarwary987@gmail.com').trim();
+  const subject = (process.env.VAPID_SUBJECT || 'mailto:quranapiroz.app@gmail.com').trim();
 
   if (envPub && envPriv) {
     return { publicKey: envPub, privateKey: envPriv, subject };

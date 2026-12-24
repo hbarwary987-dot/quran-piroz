@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -29,6 +29,7 @@ import {
 import { CityPreset, KhatmaState, PrayerTimesData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import { triggerSuccessHaptic } from '../services/platform';
+import { LiveCountdown } from './LiveCountdown';
 import {
   CALCULATION_METHODS,
   CITY_PRESETS,
@@ -379,9 +380,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     };
   }, [weeklyOpen, selectedCity, calcPrefs, scheduleDays]);
 
+  const handlePrayerRollover = useCallback(() => {
+    setNow(new Date());
+  }, []);
+
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
+    const sync = () => setNow(new Date());
+    const timer = window.setInterval(sync, 15000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   const stopDuaAudio = () => {
@@ -970,18 +983,123 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const skyArc = useMemo(
     () => getSkyArcProgress(adjustedTimings, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [adjustedTimings, now.getHours(), now.getMinutes(), now.getSeconds()]
+    [adjustedTimings, now.getHours(), now.getMinutes()]
   );
 
-  const skyArcTheta = Math.PI * (1 - skyArc.progress);
-  const skyArcCx = 48 + 42 * Math.cos(skyArcTheta);
-  const skyArcCy = 38 - 32 * Math.sin(skyArcTheta);
   const skyPhaseMeta: Record<PrayerSkyPhase, { alt: string; badge: string }> = {
     fajr: { alt: 'دیمەنێ مزگەفتێ د دەمێ سپێدێ دا', badge: 'سپێدە' },
     day: { alt: 'دیمەنێ مزگەفتێ د ڕۆناهیا ڕۆژێ دا', badge: 'ڕۆژ' },
     maghrib: { alt: 'دیمەنێ مزگەفتێ د دەمێ بانگ و شەفەقێ دا', badge: 'ئێڤار' },
     night: { alt: 'دیمەنێ مزگەفتێ د شەڤا ئەستێران دا', badge: 'شەڤ' },
   };
+
+  // Full 5-prayer living horizon arc (RTL East/Right Fajr -> West/Left Isha)
+  const prayerHorizonArc = useMemo(() => {
+    const CX = 210;
+    const CY = 82;
+    const RX = 168;
+    const RY = 60;
+    const tToPt = (t: number) => {
+      // t in [0, 1]: 0 = Right/East (Fajr side), 1 = Left/West (Isha side)
+      const theta = Math.PI * t;
+      return {
+        x: CX + RX * Math.cos(theta),
+        y: CY - RY * Math.sin(theta),
+      };
+    };
+
+    const specs: Array<{ key: 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha'; label: string; t: number }> = [
+      { key: 'Fajr', label: t.fajr, t: 0.08 },
+      { key: 'Dhuhr', label: t.dhuhr, t: 0.29 },
+      { key: 'Asr', label: t.asr, t: 0.50 },
+      { key: 'Maghrib', label: t.maghrib, t: 0.71 },
+      { key: 'Isha', label: t.isha, t: 0.92 },
+    ];
+
+    const toMins = (hhmm: string) => {
+      const [h, m] = hhmm.split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    };
+
+    const nowM = now.getHours() * 60 + now.getMinutes();
+    let isNightArc = true;
+    let markerT = 0.08;
+    let activeKey: 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha' = 'Fajr';
+    let completedCount = 0;
+
+    if (adjustedTimings) {
+      const times = specs.map((s) => toMins(adjustedTimings[s.key]));
+      if (nowM >= times[0] && nowM < times[4]) {
+        isNightArc = false;
+        for (let i = 0; i < times.length - 1; i++) {
+          if (nowM >= times[i] && nowM < times[i + 1]) {
+            const span = Math.max(1, times[i + 1] - times[i]);
+            const localFrac = Math.min(1, Math.max(0, (nowM - times[i]) / span));
+            markerT = specs[i].t + (specs[i + 1].t - specs[i].t) * localFrac;
+            activeKey = specs[i + 1].key;
+            completedCount = i + 1;
+            break;
+          }
+        }
+      } else {
+        isNightArc = true;
+        activeKey = 'Fajr';
+        completedCount = nowM >= times[4] ? 5 : 0;
+        const ishaM = times[4];
+        const fajrNextM = times[0] + 1440;
+        const adjustedNowM = nowM < times[0] ? nowM + 1440 : nowM;
+        const nightSpan = Math.max(1, fajrNextM - ishaM);
+        const nightFrac = Math.min(1, Math.max(0, (adjustedNowM - ishaM) / nightSpan));
+        // During night, the pearl crescent gracefully returns left->right along the arch toward Fajr
+        markerT = specs[4].t - (specs[4].t - specs[0].t) * nightFrac;
+      }
+    }
+
+    const marker = tToPt(markerT);
+    const startPt = tToPt(specs[0].t);
+    const endPt = tToPt(specs[4].t);
+    const nodes = specs.map((s, idx) => ({
+      ...s,
+      ...tToPt(s.t),
+      completed: !isNightArc && idx < completedCount,
+      isNext: s.key === activeKey,
+    }));
+
+    return {
+      rx: RX,
+      ry: RY,
+      startPt,
+      endPt,
+      marker,
+      isNightArc,
+      isSun: skyArc.isDaytime,
+      nodes,
+      progressPath: isNightArc
+        ? `M ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)} A ${RX} ${RY} 0 0 1 ${marker.x.toFixed(1)} ${marker.y.toFixed(1)}`
+        : `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} A ${RX} ${RY} 0 0 0 ${marker.x.toFixed(1)} ${marker.y.toFixed(1)}`,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adjustedTimings, now.getHours(), now.getMinutes(), skyArc.isDaytime, t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha]);
+
+  const skyStars = useMemo(
+    () => [
+      { top: '12%', left: '8%', size: 2, delay: '0s', dur: '4.6s', dusk: true },
+      { top: '20%', left: '19%', size: 1.5, delay: '1.1s', dur: '5.4s', dusk: false },
+      { top: '9%', left: '31%', size: 2.2, delay: '0.5s', dur: '3.9s', dusk: true },
+      { top: '26%', left: '41%', size: 1.4, delay: '2.0s', dur: '4.8s', dusk: false },
+      { top: '11%', left: '53%', size: 1.8, delay: '1.6s', dur: '5.2s', dusk: true },
+      { top: '23%', left: '63%', size: 1.5, delay: '0.3s', dur: '4.1s', dusk: false },
+      { top: '14%', left: '74%', size: 2.4, delay: '2.4s', dur: '5.8s', dusk: true },
+      { top: '28%', left: '83%', size: 1.4, delay: '0.9s', dur: '4.4s', dusk: false },
+      { top: '10%', left: '91%', size: 1.8, delay: '1.9s', dur: '5.0s', dusk: true },
+      { top: '36%', left: '12%', size: 1.4, delay: '2.8s', dur: '4.7s', dusk: false },
+      { top: '38%', left: '57%', size: 1.2, delay: '0.7s', dur: '5.6s', dusk: false },
+      { top: '33%', left: '78%', size: 1.5, delay: '1.4s', dur: '4.3s', dusk: false },
+      { top: '18%', left: '46%', size: 1.3, delay: '2.2s', dur: '4.9s', dusk: true },
+      { top: '30%', left: '27%', size: 1.2, delay: '1.2s', dur: '5.3s', dusk: false },
+    ],
+    []
+  );
   const isRamadanActive = useMemo(
     () => getRamadanStatus(now, hijriOffset).phase === 'active',
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1091,7 +1209,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       },
       {
         id: 'lastThird' as const,
-        label: 'سێیەما دووماهیێ',
+        label: 'سێ یەکا دووماهیێ',
         sub: 'تەهەجود',
         time: formatTime12h(nightMilestones.lastThird),
         endTime: formatTime12h(adjustedTimings.Fajr),
@@ -1444,7 +1562,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Twilight Mosque Visual & Daily Prayer Schedule */}
         <div className="lg:col-span-7 emerald-card rounded-3xl overflow-hidden flex flex-col">
-          <div className="relative h-48 sm:h-56 bg-[#071812] overflow-hidden">
+          <div className="relative h-56 sm:h-64 bg-[#071812] overflow-hidden">
             {!bannerError ? (
               <img
                 key={skyPhase}
@@ -1460,65 +1578,286 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 alt={skyPhaseMeta[skyPhase].alt}
                 referrerPolicy="no-referrer"
                 onError={() => setBannerError(true)}
-                className="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+                className="prayer-hero-kenburns absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
               />
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-emerald-950 to-[#07140d]" />
             )}
 
-            {/* Subtle Celestial Sun/Moon Arc Progress Indicator (Top End Corner) */}
-            <div
-              aria-label={`دەمێ نها: ${skyPhaseMeta[skyPhase].badge}`}
-              className="pointer-events-none absolute top-3 end-3 sm:top-4 sm:end-4 z-10 flex flex-col items-center gap-0.5 rounded-xl bg-[#04120e]/60 backdrop-blur-sm border border-[#fae39c]/30 px-2.5 py-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.45)]"
-            >
-              <svg viewBox="0 0 96 44" className="w-[72px] sm:w-[86px] h-[32px] sm:h-[38px] overflow-visible">
-                <line
-                  x1="4"
-                  y1="38"
-                  x2="92"
-                  y2="38"
-                  stroke="#fae39c"
-                  strokeOpacity="0.28"
-                  strokeWidth="1"
-                />
-                <path
-                  d="M 6 38 A 42 32 0 0 1 90 38"
-                  fill="none"
-                  stroke="#fae39c"
-                  strokeOpacity="0.3"
-                  strokeWidth="1.25"
-                  strokeDasharray="3 3"
-                />
-                <path
-                  d={`M 6 38 A 42 32 0 0 1 ${skyArcCx.toFixed(1)} ${skyArcCy.toFixed(1)}`}
-                  fill="none"
-                  stroke={skyArc.isDaytime ? '#f6d475' : '#bae6fd'}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-                <circle
-                  cx={skyArcCx}
-                  cy={skyArcCy}
-                  r="6"
-                  fill={skyArc.isDaytime ? '#facc15' : '#e0f2fe'}
-                  fillOpacity="0.28"
-                />
-                <circle
-                  cx={skyArcCx}
-                  cy={skyArcCy}
-                  r="3.2"
-                  fill={skyArc.isDaytime ? '#fff4bd' : '#f0f9ff'}
-                  stroke={skyArc.isDaytime ? '#d97706' : '#38bdf8'}
-                  strokeWidth="0.9"
-                />
-              </svg>
-              <div className="flex items-center justify-between w-full text-[9px] font-bold text-[#fae7a5]/90 leading-none px-0.5">
-                <span>{skyArc.isDaytime ? 'ڕۆژ' : 'شەڤ'}</span>
-                <span className="text-[#c9c3b6]">{skyPhaseMeta[skyPhase].badge}</span>
-              </div>
+            {/* Living Sky Atmosphere Overlay (120fps GPU-only: opacity & transform, zero blur/SVG filters) */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              {(skyPhase === 'night' || skyPhase === 'fajr') && (
+                <>
+                  <div
+                    className="absolute -top-10 left-1/2 -translate-x-1/2 w-[380px] h-[170px]"
+                    style={{
+                      background:
+                        skyPhase === 'night'
+                          ? 'radial-gradient(ellipse at center, rgba(186,230,253,0.16) 0%, rgba(125,211,252,0.05) 45%, transparent 74%)'
+                          : 'radial-gradient(ellipse at center, rgba(248,232,184,0.14) 0%, rgba(186,230,253,0.05) 48%, transparent 75%)',
+                    }}
+                  />
+                  {skyPhase === 'fajr' && (
+                    <div
+                      className="prayer-horizon-breath absolute inset-x-0 bottom-14 h-28"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse 75% 100% at 62% 100%, rgba(251,191,114,0.22) 0%, rgba(244,162,130,0.08) 46%, transparent 78%)',
+                      }}
+                    />
+                  )}
+                  {skyStars.map((star, idx) => (
+                    <span
+                      key={idx}
+                      className="hero-real-star absolute rounded-full"
+                      style={{
+                        top: star.top,
+                        left: star.left,
+                        width: `${star.size}px`,
+                        height: `${star.size}px`,
+                        backgroundColor: idx % 3 === 0 ? '#fff9e2' : '#e0f2fe',
+                        animationDelay: star.delay,
+                        animationDuration: star.dur,
+                      }}
+                    />
+                  ))}
+                </>
+              )}
+
+              {skyPhase === 'day' && (
+                <>
+                  <div
+                    className="prayer-sun-ray absolute -top-12 right-[6%] w-28 h-[260px] origin-top"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(255,246,204,0.24) 0%, rgba(248,224,148,0.08) 52%, transparent 100%)',
+                    }}
+                  />
+                  <div
+                    className="prayer-sun-ray absolute -top-14 right-[22%] w-16 h-[240px] origin-top"
+                    style={{
+                      animationDelay: '-4s',
+                      background:
+                        'linear-gradient(180deg, rgba(255,248,218,0.16) 0%, rgba(248,224,148,0.05) 55%, transparent 100%)',
+                    }}
+                  />
+                  <div
+                    className="prayer-cloud-drift absolute top-4 left-[8%] w-[240px] h-[54px]"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at center, rgba(255,252,240,0.16) 0%, rgba(255,252,240,0.05) 48%, transparent 72%)',
+                    }}
+                  />
+                  <div
+                    className="prayer-cloud-drift-slow absolute top-11 right-[10%] w-[200px] h-[42px]"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at center, rgba(255,250,235,0.13) 0%, rgba(255,250,235,0.04) 48%, transparent 74%)',
+                    }}
+                  />
+                </>
+              )}
+
+              {skyPhase === 'maghrib' && (
+                <>
+                  <div
+                    className="prayer-horizon-breath absolute inset-x-0 bottom-12 h-32"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 80% 100% at 32% 100%, rgba(251,146,60,0.24) 0%, rgba(244,114,94,0.10) 45%, transparent 78%)',
+                    }}
+                  />
+                  <div
+                    className="prayer-cloud-drift absolute top-6 left-[12%] w-[250px] h-[48px]"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at center, rgba(254,215,170,0.17) 0%, rgba(251,146,60,0.06) 46%, transparent 72%)',
+                    }}
+                  />
+                  <div
+                    className="prayer-cloud-drift-slow absolute top-14 right-[14%] w-[210px] h-[38px]"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at center, rgba(253,186,116,0.13) 0%, rgba(244,114,94,0.05) 48%, transparent 74%)',
+                    }}
+                  />
+                  {skyStars
+                    .filter((s) => s.dusk)
+                    .map((star, idx) => (
+                      <span
+                        key={idx}
+                        className="hero-real-star absolute rounded-full"
+                        style={{
+                          top: star.top,
+                          left: star.left,
+                          width: `${star.size}px`,
+                          height: `${star.size}px`,
+                          backgroundColor: '#fff6d8',
+                          animationDelay: star.delay,
+                          animationDuration: star.dur,
+                        }}
+                      />
+                    ))}
+                </>
+              )}
             </div>
 
-            <div className="absolute inset-0 bg-gradient-to-t from-[#061511] via-[#061511]/55 to-transparent p-5 sm:p-6 flex flex-col justify-end text-white space-y-2.5">
+            {/* Quiet Sky Phase Kicker (Top Start, Zero-Pill Unboxed Typography) */}
+            <div className="pointer-events-none absolute top-3 start-4 sm:top-3.5 sm:start-5 z-10 flex items-center gap-1.5 text-[11px] font-semibold text-[#fff5d6]/92 [text-shadow:0_1px_6px_rgba(0,0,0,0.7)]">
+              <span>{skyPhaseMeta[skyPhase].badge}</span>
+              <span aria-hidden="true" className="opacity-55">·</span>
+              <span className="text-[#dce8e1]/85">{prayerData?.city ?? selectedCity.nameKu}</span>
+            </div>
+
+            {/* Full 5-Prayer Living Sky Horizon Arc */}
+            {adjustedTimings && (
+              <div
+                aria-label={`قوسا ڕۆژ و هەیڤێ — ${skyPhaseMeta[skyPhase].badge}`}
+                className="pointer-events-none absolute inset-x-1 sm:inset-x-4 top-6 sm:top-5 z-10"
+              >
+                <svg
+                  viewBox="0 0 420 104"
+                  className="w-full h-[86px] sm:h-[100px] overflow-visible"
+                  role="img"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <radialGradient id="prayerSunGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#fff9db" stopOpacity="0.95" />
+                      <stop offset="38%" stopColor="#f6d475" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#f6d475" stopOpacity="0" />
+                    </radialGradient>
+                    <radialGradient id="prayerMoonGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.88" />
+                      <stop offset="42%" stopColor="#bae6fd" stopOpacity="0.34" />
+                      <stop offset="100%" stopColor="#bae6fd" stopOpacity="0" />
+                    </radialGradient>
+                    <linearGradient id="prayerHorizonLine" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#f8e8b8" stopOpacity="0" />
+                      <stop offset="18%" stopColor="#f8e8b8" stopOpacity="0.28" />
+                      <stop offset="50%" stopColor="#f8e8b8" stopOpacity="0.4" />
+                      <stop offset="82%" stopColor="#f8e8b8" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="#f8e8b8" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Soft horizon baseline */}
+                  <line
+                    x1="20"
+                    y1="82"
+                    x2="400"
+                    y2="82"
+                    stroke="url(#prayerHorizonLine)"
+                    strokeWidth="0.9"
+                  />
+
+                  {/* Subtle dashed full celestial arch */}
+                  <path
+                    d={`M ${prayerHorizonArc.startPt.x.toFixed(1)} ${prayerHorizonArc.startPt.y.toFixed(1)} A ${prayerHorizonArc.rx} ${prayerHorizonArc.ry} 0 0 0 ${prayerHorizonArc.endPt.x.toFixed(1)} ${prayerHorizonArc.endPt.y.toFixed(1)}`}
+                    fill="none"
+                    stroke={prayerHorizonArc.isNightArc ? '#bae6fd' : '#fae7a5'}
+                    strokeOpacity="0.32"
+                    strokeWidth="1.25"
+                    strokeDasharray="3.5 4"
+                  />
+
+                  {/* Active elapsed arc path */}
+                  <path
+                    d={prayerHorizonArc.progressPath}
+                    fill="none"
+                    stroke={prayerHorizonArc.isNightArc ? '#bae6fd' : '#f8e29c'}
+                    strokeOpacity={prayerHorizonArc.isNightArc ? '0.68' : '0.92'}
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+
+                  {/* All 5 Obligatory Prayer Nodes */}
+                  {prayerHorizonArc.nodes.map((node) => {
+                    const labelDy = node.y < 32 ? -10 : node.y > 55 ? 23 : 16;
+                    return (
+                      <g key={node.key}>
+                        {node.isNext && (
+                          <circle
+                            cx={node.x}
+                            cy={node.y}
+                            r="8.5"
+                            fill="none"
+                            stroke="#fff3c4"
+                            strokeWidth="1.1"
+                            className="prayer-node-halo"
+                          />
+                        )}
+                        <circle
+                          cx={node.x}
+                          cy={node.y}
+                          r={node.isNext ? 4.2 : 2.8}
+                          fill={
+                            node.isNext
+                              ? '#fff7d6'
+                              : node.completed
+                              ? '#f2d479'
+                              : '#081f18'
+                          }
+                          stroke={
+                            node.isNext
+                              ? '#d9a441'
+                              : node.completed
+                              ? '#fff3c4'
+                              : '#f8e8b8'
+                          }
+                          strokeOpacity={node.isNext ? 1 : node.completed ? 0.85 : 0.58}
+                          strokeWidth={node.isNext ? 1.3 : 1}
+                        />
+                        <text
+                          x={node.x}
+                          y={node.y + labelDy}
+                          textAnchor="middle"
+                          fontSize="10.5"
+                          fontWeight={node.isNext ? '700' : '600'}
+                          fill={node.isNext ? '#fff5cf' : '#e6ebe7'}
+                          fillOpacity={node.isNext ? 1 : node.completed ? 0.85 : 0.72}
+                          style={{ textShadow: '0 1px 4px rgba(0,0,0,0.85)' }}
+                        >
+                          {node.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Live Traveling Sun / Celestial Pearl Crescent Moon */}
+                  <g transform={`translate(${prayerHorizonArc.marker.x.toFixed(1)}, ${prayerHorizonArc.marker.y.toFixed(1)})`}>
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="14"
+                      fill={prayerHorizonArc.isSun ? 'url(#prayerSunGlow)' : 'url(#prayerMoonGlow)'}
+                    />
+                    {prayerHorizonArc.isSun ? (
+                      <>
+                        <circle cx="0" cy="0" r="5" fill="#fff8d6" stroke="#e5a93c" strokeWidth="1" />
+                        <path
+                          d="M0 -8.5 L0.8 -5.8 M0 8.5 L0.8 5.8 M-8.5 0 L-5.8 0.8 M8.5 0 L5.8 0.8"
+                          stroke="#fff8d6"
+                          strokeOpacity="0.8"
+                          strokeWidth="0.9"
+                          strokeLinecap="round"
+                        />
+                      </>
+                    ) : (
+                      <path
+                        d="M 1.8 -5.4 A 5.4 5.4 0 1 0 5.4 2.4 A 4.2 4.2 0 1 1 1.8 -5.4 Z"
+                        fill="#f4fbff"
+                        stroke="#93c5fd"
+                        strokeOpacity="0.65"
+                        strokeWidth="0.6"
+                      />
+                    )}
+                  </g>
+                </svg>
+              </div>
+            )}
+
+            <div className="absolute inset-0 bg-gradient-to-t from-[#061511] via-[#061511]/45 to-black/25 p-5 sm:p-6 flex flex-col justify-end text-white space-y-2.5 z-10">
               {prayerData && (
                 <>
                   <div className="flex flex-wrap items-end justify-between gap-4">
@@ -1534,7 +1873,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       <div className="px-4 py-2 rounded-2xl gold-cta text-center">
                         <p className="text-[10px] font-bold">{t.timeRemaining}</p>
                         <p className="font-mono-num text-xl sm:text-2xl font-bold tabular-nums">
-                          {nextPrayerInfo.countdown}
+                          <LiveCountdown targetTime={nextPrayerInfo.time} onRollover={handlePrayerRollover} />
                         </p>
                       </div>
                     )}
