@@ -530,7 +530,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         { id: 'quiz', title: 'پێشبڕکێیا ئایینی', subtitle: `${TOTAL_QUIZ_COUNT} پرسیار ب چاڤکانی` },
         { id: 'seerah', title: 'ژیاننامە و ٩٩ ناڤ', subtitle: 'پەرتووکا ژیاننامێ · ٩٩ ناڤ' },
         { id: 'zakat', title: 'هژمارتنا زەکاتێ', subtitle: '٢.٥٪ · نیساب' },
-        { id: 'calendar', title: 'ڕۆژ ژمێریا کۆچی', subtitle: 'بۆنە · گوهۆڕین' },
+        { id: 'calendar', title: 'ڕۆژ ژمێریا کۆچی', subtitle: 'هەلکەفت · گوهۆڕین' },
         { id: 'search', title: 'لێگەڕیانا قورئانی', subtitle: 'ب تنێ د دەقێ قورئانێ دا' },
       ],
     },

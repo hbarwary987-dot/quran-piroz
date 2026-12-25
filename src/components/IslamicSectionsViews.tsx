@@ -2149,7 +2149,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
     <div className="max-w-5xl mx-auto px-3 sm:px-4 py-6 pb-28 space-y-6">
       <SectionHeader
         title="ڕۆژ ژمێریا کۆچی یا پێشکەفتی"
-        subtitle="ساڵناما هەیڤانە، گوهۆڕینا ڕۆژان ل دویڤ هەیڤدیتنێ (-٢ تا +٢)، و ژمارتنا ڕۆژێن مای بۆ بۆنێن پیرۆز"
+        subtitle="ساڵناما هەیڤانە، گوهۆڕینا ڕۆژان ل دویڤ هەیڤدیتنێ (-٢ تا +٢)، و هژمارتنا دەمێ مای بۆ هەلکەفتێن ئایینی"
         icon={<Calendar className="w-6 h-6" />}
         onBack={onBack}
         tone="sky"
@@ -2287,7 +2287,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-            <span>ئەینی / بۆنەیا ئۆلی</span>
+            <span>ئەینی / هەلکەفتا ئایینی</span>
           </span>
         </div>
 
@@ -2413,7 +2413,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
       <div className="space-y-4">
         <div>
           <h2 className="font-amiri text-xl sm:text-2xl font-bold text-white">
-            چەند مایە بۆ بۆنێن پیرۆز؟
+            دەمێ مای بۆ هەلکەفتێن ئایینی
           </h2>
           <p className="text-xs text-[#9eb2a5] mt-0.5">
             هژمارتنا ڕۆژێن مای ل دویڤ بەروارێ کۆچی یێ ئەڤرۆ ({adjustedToday.day} {adjustedToday.monthKu})

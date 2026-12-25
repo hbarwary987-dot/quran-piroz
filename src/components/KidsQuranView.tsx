@@ -872,7 +872,19 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       const j = s % (i + 1);
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    return arr;
+    return arr.map((q) => {
+      const order = q.options.map((_, idx) => idx);
+      for (let i = order.length - 1; i > 0; i--) {
+        s = (s * 9301 + 49297) % 233280;
+        const j = s % (i + 1);
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      return {
+        ...q,
+        options: order.map((idx) => q.options[idx]),
+        correctIndex: order.indexOf(q.correctIndex),
+      };
+    });
   }, [quizCategory, quizShuffleSeed]);
 
   // Inside selected Surah reader

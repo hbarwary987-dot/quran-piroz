@@ -1160,7 +1160,19 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       const j = Math.floor(nextRand() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
-    return roundSize === 'all' ? copy : copy.slice(0, roundSize);
+    const selected = roundSize === 'all' ? copy : copy.slice(0, roundSize);
+    return selected.map((q) => {
+      const order = q.optionsKu.map((_, idx) => idx);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(nextRand() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      return {
+        ...q,
+        optionsKu: order.map((idx) => q.optionsKu[idx]),
+        correctIndex: order.indexOf(q.correctIndex),
+      };
+    });
   }, [catFilter, diffFilter, roundSize, shuffleSeed]);
 
   const current = pool[index];
