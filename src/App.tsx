@@ -224,9 +224,20 @@ export default function App() {
     if (saved === 'notifications') return 'prayer';
     return saved as AppTab;
   });
-  const [selectedCity, setSelectedCity] = useState<CityPreset>(() =>
-    readStorage('quran_city', CITY_PRESETS[0])
-  );
+  const [selectedCity, setSelectedCity] = useState<CityPreset>(() => {
+    try {
+      const migrated = localStorage.getItem('quran_default_duhok_v1');
+      if (!migrated) {
+        localStorage.setItem('quran_default_duhok_v1', '1');
+        localStorage.setItem('quran_auto_location', 'false');
+        localStorage.setItem('quran_city', JSON.stringify(CITY_PRESETS[0]));
+        return CITY_PRESETS[0];
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return readStorage('quran_city', CITY_PRESETS[0]);
+  });
 
   const [indexOpen, setIndexOpen] = useState<boolean>(() =>
     readSession<boolean>('quran_session_index_open', false)

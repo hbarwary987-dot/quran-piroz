@@ -251,9 +251,17 @@ function sanitizeHHMM(raw: unknown, fallback: string): string {
   return fallback;
 }
 
-function clampOffset(val: unknown): number {
+const DEFAULT_DUHOK_OFFSETS: PrayerOffsets = {
+  Fajr: -4,
+  Dhuhr: 8,
+  Asr: 8,
+  Maghrib: 5,
+  Isha: -3,
+};
+
+function clampOffset(val: unknown, fallback = 0): number {
   const n = Number(val);
-  return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : 0;
+  return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : fallback;
 }
 
 function sanitizeSubscriberPayload(
@@ -282,12 +290,16 @@ function sanitizeSubscriberPayload(
     string,
     unknown
   >;
+  const fallbackOffsets: PrayerOffsets =
+    city.id === 'duhok'
+      ? DEFAULT_DUHOK_OFFSETS
+      : { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 };
   const offsets: PrayerOffsets = {
-    Fajr: clampOffset(rawOffsets.Fajr),
-    Dhuhr: clampOffset(rawOffsets.Dhuhr),
-    Asr: clampOffset(rawOffsets.Asr),
-    Maghrib: clampOffset(rawOffsets.Maghrib),
-    Isha: clampOffset(rawOffsets.Isha),
+    Fajr: clampOffset(rawOffsets.Fajr, fallbackOffsets.Fajr),
+    Dhuhr: clampOffset(rawOffsets.Dhuhr, fallbackOffsets.Dhuhr),
+    Asr: clampOffset(rawOffsets.Asr, fallbackOffsets.Asr),
+    Maghrib: clampOffset(rawOffsets.Maghrib, fallbackOffsets.Maghrib),
+    Isha: clampOffset(rawOffsets.Isha, fallbackOffsets.Isha),
   };
 
   const rawCalc = (b.calcPrefs && typeof b.calcPrefs === 'object' ? b.calcPrefs : {}) as Record<

@@ -61,29 +61,37 @@ export function savePrayerCalcPrefs(prefs: PrayerCalculationPrefs): void {
   }
 }
 
+const PRAYER_DUHOK_OFFSETS_MIGRATION_KEY = 'quran_duhok_offsets_v1';
+
 export const DEFAULT_PRAYER_OFFSETS: PrayerOffsets = {
-  Fajr: 0,
-  Dhuhr: 0,
-  Asr: 0,
-  Maghrib: 0,
-  Isha: 0,
+  Fajr: -4,
+  Dhuhr: 8,
+  Asr: 8,
+  Maghrib: 5,
+  Isha: -3,
 };
 
 export function getPrayerOffsets(): PrayerOffsets {
   try {
+    const migrated = localStorage.getItem(PRAYER_DUHOK_OFFSETS_MIGRATION_KEY);
+    if (!migrated) {
+      localStorage.setItem(PRAYER_DUHOK_OFFSETS_MIGRATION_KEY, '1');
+      localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(DEFAULT_PRAYER_OFFSETS));
+      return { ...DEFAULT_PRAYER_OFFSETS };
+    }
     const raw = localStorage.getItem(PRAYER_OFFSETS_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PRAYER_OFFSETS };
     const parsed = JSON.parse(raw) as Partial<PrayerOffsets>;
-    const clamp = (val: unknown) => {
+    const clamp = (val: unknown, fallback: number) => {
       const n = Number(val);
-      return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : 0;
+      return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : fallback;
     };
     return {
-      Fajr: clamp(parsed.Fajr),
-      Dhuhr: clamp(parsed.Dhuhr),
-      Asr: clamp(parsed.Asr),
-      Maghrib: clamp(parsed.Maghrib),
-      Isha: clamp(parsed.Isha),
+      Fajr: clamp(parsed.Fajr, DEFAULT_PRAYER_OFFSETS.Fajr),
+      Dhuhr: clamp(parsed.Dhuhr, DEFAULT_PRAYER_OFFSETS.Dhuhr),
+      Asr: clamp(parsed.Asr, DEFAULT_PRAYER_OFFSETS.Asr),
+      Maghrib: clamp(parsed.Maghrib, DEFAULT_PRAYER_OFFSETS.Maghrib),
+      Isha: clamp(parsed.Isha, DEFAULT_PRAYER_OFFSETS.Isha),
     };
   } catch {
     return { ...DEFAULT_PRAYER_OFFSETS };
@@ -1457,9 +1465,9 @@ const AUTO_LOCATION_STORAGE_KEY = 'quran_auto_location';
 export function getAutoLocationEnabled(): boolean {
   try {
     const saved = localStorage.getItem(AUTO_LOCATION_STORAGE_KEY);
-    return saved === null ? true : saved === 'true';
+    return saved === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 

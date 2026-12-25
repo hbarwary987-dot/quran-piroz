@@ -48,6 +48,7 @@ import {
   fetchPrayerTimesRangeByCity,
   getAutoLocationEnabled,
   getHijriDayOffset,
+  getMoonPhaseInfo,
   getPrayerCalcPrefs,
   getPrayerOffsets,
   getPrayerSkyPhase,
@@ -60,6 +61,7 @@ import {
 } from '../services/prayerApi';
 import { RamadanCompanionCard } from './RamadanCompanionCard';
 import { PrayerIcon, PrayerIconKey } from './PrayerIcon';
+import { RealisticMoon } from './RealisticSkyCelestials';
 
 import {
   DUA_AFTER_ADHAN_AUDIO,
@@ -92,10 +94,10 @@ import {
   getWebPushStatus,
   triggerWebPushTest,
 } from '../services/webPush';
-import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
-import prayerSkyFajrImg from '../assets/images/prayer_sky_fajr_1797690159643.jpg';
+import prayerHorizonImg from '../assets/images/prayer_maghrib_nomoon_1798210566998.jpg';
+import prayerSkyFajrImg from '../assets/images/prayer_fajr_nomoon_1798210566526.jpg';
 import prayerSkyDayImg from '../assets/images/prayer_sky_day_1797690161507.jpg';
-import prayerSkyNightImg from '../assets/images/prayer_sky_night_1797690160953.jpg';
+import prayerSkyNightImg from '../assets/images/prayer_night_nomoon_1798210564552.jpg';
 
 interface PrayerQiblaViewProps {
   lang: UILanguage;
@@ -1106,6 +1108,33 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     [now.getFullYear(), now.getMonth(), now.getDate(), hijriOffset]
   );
 
+  // Live astronomical lunar phase (matches Home sanctuary hero card)
+  const moonPhaseInfo = useMemo(
+    () => getMoonPhaseInfo(now, 'auto'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()]
+  );
+
+  const horizonMoonGeometry = useMemo(() => {
+    const r = 5.4;
+    const k = Math.cos(2 * Math.PI * moonPhaseInfo.phase);
+    const rx = Math.abs(k) * r;
+    const isFull = moonPhaseInfo.illumination >= 0.985;
+    let litPath = '';
+    if (!isFull) {
+      if (moonPhaseInfo.isWaxing) {
+        const innerSweep = k > 0 ? 0 : 1;
+        litPath = `M 0 ${-r} A ${r} ${r} 0 0 1 0 ${r} A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} 0 ${-r} Z`;
+      } else {
+        const innerSweep = k < 0 ? 0 : 1;
+        litPath = `M 0 ${-r} A ${r} ${r} 0 0 0 0 ${r} A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} 0 ${-r} Z`;
+      }
+    }
+    const tiltFactor = Math.max(0, 1 - moonPhaseInfo.illumination * 0.92);
+    const tiltDeg = moonPhaseInfo.isWaxing ? -22 * tiltFactor : 22 * tiltFactor;
+    return { r, isFull, litPath, tiltDeg };
+  }, [moonPhaseInfo]);
+
   const prayerRows = useMemo(() => {
     if (!adjustedTimings) return [];
     return [
@@ -1311,7 +1340,9 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     return 'باکور-ڕۆژئاوا';
   }, [qiblaBearing]);
 
-  const hasAnyOffset = Object.values(offsets).some((v) => v !== 0);
+  const hasAnyOffset = (Object.keys(DEFAULT_PRAYER_OFFSETS) as PrayerOffsetKey[]).some(
+    (k) => offsets[k] !== DEFAULT_PRAYER_OFFSETS[k]
+  );
   const enabledPrayerCount = (
     Object.values(reminderSettings.prayerAlerts) as boolean[]
   ).filter(Boolean).length;
@@ -1702,11 +1733,31 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               )}
             </div>
 
+            {/* Real Astronomical Moon Phase in Open Right Sky (Night, Maghrib & Fajr) */}
+            {skyPhase !== 'day' && moonPhaseInfo.isVisible && (
+              <div className="pointer-events-none absolute top-[11%] right-[13%] sm:top-[12%] sm:right-[14%] z-[5]">
+                <RealisticMoon
+                  moon={moonPhaseInfo}
+                  skyOpacity={skyPhase === 'night' ? 1 : skyPhase === 'maghrib' ? 0.9 : 0.62}
+                  isDaytime={skyPhase === 'fajr'}
+                  className="scale-[0.82] sm:scale-[0.95]"
+                />
+              </div>
+            )}
+
             {/* Quiet Sky Phase Kicker (Top Start, Zero-Pill Unboxed Typography) */}
-            <div className="pointer-events-none absolute top-3 start-4 sm:top-3.5 sm:start-5 z-10 flex items-center gap-1.5 text-[11px] font-semibold text-[#fff5d6]/92 [text-shadow:0_1px_6px_rgba(0,0,0,0.7)]">
+            <div className="pointer-events-none absolute top-3 start-4 sm:top-3.5 sm:start-5 z-10 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#fff5d6]/92 [text-shadow:0_1px_6px_rgba(0,0,0,0.7)]">
               <span>{skyPhaseMeta[skyPhase].badge}</span>
               <span aria-hidden="true" className="opacity-55">·</span>
               <span className="text-[#dce8e1]/85">{prayerData?.city ?? selectedCity.nameKu}</span>
+              {skyPhase !== 'day' && moonPhaseInfo.isVisible && (
+                <>
+                  <span aria-hidden="true" className="opacity-55">·</span>
+                  <span className="text-[#e0f2fe]/90">
+                    {moonPhaseInfo.labelKu} {Math.round(moonPhaseInfo.illumination * 100)}٪
+                  </span>
+                </>
+              )}
             </div>
 
             {/* Full 5-Prayer Living Sky Horizon Arc */}
@@ -1843,14 +1894,37 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           strokeLinecap="round"
                         />
                       </>
-                    ) : (
-                      <path
-                        d="M 1.8 -5.4 A 5.4 5.4 0 1 0 5.4 2.4 A 4.2 4.2 0 1 1 1.8 -5.4 Z"
-                        fill="#f4fbff"
+                    ) : !moonPhaseInfo.isVisible ? (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r="4.2"
+                        fill="#0a201b"
                         stroke="#93c5fd"
-                        strokeOpacity="0.65"
-                        strokeWidth="0.6"
+                        strokeOpacity="0.48"
+                        strokeWidth="0.9"
+                        strokeDasharray="1.6 1.6"
                       />
+                    ) : horizonMoonGeometry.isFull ? (
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r={horizonMoonGeometry.r}
+                        fill="#f8f3df"
+                        stroke="#fffdf2"
+                        strokeOpacity="0.72"
+                        strokeWidth="0.7"
+                      />
+                    ) : (
+                      <g transform={`rotate(${horizonMoonGeometry.tiltDeg.toFixed(1)})`}>
+                        <path
+                          d={horizonMoonGeometry.litPath}
+                          fill="#f8f3df"
+                          stroke="#e0f2fe"
+                          strokeOpacity="0.6"
+                          strokeWidth="0.55"
+                        />
+                      </g>
                     )}
                   </g>
                 </svg>
@@ -2605,7 +2679,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#05120d] border border-[#c8a951]/35 text-[11px] font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>سفرکرنا جوداهیێ (٠ خۆلەک)</span>
+                            <span>زڤڕاندن بۆ ڕێکخستنا دهۆکێ</span>
                           </button>
                         )}
                       </div>
