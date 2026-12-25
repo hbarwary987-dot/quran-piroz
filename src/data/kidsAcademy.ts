@@ -593,14 +593,14 @@ export function getHarakatPhoneticKu(item: ArabicLetterItem, mode: HarakatMode):
 export function getLetterAudioUrl(letterIndex1Based: number, mode: HarakatMode): string {
   const padded = String(letterIndex1Based).padStart(2, '0');
   if (mode === 'plain') {
-    return `/audio/letters/${padded}.mp3`;
+    return `/audio/letters/${padded}.mp3?v=2`;
   }
-  return `/audio/harakat/${padded}_${mode}.mp3`;
+  return `/audio/harakat/${padded}_${mode}.mp3?v=2`;
 }
 
 export function getExampleWordAudioUrl(letterIndex1Based: number): string {
   const padded = String(letterIndex1Based).padStart(2, '0');
-  return `/audio/examples/${padded}.mp3`;
+  return `/audio/examples/${padded}.mp3?v=2`;
 }
 
 function hAudio(letter: string, mode: HarakatMode): string {

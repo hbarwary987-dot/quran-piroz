@@ -60,12 +60,12 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
             {
-              urlPattern: /\/audio\/.*\.mp3$/i,
+              urlPattern: /\/audio\/.*\.mp3(\?.*)?$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'app-audio-cache',
+                cacheName: 'app-audio-cache-v2',
                 expiration: {
-                  maxEntries: 250,
+                  maxEntries: 350,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {
