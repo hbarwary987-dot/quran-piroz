@@ -41,6 +41,7 @@ import {
   getPrayerOffsets,
   shiftTimeHHMM,
 } from '../services/prayerApi';
+import { formatTime12h } from '../data/muezzins';
 import { showAppNotification } from '../services/notifications';
 import {
   NativeNotificationDiagnostics,
@@ -728,8 +729,8 @@ export const NotificationsSettingsView: React.FC<{
 
   const prayers: Array<{ key: keyof ReminderSettings['prayerAlerts']; label: string }> = [
     { key: 'Fajr', label: 'سپێدە (الفجر)' },
-    { key: 'Dhuhr', label: 'نیڤرۆ (الظهر)' },
-    { key: 'Asr', label: 'ئێڤار (العصر)' },
+    { key: 'Dhuhr', label: 'نیڤڕۆ (الظهر)' },
+    { key: 'Asr', label: 'ئێڤاری (العصر)' },
     { key: 'Maghrib', label: 'مەغرەب (المغرب)' },
     { key: 'Isha', label: 'عەیشا (العشاء)' },
   ];
@@ -951,11 +952,21 @@ export const NotificationsSettingsView: React.FC<{
             <div>
               <p className="text-xs sm:text-sm font-bold text-white">زکرێ سپێدەهیان</p>
               <p className="text-[11px] text-[#9eb2a5] mt-0.5">
-                {settings.azkarScheduleMode === 'prayer'
-                  ? `پشتی بانگێ سپێدێ (الفجر) ب ١٥ خۆلەکان${
-                      autoMorningAzkarTime ? ` · ئەڤرۆ: ${autoMorningAzkarTime}` : ''
-                    }`
-                  : 'بیریانینا ڕۆژانە بۆ خاندنا زیکرێن سپێدێ'}
+                {settings.azkarScheduleMode === 'prayer' ? (
+                  <>
+                    پشتی بانگێ سپێدێ (الفجر) ب ١٥ خۆلەکان
+                    {autoMorningAzkarTime && (
+                      <>
+                        {' · ئەڤرۆ: '}
+                        <span dir="ltr" className="font-mono-num tabular-nums">
+                          {formatTime12h(autoMorningAzkarTime)}
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  'بیریانینا ڕۆژانە بۆ خاندنا زیکرێن سپێدێ'
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -965,7 +976,7 @@ export const NotificationsSettingsView: React.FC<{
                     className="px-2.5 min-h-[36px] inline-flex items-center rounded-xl bg-[#0e261e] border border-[#c8a951]/30 text-xs text-[#efd077] font-mono-num tabular-nums"
                     dir="ltr"
                   >
-                    {autoMorningAzkarTime}
+                    {formatTime12h(autoMorningAzkarTime)}
                   </span>
                 )
               ) : (
@@ -1000,11 +1011,21 @@ export const NotificationsSettingsView: React.FC<{
             <div>
               <p className="text-xs sm:text-sm font-bold text-white">زکرێ ئێڤاران</p>
               <p className="text-[11px] text-[#9eb2a5] mt-0.5">
-                {settings.azkarScheduleMode === 'prayer'
-                  ? `پشتی بانگێ ئێڤاری (العصر) ب ١٥ خۆلەکان — بەری مەغرەب${
-                      autoEveningAzkarTime ? ` · ئەڤرۆ: ${autoEveningAzkarTime}` : ''
-                    }`
-                  : 'بیریانینا ڕۆژانە بۆ زیکرێن ئێڤاری (بەری مەغرەب)'}
+                {settings.azkarScheduleMode === 'prayer' ? (
+                  <>
+                    پشتی بانگێ ئێڤاری (العصر) ب ١٥ خۆلەکان — بەری مەغرەب
+                    {autoEveningAzkarTime && (
+                      <>
+                        {' · ئەڤرۆ: '}
+                        <span dir="ltr" className="font-mono-num tabular-nums">
+                          {formatTime12h(autoEveningAzkarTime)}
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  'بیریانینا ڕۆژانە بۆ زیکرێن ئێڤاری (بەری مەغرەب)'
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -1014,7 +1035,7 @@ export const NotificationsSettingsView: React.FC<{
                     className="px-2.5 min-h-[36px] inline-flex items-center rounded-xl bg-[#0e261e] border border-[#c8a951]/30 text-xs text-[#efd077] font-mono-num tabular-nums"
                     dir="ltr"
                   >
-                    {autoEveningAzkarTime}
+                    {formatTime12h(autoEveningAzkarTime)}
                   </span>
                 )
               ) : (

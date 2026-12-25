@@ -47,6 +47,7 @@ import {
   fetchPrayerTimesByCity,
   fetchPrayerTimesRangeByCity,
   getAutoLocationEnabled,
+  getDefaultPrayerOffsetsForCity,
   getHijriDayOffset,
   getMoonPhaseInfo,
   getPrayerCalcPrefs,
@@ -162,7 +163,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const [compassActive, setCompassActive] = useState(false);
   const [compassNote, setCompassNote] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState(false);
-  const [offsets, setOffsets] = useState<PrayerOffsets>(() => getPrayerOffsets());
+  const [offsets, setOffsets] = useState<PrayerOffsets>(() => getPrayerOffsets(selectedCity.id));
   const [calcPrefs, setCalcPrefs] = useState<PrayerCalculationPrefs>(() => getPrayerCalcPrefs());
   const [perPrayerMuezzins, setPerPrayerMuezzins] = useState<PerPrayerMuezzins>(() =>
     getPrayerMuezzinMap()
@@ -275,15 +276,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     setOffsets((prev) => {
       const nextVal = Math.max(-60, Math.min(60, (prev[key] ?? 0) + delta));
       const next: PrayerOffsets = { ...prev, [key]: nextVal };
-      savePrayerOffsets(next);
+      savePrayerOffsets(next, selectedCity.id);
       return next;
     });
   };
 
   const resetAllOffsets = () => {
-    const clean = { ...DEFAULT_PRAYER_OFFSETS };
+    const clean = getDefaultPrayerOffsetsForCity(selectedCity.id);
     setOffsets(clean);
-    savePrayerOffsets(clean);
+    savePrayerOffsets(clean, selectedCity.id);
   };
 
   const selectedMuezzin = useMemo(
@@ -318,25 +319,32 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   }, [autoAdhanEnabled]);
 
   useEffect(() => {
+    setOffsets(getPrayerOffsets(selectedCity.id));
+  }, [selectedCity.id]);
+
+  useEffect(() => {
     const syncAll = () => {
       setReminderSettings(loadReminderSettings());
       setCalcPrefs(getPrayerCalcPrefs());
+      setOffsets(getPrayerOffsets(selectedCity.id));
       setPerPrayerMuezzins(getPrayerMuezzinMap());
       setAutoLocOn(getAutoLocationEnabled());
     };
     window.addEventListener('reminder-settings-updated', syncAll);
     window.addEventListener('prayer-calc-updated', syncAll);
+    window.addEventListener('prayer-offsets-updated', syncAll);
     window.addEventListener('adhan-settings-updated', syncAll);
     window.addEventListener('auto-location-updated', syncAll);
     window.addEventListener('storage', syncAll);
     return () => {
       window.removeEventListener('reminder-settings-updated', syncAll);
       window.removeEventListener('prayer-calc-updated', syncAll);
+      window.removeEventListener('prayer-offsets-updated', syncAll);
       window.removeEventListener('adhan-settings-updated', syncAll);
       window.removeEventListener('auto-location-updated', syncAll);
       window.removeEventListener('storage', syncAll);
     };
-  }, []);
+  }, [selectedCity.id]);
 
   const loadByCity = async (preset: CityPreset) => {
     setLoading(true);
@@ -1242,8 +1250,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         sub: 'تەهەجود',
         time: formatTime12h(nightMilestones.lastThird),
         endTime: formatTime12h(adjustedTimings.Fajr),
-        active: isInWindow(lastThirdRaw, fajrM),
-        remain: isInWindow(lastThirdRaw, fajrM) ? formatRemain(fajrM) : null,
+        active: isInWindow(lastThirdRaw, saharRaw),
+        remain: isInWindow(lastThirdRaw, saharRaw) ? formatRemain(fajrM) : null,
       },
       {
         id: 'sahar' as const,
@@ -1331,17 +1339,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const qiblaCardinalKu = useMemo(() => {
     const b = ((qiblaBearing % 360) + 360) % 360;
     if (b >= 337.5 || b < 22.5) return 'باکور';
-    if (b < 67.5) return 'باکور-ڕۆژھەڵات';
-    if (b < 112.5) return 'ڕۆژھەڵات';
-    if (b < 157.5) return 'باشوور-ڕۆژھەڵات';
+    if (b < 67.5) return 'باکور-ڕۆژهەلات';
+    if (b < 112.5) return 'ڕۆژهەلات';
+    if (b < 157.5) return 'باشوور-ڕۆژهەلات';
     if (b < 202.5) return 'باشوور';
     if (b < 247.5) return 'باشوور-ڕۆژئاوا';
     if (b < 292.5) return 'ڕۆژئاوا';
     return 'باکور-ڕۆژئاوا';
   }, [qiblaBearing]);
 
+  const defaultOffsetsForCity = useMemo(
+    () => getDefaultPrayerOffsetsForCity(selectedCity.id),
+    [selectedCity.id]
+  );
   const hasAnyOffset = (Object.keys(DEFAULT_PRAYER_OFFSETS) as PrayerOffsetKey[]).some(
-    (k) => offsets[k] !== DEFAULT_PRAYER_OFFSETS[k]
+    (k) => offsets[k] !== defaultOffsetsForCity[k]
   );
   const enabledPrayerCount = (
     Object.values(reminderSettings.prayerAlerts) as boolean[]
@@ -2502,9 +2514,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           <div>
                             <p className="text-xs font-bold text-white">زکرێ سپێدەهیان</p>
                             <p className="text-[11px] text-[#9eb2a5]">
-                              {reminderSettings.azkarScheduleMode === 'prayer'
-                                ? `١٥ خۆلەک پشتی سپێدێ${autoMorningAzkarTime ? ` · ${autoMorningAzkarTime}` : ''}`
-                                : 'ئاگادارکرنا ڕۆژانە'}
+                              {reminderSettings.azkarScheduleMode === 'prayer' ? (
+                                <>
+                                  ١٥ خۆلەک پشتی سپێدێ
+                                  {autoMorningAzkarTime && (
+                                    <>
+                                      {' · '}
+                                      <span dir="ltr" className="font-mono-num tabular-nums">
+                                        {formatTime12h(autoMorningAzkarTime)}
+                                      </span>
+                                    </>
+                                  )}
+                                </>
+                              ) : (
+                                'ئاگادارکرنا ڕۆژانە'
+                              )}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -2545,9 +2569,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           <div>
                             <p className="text-xs font-bold text-white">زکرێ ئێڤاران</p>
                             <p className="text-[11px] text-[#9eb2a5]">
-                              {reminderSettings.azkarScheduleMode === 'prayer'
-                                ? `١٥ خۆلەک پشتی عەسرێ${autoEveningAzkarTime ? ` · ${autoEveningAzkarTime}` : ''}`
-                                : 'ئاگادارکرنا ڕۆژانە'}
+                              {reminderSettings.azkarScheduleMode === 'prayer' ? (
+                                <>
+                                  ١٥ خۆلەک پشتی عەسرێ
+                                  {autoEveningAzkarTime && (
+                                    <>
+                                      {' · '}
+                                      <span dir="ltr" className="font-mono-num tabular-nums">
+                                        {formatTime12h(autoEveningAzkarTime)}
+                                      </span>
+                                    </>
+                                  )}
+                                </>
+                              ) : (
+                                'ئاگادارکرنا ڕۆژانە'
+                              )}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -2679,7 +2715,11 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#05120d] border border-[#c8a951]/35 text-[11px] font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
-                            <span>زڤڕاندن بۆ ڕێکخستنا دهۆکێ</span>
+                            <span>
+                              {selectedCity.id === 'duhok'
+                                ? 'زڤڕاندن بۆ ڕێکخستنا دهۆکێ'
+                                : 'سفرکرنا جوداهیێ (٠ خۆلەک)'}
+                            </span>
                           </button>
                         )}
                       </div>
@@ -2725,8 +2765,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               <th className="py-2.5 px-2 text-center font-bold">ئیمساک</th>
                               <th className="py-2.5 px-2 text-center font-bold">سپێدە</th>
                               <th className="py-2.5 px-2 text-center font-bold">ڕۆژهەلاتن</th>
-                              <th className="py-2.5 px-2 text-center font-bold">نیڤرۆ</th>
-                              <th className="py-2.5 px-2 text-center font-bold">ئێڤار</th>
+                              <th className="py-2.5 px-2 text-center font-bold">نیڤڕۆ</th>
+                              <th className="py-2.5 px-2 text-center font-bold">ئێڤاری</th>
                               <th className="py-2.5 px-2 text-center font-bold">مەغرەب</th>
                               <th className="py-2.5 px-2 text-center font-bold">عەیشا</th>
                             </tr>
@@ -3086,7 +3126,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-bold text-white">بانگێ سەرەکی</p>
-                <p className="text-[11px] text-[#9eb2a5]">نیڤرۆ · ئێڤار · مەغرەب · عەیشا</p>
+                <p className="text-[11px] text-[#9eb2a5]">نیڤڕۆ · ئێڤاری · مەغرەب · عەیشا</p>
               </div>
               <button
                 type="button"
@@ -3217,8 +3257,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {(
                 [
-                  { key: 'Dhuhr', label: 'نیڤرۆ (الظهر)' },
-                  { key: 'Asr', label: 'ئێڤار (العصر)' },
+                  { key: 'Dhuhr', label: 'نیڤڕۆ (الظهر)' },
+                  { key: 'Asr', label: 'ئێڤاری (العصر)' },
                   { key: 'Maghrib', label: 'مەغرەب (المغرب)' },
                   { key: 'Isha', label: 'عەیشا (العشاء)' },
                 ] as Array<{ key: PrayerAdhanKey; label: string }>

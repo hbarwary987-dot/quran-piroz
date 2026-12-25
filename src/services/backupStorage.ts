@@ -25,6 +25,7 @@ const BACKUP_KEYS = [
   'quran_prayer_muezzins',
   'quran_auto_adhan',
   'quran_prayer_offsets',
+  'quran_prayer_offsets_by_city',
   'quran_prayer_calc_prefs',
   'quran_reminder_settings',
   'quran_reminder_settings_v1',

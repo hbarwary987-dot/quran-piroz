@@ -100,7 +100,9 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
 }) => {
   const [dayOffset, setDayOffset] = useState<number>(() => getHijriDayOffset());
   const [now, setNow] = useState<Date>(() => new Date());
-  const [localOffsets, setLocalOffsets] = useState<PrayerOffsets>(() => getPrayerOffsets());
+  const [localOffsets, setLocalOffsets] = useState<PrayerOffsets>(() =>
+    getPrayerOffsets(selectedCity.id)
+  );
   const [calcTick, setCalcTick] = useState(0);
   const [activeTab, setActiveTab] = useState<RamadanTab>('today');
   const [countdownTableOpen, setCountdownTableOpen] = useState(false);
@@ -113,15 +115,16 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
   const effectiveKhatma = khatma ?? storedKhatma;
 
   useEffect(() => {
+    setLocalOffsets(getPrayerOffsets(selectedCity.id));
     const onHijriChange = () => {
       setDayOffset(getHijriDayOffset());
       setNow(new Date());
     };
-    const onOffsetsChange = () => setLocalOffsets(getPrayerOffsets());
+    const onOffsetsChange = () => setLocalOffsets(getPrayerOffsets(selectedCity.id));
     const onCalcChange = () => setCalcTick((t) => t + 1);
     const onStorage = () => {
       setDayOffset(getHijriDayOffset());
-      setLocalOffsets(getPrayerOffsets());
+      setLocalOffsets(getPrayerOffsets(selectedCity.id));
       setStoredKhatma(readStoredKhatma());
     };
 
@@ -135,7 +138,7 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
       window.removeEventListener('prayer-calc-updated', onCalcChange);
       window.removeEventListener('storage', onStorage);
     };
-  }, []);
+  }, [selectedCity.id]);
 
   const status = useMemo(
     () => getRamadanStatus(now, dayOffset),

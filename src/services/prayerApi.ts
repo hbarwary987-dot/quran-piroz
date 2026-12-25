@@ -61,7 +61,16 @@ export function savePrayerCalcPrefs(prefs: PrayerCalculationPrefs): void {
   }
 }
 
+const PRAYER_OFFSETS_BY_CITY_STORAGE_KEY = 'quran_prayer_offsets_by_city';
 const PRAYER_DUHOK_OFFSETS_MIGRATION_KEY = 'quran_duhok_offsets_v1';
+
+export const ZERO_PRAYER_OFFSETS: PrayerOffsets = {
+  Fajr: 0,
+  Dhuhr: 0,
+  Asr: 0,
+  Maghrib: 0,
+  Isha: 0,
+};
 
 export const DEFAULT_PRAYER_OFFSETS: PrayerOffsets = {
   Fajr: -4,
@@ -71,36 +80,106 @@ export const DEFAULT_PRAYER_OFFSETS: PrayerOffsets = {
   Isha: -3,
 };
 
-export function getPrayerOffsets(): PrayerOffsets {
+export function getDefaultPrayerOffsetsForCity(cityId?: string): PrayerOffsets {
+  if (!cityId || cityId === 'duhok') {
+    return { ...DEFAULT_PRAYER_OFFSETS };
+  }
+  return { ...ZERO_PRAYER_OFFSETS };
+}
+
+function readActiveCityIdFromStorage(): string {
+  try {
+    const raw = localStorage.getItem('quran_city');
+    if (raw) {
+      const parsed = JSON.parse(raw) as { id?: unknown };
+      if (typeof parsed.id === 'string' && parsed.id.trim()) {
+        return parsed.id.trim();
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'duhok';
+}
+
+function clampOffsetMap(raw: Partial<PrayerOffsets>, fallback: PrayerOffsets): PrayerOffsets {
+  const clamp = (val: unknown, fb: number) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : fb;
+  };
+  return {
+    Fajr: clamp(raw.Fajr, fallback.Fajr),
+    Dhuhr: clamp(raw.Dhuhr, fallback.Dhuhr),
+    Asr: clamp(raw.Asr, fallback.Asr),
+    Maghrib: clamp(raw.Maghrib, fallback.Maghrib),
+    Isha: clamp(raw.Isha, fallback.Isha),
+  };
+}
+
+function readOffsetsByCityMap(): Record<string, PrayerOffsets> {
+  try {
+    const raw = localStorage.getItem(PRAYER_OFFSETS_BY_CITY_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, Partial<PrayerOffsets>>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, PrayerOffsets> = {};
+    for (const [key, val] of Object.entries(parsed)) {
+      if (val && typeof val === 'object') {
+        out[key] = clampOffsetMap(val, getDefaultPrayerOffsetsForCity(key));
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function getPrayerOffsets(cityId?: string): PrayerOffsets {
+  const resolvedCityId = cityId?.trim() || readActiveCityIdFromStorage();
+  const cityDefaults = getDefaultPrayerOffsetsForCity(resolvedCityId);
   try {
     const migrated = localStorage.getItem(PRAYER_DUHOK_OFFSETS_MIGRATION_KEY);
     if (!migrated) {
       localStorage.setItem(PRAYER_DUHOK_OFFSETS_MIGRATION_KEY, '1');
-      localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(DEFAULT_PRAYER_OFFSETS));
-      return { ...DEFAULT_PRAYER_OFFSETS };
+      const byCity = readOffsetsByCityMap();
+      byCity.duhok = { ...DEFAULT_PRAYER_OFFSETS };
+      localStorage.setItem(PRAYER_OFFSETS_BY_CITY_STORAGE_KEY, JSON.stringify(byCity));
+      if (resolvedCityId === 'duhok') {
+        localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(DEFAULT_PRAYER_OFFSETS));
+      }
+      return { ...cityDefaults };
     }
-    const raw = localStorage.getItem(PRAYER_OFFSETS_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PRAYER_OFFSETS };
-    const parsed = JSON.parse(raw) as Partial<PrayerOffsets>;
-    const clamp = (val: unknown, fallback: number) => {
-      const n = Number(val);
-      return Number.isFinite(n) ? Math.max(-60, Math.min(60, Math.round(n))) : fallback;
-    };
-    return {
-      Fajr: clamp(parsed.Fajr, DEFAULT_PRAYER_OFFSETS.Fajr),
-      Dhuhr: clamp(parsed.Dhuhr, DEFAULT_PRAYER_OFFSETS.Dhuhr),
-      Asr: clamp(parsed.Asr, DEFAULT_PRAYER_OFFSETS.Asr),
-      Maghrib: clamp(parsed.Maghrib, DEFAULT_PRAYER_OFFSETS.Maghrib),
-      Isha: clamp(parsed.Isha, DEFAULT_PRAYER_OFFSETS.Isha),
-    };
+
+    const byCity = readOffsetsByCityMap();
+    if (byCity[resolvedCityId]) {
+      return { ...byCity[resolvedCityId] };
+    }
+
+    // Legacy fallback only for Duhok if someone restored an older backup
+    if (resolvedCityId === 'duhok') {
+      const legacyRaw = localStorage.getItem(PRAYER_OFFSETS_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw) as Partial<PrayerOffsets>;
+        return clampOffsetMap(parsed, cityDefaults);
+      }
+    }
+
+    return { ...cityDefaults };
   } catch {
-    return { ...DEFAULT_PRAYER_OFFSETS };
+    return { ...cityDefaults };
   }
 }
 
-export function savePrayerOffsets(offsets: PrayerOffsets): void {
+export function savePrayerOffsets(offsets: PrayerOffsets, cityId?: string): void {
+  const resolvedCityId = cityId?.trim() || readActiveCityIdFromStorage();
+  const clean = clampOffsetMap(offsets, getDefaultPrayerOffsetsForCity(resolvedCityId));
   try {
-    localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(offsets));
+    const byCity = readOffsetsByCityMap();
+    byCity[resolvedCityId] = clean;
+    localStorage.setItem(PRAYER_OFFSETS_BY_CITY_STORAGE_KEY, JSON.stringify(byCity));
+    if (resolvedCityId === readActiveCityIdFromStorage()) {
+      localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(clean));
+    }
     window.dispatchEvent(new Event('prayer-offsets-updated'));
   } catch {
     // ignore
@@ -311,11 +390,34 @@ function toHHMM(hoursFloat: number): string {
   return `${String(finalH).padStart(2, '0')}:${String(finalM).padStart(2, '0')}`;
 }
 
+function getMethodAngles(method: number): {
+  fajrAngle: number;
+  ishaAngle?: number;
+  ishaIntervalMin?: number;
+} {
+  switch (method) {
+    case 1: // Karachi
+      return { fajrAngle: 18, ishaAngle: 18 };
+    case 2: // ISNA
+      return { fajrAngle: 15, ishaAngle: 15 };
+    case 4: // Umm al-Qura
+      return { fajrAngle: 18.5, ishaIntervalMin: 90 };
+    case 5: // Egyptian
+      return { fajrAngle: 19.5, ishaAngle: 17.5 };
+    case 13: // Diyanet (Turkey)
+      return { fajrAngle: 18, ishaAngle: 17 };
+    case 3: // MWL
+    default:
+      return { fajrAngle: 18, ishaAngle: 17 };
+  }
+}
+
 function calculateOfflinePrayerTimings(
   lat: number,
   lng: number,
   date: Date,
-  school: AsrSchool = 0
+  school: AsrSchool = 0,
+  method = 3
 ): PrayerTimesData['timings'] {
   const start = new Date(date.getFullYear(), 0, 0);
   const dayOfYear = Math.floor(
@@ -356,13 +458,17 @@ function calculateOfflinePrayerTimings(
   const shadowFactor = school === 1 ? 2 : 1;
   const asrAngle =
     90 - (Math.atan(1 / (shadowFactor + Math.tan(Math.abs(latRad - decl)))) * 180) / Math.PI;
+  const methodCfg = getMethodAngles(method);
 
-  const fajr = solarNoon - hourAngle(108); // 18 deg below horizon
+  const fajr = solarNoon - hourAngle(90 + methodCfg.fajrAngle);
   const sunrise = solarNoon - hourAngle(90.833);
   const dhuhr = solarNoon + 0.03;
   const asr = solarNoon + hourAngle(asrAngle);
   const maghrib = solarNoon + hourAngle(90.833);
-  const isha = solarNoon + hourAngle(107); // 17 deg below horizon
+  const isha =
+    methodCfg.ishaIntervalMin !== undefined
+      ? maghrib + methodCfg.ishaIntervalMin / 60
+      : solarNoon + hourAngle(90 + (methodCfg.ishaAngle ?? 17));
 
   return {
     Fajr: toHHMM(fajr),
@@ -471,7 +577,7 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
       hijriMonthAr: h.monthAr,
       hijriMonthEn: h.monthAr,
       hijriYear: String(h.year),
-      timings: calculateOfflinePrayerTimings(preset.lat, preset.lng, now, prefs.school),
+      timings: calculateOfflinePrayerTimings(preset.lat, preset.lng, now, prefs.school, prefs.method),
       latitude: preset.lat,
       longitude: preset.lng,
     };
@@ -568,7 +674,7 @@ export async function fetchPrayerTimesRangeByCity(
       d.getDate()
     ).padStart(2, '0')}`;
     const timings =
-      mergedMap[iso] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, d, prefs.school);
+      mergedMap[iso] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, d, prefs.school, prefs.method);
     return { dateISO: iso, date: d, timings };
   });
 }
@@ -640,7 +746,7 @@ export async function fetchPrayerTimesByCoords(
       hijriMonthAr: h.monthAr,
       hijriMonthEn: h.monthAr,
       hijriYear: String(h.year),
-      timings: calculateOfflinePrayerTimings(lat, lng, now, prefs.school),
+      timings: calculateOfflinePrayerTimings(lat, lng, now, prefs.school, prefs.method),
       latitude: lat,
       longitude: lng,
     };
@@ -1023,7 +1129,7 @@ export interface ImsakiyahDay {
 export async function fetchRamadanImsakiyah(
   preset: CityPreset,
   status: RamadanStatus,
-  offsets: PrayerOffsets = getPrayerOffsets()
+  offsets: PrayerOffsets = getPrayerOffsets(preset.id)
 ): Promise<ImsakiyahDay[]> {
   const prefs = getPrayerCalcPrefs();
   const monthPairs = new Set<string>();
@@ -1046,7 +1152,7 @@ export async function fetchRamadanImsakiyah(
       d.gregorianDay
     ).padStart(2, '0')}`;
     const baseTimings =
-      mergedMap[isoDate] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, gDate, prefs.school);
+      mergedMap[isoDate] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, gDate, prefs.school, prefs.method);
     const adjusted = applyPrayerOffsets(baseTimings, offsets);
     return {
       hijriDay: d.hijriDay,

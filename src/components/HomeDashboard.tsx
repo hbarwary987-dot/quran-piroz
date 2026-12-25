@@ -283,17 +283,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     };
   }, []);
 
-  const [prayerOffsets, setPrayerOffsets] = useState(() => getPrayerOffsets());
+  const [prayerOffsets, setPrayerOffsets] = useState(() => getPrayerOffsets(selectedCity.id));
 
   useEffect(() => {
-    const syncOffsets = () => setPrayerOffsets(getPrayerOffsets());
+    setPrayerOffsets(getPrayerOffsets(selectedCity.id));
+    const syncOffsets = () => setPrayerOffsets(getPrayerOffsets(selectedCity.id));
     window.addEventListener('prayer-offsets-updated', syncOffsets);
     window.addEventListener('storage', syncOffsets);
     return () => {
       window.removeEventListener('prayer-offsets-updated', syncOffsets);
       window.removeEventListener('storage', syncOffsets);
     };
-  }, []);
+  }, [selectedCity.id]);
 
   const adjustedTimings = useMemo(
     () => (prayerData ? applyPrayerOffsets(prayerData.timings, prayerOffsets) : null),

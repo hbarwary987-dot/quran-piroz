@@ -202,7 +202,7 @@ export const I18N: Record<UILanguage, Translations> = {
     timeRemaining: 'دەمێ مای',
     fajr: 'سپێدە (الفجر)',
     sunrise: 'هەلاتنا ڕۆژێ',
-    dhuhr: 'نیڤرۆ (الظهر)',
+    dhuhr: 'نیڤڕۆ (الظهر)',
     asr: 'ئێڤاری (العصر)',
     maghrib: 'مەغرەب (المغرب)',
     isha: 'عەیشا (العشاء)',

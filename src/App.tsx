@@ -417,7 +417,9 @@ export default function App() {
 
   // Global Adhan Notification & Auto-Playback State
   const [globalPrayerData, setGlobalPrayerData] = useState<PrayerTimesData | null>(null);
-  const [globalPrayerOffsets, setGlobalPrayerOffsets] = useState(() => getPrayerOffsets());
+  const [globalPrayerOffsets, setGlobalPrayerOffsets] = useState(() =>
+    getPrayerOffsets(selectedCity.id)
+  );
   const [prayerCalcPrefs, setPrayerCalcPrefs] = useState(() => getPrayerCalcPrefs());
   const [prayerMuezzinMap, setPrayerMuezzinMap] = useState(() => getPrayerMuezzinMap());
   const [autoAdhanEnabled, setAutoAdhanEnabled] = useState<boolean>(() => {
@@ -939,6 +941,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setGlobalPrayerOffsets(getPrayerOffsets(selectedCity.id));
+  }, [selectedCity.id]);
+
+  useEffect(() => {
     const syncAdhanPrefs = () => {
       try {
         const autoSaved = localStorage.getItem('quran_auto_adhan');
@@ -946,7 +952,7 @@ export default function App() {
         const muezzinSaved = localStorage.getItem('quran_muezzin');
         if (muezzinSaved) setAdhanMuezzinId(normalizeMuezzinId(muezzinSaved));
         setPrayerMuezzinMap(getPrayerMuezzinMap());
-        setGlobalPrayerOffsets(getPrayerOffsets());
+        setGlobalPrayerOffsets(getPrayerOffsets(selectedCityRef.current.id));
         setPrayerCalcPrefs(getPrayerCalcPrefs());
         setReminderSettings(loadReminderSettings());
       } catch {
@@ -1632,7 +1638,8 @@ export default function App() {
       // ignore
     }
     setPrayerMuezzinMap(getPrayerMuezzinMap());
-    setGlobalPrayerOffsets(getPrayerOffsets());
+    const restoredCity = readStorage('quran_city', CITY_PRESETS[0]);
+    setGlobalPrayerOffsets(getPrayerOffsets(restoredCity.id));
     setPrayerCalcPrefs(getPrayerCalcPrefs());
     setReminderSettings(loadReminderSettings());
   };
