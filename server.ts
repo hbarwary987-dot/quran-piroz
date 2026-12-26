@@ -251,6 +251,43 @@ function sanitizeHHMM(raw: unknown, fallback: string): string {
   return fallback;
 }
 
+const KURDISTAN_METHOD_ID = 100;
+
+let kurdistanServerTimetable: Record<string, Record<string, string>> = {};
+try {
+  const ktPath = path.join(process.cwd(), 'public', 'data', 'kurdistan_prayer_times.json');
+  if (fs.existsSync(ktPath)) {
+    const parsed = JSON.parse(fs.readFileSync(ktPath, 'utf8')) as {
+      cities?: Record<string, Record<string, string>>;
+    };
+    if (parsed.cities && typeof parsed.cities === 'object') {
+      kurdistanServerTimetable = parsed.cities;
+    }
+  }
+} catch {
+  kurdistanServerTimetable = {};
+}
+
+function getKurdistanServerTimings(
+  cityId: string,
+  month: number,
+  day: number
+): DailyTimings | null {
+  const mmdd = `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const packed = kurdistanServerTimetable[cityId]?.[mmdd];
+  if (!packed) return null;
+  const parts = packed.split(',');
+  if (parts.length < 6) return null;
+  return {
+    Fajr: parts[0],
+    Sunrise: parts[1],
+    Dhuhr: parts[2],
+    Asr: parts[3],
+    Maghrib: parts[4],
+    Isha: parts[5],
+  };
+}
+
 const DEFAULT_DUHOK_OFFSETS: PrayerOffsets = {
   Fajr: -4,
   Dhuhr: 8,
@@ -286,12 +323,24 @@ function sanitizeSubscriberPayload(
     lng: Number.isFinite(lng) && lng >= -180 && lng <= 180 ? lng : 42.9503,
   };
 
+  const rawCalc = (b.calcPrefs && typeof b.calcPrefs === 'object' ? b.calcPrefs : {}) as Record<
+    string,
+    unknown
+  >;
+  const methodNum = Number(rawCalc.method);
+  const calcMethod =
+    methodNum === KURDISTAN_METHOD_ID ||
+    (Number.isInteger(methodNum) && methodNum >= 0 && methodNum <= 23)
+      ? methodNum
+      : KURDISTAN_METHOD_ID;
+  const calcSchool: 0 | 1 = rawCalc.school === 1 ? 1 : 0;
+
   const rawOffsets = (b.offsets && typeof b.offsets === 'object' ? b.offsets : {}) as Record<
     string,
     unknown
   >;
   const fallbackOffsets: PrayerOffsets =
-    city.id === 'duhok'
+    city.id === 'duhok' && calcMethod !== KURDISTAN_METHOD_ID
       ? DEFAULT_DUHOK_OFFSETS
       : { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 };
   const offsets: PrayerOffsets = {
@@ -301,14 +350,6 @@ function sanitizeSubscriberPayload(
     Maghrib: clampOffset(rawOffsets.Maghrib, fallbackOffsets.Maghrib),
     Isha: clampOffset(rawOffsets.Isha, fallbackOffsets.Isha),
   };
-
-  const rawCalc = (b.calcPrefs && typeof b.calcPrefs === 'object' ? b.calcPrefs : {}) as Record<
-    string,
-    unknown
-  >;
-  const methodNum = Number(rawCalc.method);
-  const calcMethod = Number.isInteger(methodNum) && methodNum >= 0 && methodNum <= 23 ? methodNum : 3;
-  const calcSchool: 0 | 1 = rawCalc.school === 1 ? 1 : 0;
 
   const rawRem = (
     b.reminderSettings && typeof b.reminderSettings === 'object' ? b.reminderSettings : {}
@@ -518,7 +559,15 @@ async function getDailyTimingsForSubscriber(sub: SubscriberRecord): Promise<{
   nowParts: ReturnType<typeof getZonedNowParts>;
 }> {
   const nowParts = getZonedNowParts(sub.timeZone);
-  const cacheKey = `${sub.city.lat.toFixed(3)}_${sub.city.lng.toFixed(3)}_${nowParts.dateISO}_${sub.calcMethod}_${sub.calcSchool}`;
+  if (sub.calcMethod === KURDISTAN_METHOD_ID && sub.calcSchool === 0) {
+    const localTimings = getKurdistanServerTimings(sub.city.id, nowParts.month, nowParts.day);
+    if (localTimings) {
+      return { timings: localTimings, nowParts };
+    }
+  }
+
+  const apiMethod = sub.calcMethod === KURDISTAN_METHOD_ID ? 3 : sub.calcMethod;
+  const cacheKey = `${sub.city.lat.toFixed(3)}_${sub.city.lng.toFixed(3)}_${nowParts.dateISO}_${apiMethod}_${sub.calcSchool}`;
   const cached = timingsCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < 12 * 3600 * 1000) {
     return { timings: cached.timings, nowParts };
@@ -527,7 +576,7 @@ async function getDailyTimingsForSubscriber(sub: SubscriberRecord): Promise<{
   try {
     const url = `https://api.aladhan.com/v1/timings/${nowParts.aladhanDate}?latitude=${encodeURIComponent(
       sub.city.lat
-    )}&longitude=${encodeURIComponent(sub.city.lng)}&method=${sub.calcMethod}&school=${sub.calcSchool}`;
+    )}&longitude=${encodeURIComponent(sub.city.lng)}&method=${apiMethod}&school=${sub.calcSchool}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
     if (res.ok) {
       const json = (await res.json()) as {

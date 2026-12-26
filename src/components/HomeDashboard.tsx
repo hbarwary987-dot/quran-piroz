@@ -17,10 +17,10 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
-import prayerSkyFajrImg from '../assets/images/prayer_sky_fajr_1797690159643.jpg';
-import prayerSkyDayImg from '../assets/images/prayer_sky_day_1797690161507.jpg';
-import prayerSkyNightImg from '../assets/images/prayer_sky_night_1797690160953.jpg';
+import prayerHorizonImg from '../assets/images/kurdistan_prayer_maghrib_1798290090397.jpg';
+import prayerSkyFajrImg from '../assets/images/kurdistan_prayer_fajr_1798290090488.jpg';
+import prayerSkyDayImg from '../assets/images/kurdistan_prayer_day_1798290091991.jpg';
+import prayerSkyNightImg from '../assets/images/kurdistan_prayer_night_1798290072029.jpg';
 import { PrivacyPolicyFooterLink } from './PrivacyPolicyModal';
 import {
   AppTab,
@@ -36,7 +36,6 @@ import {
   HERO_THEME_EVENT,
   HIJRI_OFFSET_EVENT,
   HeroThemeId,
-  HeroThemePreference,
   PrayerSkyPhase,
   applyPrayerOffsets,
   detectUserLocationCity,
@@ -51,6 +50,7 @@ import {
   getRamadanStatus,
   getRealisticSkyState,
   getSkyArcProgress,
+  setHeroThemePreference,
   shiftTimeHHMM,
 } from '../services/prayerApi';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -64,8 +64,11 @@ import { SeasonalMihrabHero } from './SeasonalMihrabHero';
 import { LiveCountdown } from './LiveCountdown';
 import { TOTAL_QUIZ_COUNT } from '../data/quizBank';
 
-const HERO_NIGHT_IMG = '/assets/aistudio/1797693867121_6d4af221.jpg';
-const HERO_DAY_IMG = '/assets/aistudio/1797694255202_76173640.jpg';
+import heroNabawiNightImg from '../assets/images/hero_nabawi_night_1798288721715.jpg';
+import heroNabawiDayImg from '../assets/images/hero_nabawi_day_1798288738137.jpg';
+
+const HERO_NIGHT_IMG = heroNabawiNightImg;
+const HERO_DAY_IMG = heroNabawiDayImg;
 
 interface HomeDashboardProps {
   khatma: KhatmaState;
@@ -141,17 +144,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const [zikrPlaying, setZikrPlaying] = useState(false);
   const [ignitedCard, setIgnitedCard] = useState<string | null>(null);
   const [ignitedAction, setIgnitedAction] = useState<string | null>(null);
-  const [heroThemePref, setHeroThemePref] = useState<HeroThemePreference>(() =>
-    getHeroThemePreference()
-  );
   const [hijriOffset, setHijriOffset] = useState<number>(() => getHijriDayOffset());
   const zikrAudioRef = useRef<HTMLAudioElement | null>(null);
   const navTimerRef = useRef<number | null>(null);
   const heroCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    if (getHeroThemePreference() !== 'auto') {
+      setHeroThemePreference('auto');
+    }
     const syncTheme = () => {
-      setHeroThemePref(getHeroThemePreference());
       setHijriOffset(getHijriDayOffset());
     };
     window.addEventListener(HERO_THEME_EVENT, syncTheme);
@@ -170,8 +172,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     [now.getFullYear(), now.getMonth(), now.getDate(), hijriOffset]
   );
 
-  const activeHeroTheme: HeroThemeId =
-    heroThemePref === 'auto' ? autoHeroTheme : heroThemePref;
+  const activeHeroTheme: HeroThemeId = autoHeroTheme;
 
   const ramadanMeta = useMemo(
     () => getRamadanStatus(now, hijriOffset),
@@ -325,8 +326,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
   const normalHeroImgSrc = isHeroDayMode ? HERO_DAY_IMG : HERO_NIGHT_IMG;
   const normalHeroAlt = isHeroDayMode
-    ? 'بالکۆنا مەڕمەڕێ ل ڕۆژێ دگەل مزگەفتا مەزن و قورئانا پیرۆز و فانۆس و تەسبیحان'
-    : 'بالکۆنا مەڕمەڕێ ل شەڤێ دگەل مزگەفتا مەزن و هەیڤا هیلالێ و قورئان و فانۆسا گەش';
+    ? 'بالکۆنا مەڕمەڕێ ل ڕۆژێ دگەل مزگەفتا پێغەمبەری ﷺ (مەدینە) و قورئانا پیرۆز و فانۆس و تەسبیحان'
+    : 'بالکۆنا مەڕمەڕێ ل شەڤێ دگەل مزگەفتا پێغەمبەری ﷺ (مەدینە) و هەیڤا ڕاستەقینە و قورئان و فانۆسا گەش';
 
   const skyArc = useMemo(
     () => getSkyArcProgress(adjustedTimings, now),
@@ -655,7 +656,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   setGpsDetecting(true);
                   try {
                     const detected = await detectUserLocationCity({
-                      allowIpFallback: true,
+                      allowIpFallback: false,
                       highAccuracy: true,
                     });
                     onSelectCity(detected.city);
@@ -808,21 +809,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover select-none"
                         />
-                        {/* Seamless gradient-matched sky veil erasing the baked static crescent moon with zero dark ring */}
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            left: '75.3%',
-                            top: '16.2%',
-                            background:
-                              'linear-gradient(180deg, #101a2c 0%, #131e31 24%, #162336 48%, #19273b 70%, #1e2d44 88%, #22324a 100%)',
-                            WebkitMaskImage:
-                              'radial-gradient(ellipse 50% 48% at 50% 50%, #000 56%, rgba(0,0,0,0.92) 68%, rgba(0,0,0,0.42) 84%, transparent 100%)',
-                            maskImage:
-                              'radial-gradient(ellipse 50% 48% at 50% 50%, #000 56%, rgba(0,0,0,0.92) 68%, rgba(0,0,0,0.42) 84%, transparent 100%)',
-                          }}
-                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[19%] h-[15.5%] blur-[2px]"
-                        />
                       </div>
                     )}
 
@@ -838,17 +824,6 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           aria-hidden={showNightLayer}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover select-none"
-                        />
-                        {/* Seamless feathered patch erasing the baked static crescent moon on Day photo */}
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            left: '75.3%',
-                            top: '16.2%',
-                            background:
-                              'radial-gradient(ellipse at 50% 44%, #c4d7e6 0%, #cfdce8 54%, rgba(207,220,232,0.58) 74%, transparent 100%)',
-                          }}
-                          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[20%] aspect-square rounded-full blur-[1px]"
                         />
                       </div>
                     )}
@@ -2260,7 +2235,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                               {isIgnited && (
                                 <span
                                   aria-hidden="true"
-                                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-full border-2 border-[#fff3c4]"
+                                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-full border border-[#d7b264]/45"
                                 />
                               )}
                               <div className="relative z-10 flex items-center justify-center">
@@ -2352,7 +2327,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           {isIgnited && (
                             <span
                               aria-hidden="true"
-                              className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border-2 border-[#fff3c4]"
+                              className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border border-[#d7b264]/45"
                             />
                           )}
                           <div className="relative z-10 flex items-center justify-center">

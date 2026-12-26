@@ -20,7 +20,30 @@ export interface CalculationMethodOption {
   shortKu: string;
 }
 
+export const KURDISTAN_TIMETABLE_METHOD_ID = 100;
+
+export const KURDISTAN_TIMETABLE_CITIES = new Set([
+  'duhok',
+  'zakho',
+  'akre',
+  'amedi',
+  'soran',
+  'erbil',
+  'sulaymaniyah',
+  'kirkuk',
+  'halabja',
+]);
+
+export function hasKurdistanTimetableCity(cityId?: string): boolean {
+  return Boolean(cityId && KURDISTAN_TIMETABLE_CITIES.has(cityId));
+}
+
 export const CALCULATION_METHODS: CalculationMethodOption[] = [
+  {
+    id: KURDISTAN_TIMETABLE_METHOD_ID,
+    labelKu: 'خشتەیێ فەرمی یێ کوردستانێ (٣٦٦ ڕۆژ ئۆفلاین)',
+    shortKu: 'کوردستان · خشتەیێ فەرمی (ئۆفلاین)',
+  },
   { id: 3, labelKu: 'دەستەیا جیهانی یا ئیسلامی (MWL)', shortKu: 'MWL · کوردستان و ئورۆپا' },
   { id: 4, labelKu: 'ئوممولقورا (مەککەیا پیرۆز)', shortKu: 'أم القرى · مەککە' },
   { id: 5, labelKu: 'دەستەیا گشتی یا میسرێ', shortKu: 'المصرية · عەرەبی' },
@@ -31,14 +54,51 @@ export const CALCULATION_METHODS: CalculationMethodOption[] = [
 
 const PRAYER_OFFSETS_STORAGE_KEY = 'quran_prayer_offsets';
 const PRAYER_CALC_PREFS_KEY = 'quran_prayer_calc_prefs';
+const KURDISTAN_TABLE_MIGRATION_KEY = 'quran_kurdistan_table_v1';
 
 export const DEFAULT_PRAYER_CALC_PREFS: PrayerCalculationPrefs = {
-  method: 3,
+  method: KURDISTAN_TIMETABLE_METHOD_ID,
   school: 0,
 };
 
+function runKurdistanTableMigration(): void {
+  try {
+    if (localStorage.getItem(KURDISTAN_TABLE_MIGRATION_KEY)) return;
+    localStorage.setItem(KURDISTAN_TABLE_MIGRATION_KEY, '1');
+
+    // Preserve explicit Hanafi choice if the user had set it; default method switches to the official 366-day Kurdistan table.
+    let nextSchool: AsrSchool = 0;
+    try {
+      const rawCalc = localStorage.getItem(PRAYER_CALC_PREFS_KEY);
+      if (rawCalc) {
+        const parsed = JSON.parse(rawCalc) as Partial<PrayerCalculationPrefs>;
+        nextSchool = parsed.school === 1 ? 1 : 0;
+      }
+    } catch {
+      // ignore
+    }
+    localStorage.setItem(
+      PRAYER_CALC_PREFS_KEY,
+      JSON.stringify({ method: KURDISTAN_TIMETABLE_METHOD_ID, school: nextSchool })
+    );
+
+    // Reset Duhok (and supported Kurdistan cities) offsets to 0 so the official timetable is never double-shifted.
+    const byCity = readOffsetsByCityMap();
+    for (const cid of KURDISTAN_TIMETABLE_CITIES) {
+      byCity[cid] = { ...ZERO_PRAYER_OFFSETS };
+    }
+    localStorage.setItem(PRAYER_OFFSETS_BY_CITY_STORAGE_KEY, JSON.stringify(byCity));
+    if (KURDISTAN_TIMETABLE_CITIES.has(readActiveCityIdFromStorage())) {
+      localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(ZERO_PRAYER_OFFSETS));
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function getPrayerCalcPrefs(): PrayerCalculationPrefs {
   try {
+    runKurdistanTableMigration();
     const raw = localStorage.getItem(PRAYER_CALC_PREFS_KEY);
     if (!raw) return { ...DEFAULT_PRAYER_CALC_PREFS };
     const parsed = JSON.parse(raw) as Partial<PrayerCalculationPrefs>;
@@ -80,11 +140,33 @@ export const DEFAULT_PRAYER_OFFSETS: PrayerOffsets = {
   Isha: -3,
 };
 
-export function getDefaultPrayerOffsetsForCity(cityId?: string): PrayerOffsets {
+export function getDefaultPrayerOffsetsForCity(
+  cityId?: string,
+  method?: number
+): PrayerOffsets {
+  const effectiveMethod = method ?? readCalcMethodFromStorage();
+  if (effectiveMethod === KURDISTAN_TIMETABLE_METHOD_ID && hasKurdistanTimetableCity(cityId || 'duhok')) {
+    return { ...ZERO_PRAYER_OFFSETS };
+  }
   if (!cityId || cityId === 'duhok') {
     return { ...DEFAULT_PRAYER_OFFSETS };
   }
   return { ...ZERO_PRAYER_OFFSETS };
+}
+
+function readCalcMethodFromStorage(): number {
+  try {
+    const raw = localStorage.getItem(PRAYER_CALC_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PrayerCalculationPrefs>;
+      if (CALCULATION_METHODS.some((m) => m.id === Number(parsed.method))) {
+        return Number(parsed.method);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_PRAYER_CALC_PREFS.method;
 }
 
 function readActiveCityIdFromStorage(): string {
@@ -136,16 +218,17 @@ function readOffsetsByCityMap(): Record<string, PrayerOffsets> {
 
 export function getPrayerOffsets(cityId?: string): PrayerOffsets {
   const resolvedCityId = cityId?.trim() || readActiveCityIdFromStorage();
-  const cityDefaults = getDefaultPrayerOffsetsForCity(resolvedCityId);
   try {
+    runKurdistanTableMigration();
+    const cityDefaults = getDefaultPrayerOffsetsForCity(resolvedCityId);
     const migrated = localStorage.getItem(PRAYER_DUHOK_OFFSETS_MIGRATION_KEY);
     if (!migrated) {
       localStorage.setItem(PRAYER_DUHOK_OFFSETS_MIGRATION_KEY, '1');
       const byCity = readOffsetsByCityMap();
-      byCity.duhok = { ...DEFAULT_PRAYER_OFFSETS };
+      byCity.duhok = { ...cityDefaults };
       localStorage.setItem(PRAYER_OFFSETS_BY_CITY_STORAGE_KEY, JSON.stringify(byCity));
       if (resolvedCityId === 'duhok') {
-        localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(DEFAULT_PRAYER_OFFSETS));
+        localStorage.setItem(PRAYER_OFFSETS_STORAGE_KEY, JSON.stringify(cityDefaults));
       }
       return { ...cityDefaults };
     }
@@ -155,8 +238,11 @@ export function getPrayerOffsets(cityId?: string): PrayerOffsets {
       return { ...byCity[resolvedCityId] };
     }
 
-    // Legacy fallback only for Duhok if someone restored an older backup
-    if (resolvedCityId === 'duhok') {
+    // Legacy fallback only for Duhok when using non-timetable methods
+    if (
+      resolvedCityId === 'duhok' &&
+      readCalcMethodFromStorage() !== KURDISTAN_TIMETABLE_METHOD_ID
+    ) {
       const legacyRaw = localStorage.getItem(PRAYER_OFFSETS_STORAGE_KEY);
       if (legacyRaw) {
         const parsed = JSON.parse(legacyRaw) as Partial<PrayerOffsets>;
@@ -166,7 +252,7 @@ export function getPrayerOffsets(cityId?: string): PrayerOffsets {
 
     return { ...cityDefaults };
   } catch {
-    return { ...cityDefaults };
+    return { ...getDefaultPrayerOffsetsForCity(resolvedCityId) };
   }
 }
 
@@ -412,18 +498,66 @@ function getMethodAngles(method: number): {
   }
 }
 
+function getPresetTimeZone(preset?: { countryQuery?: string; id?: string }): string | null {
+  if (!preset) return null;
+  if (preset.id === 'london' || preset.countryQuery === 'United Kingdom') return 'Europe/London';
+  if (preset.id === 'istanbul' || preset.countryQuery === 'Turkey') return 'Europe/Istanbul';
+  if (preset.id === 'makkah' || preset.id === 'madinah' || preset.countryQuery === 'Saudi Arabia') {
+    return 'Asia/Riyadh';
+  }
+  if (preset.countryQuery === 'Iraq' || preset.id === 'duhok' || preset.id === 'erbil' || preset.id === 'sulaymaniyah' || preset.id === 'zakho' || preset.id === 'akre' || preset.id === 'amedi' || preset.id === 'soran' || preset.id === 'kirkuk' || preset.id === 'halabja' || preset.id === 'baghdad') {
+    return 'Asia/Baghdad';
+  }
+  return null;
+}
+
+function getTimeZoneOffsetHours(date: Date, timeZone?: string | null): number {
+  if (!timeZone) return -date.getTimezoneOffset() / 60;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).formatToParts(date);
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const utcFromParts = Date.UTC(
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      get('hour') === 24 ? 0 : get('hour'),
+      get('minute'),
+      get('second')
+    );
+    return Math.round(((utcFromParts - date.getTime()) / 3600000) * 4) / 4;
+  } catch {
+    return -date.getTimezoneOffset() / 60;
+  }
+}
+
+function toLocalDateISO(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate()
+  ).padStart(2, '0')}`;
+}
+
 function calculateOfflinePrayerTimings(
   lat: number,
   lng: number,
   date: Date,
   school: AsrSchool = 0,
-  method = 3
+  method = 3,
+  timeZone?: string | null
 ): PrayerTimesData['timings'] {
   const start = new Date(date.getFullYear(), 0, 0);
   const dayOfYear = Math.floor(
     (date.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)
   );
-  const tzOffsetHours = -date.getTimezoneOffset() / 60;
+  const tzOffsetHours = getTimeZoneOffsetHours(date, timeZone);
   const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
 
   const eqTime =
@@ -508,17 +642,100 @@ export function calculateDistanceToKaabaKm(lat: number, lng: number): number {
   return Math.round(R * c);
 }
 
+interface KurdistanTimetableFile {
+  source: string;
+  updatedAt: string;
+  cities: Record<string, Record<string, string>>;
+}
+
+let kurdistanTimetableCache: KurdistanTimetableFile | null = null;
+let kurdistanTimetablePromise: Promise<KurdistanTimetableFile | null> | null = null;
+
+async function loadKurdistanTimetable(): Promise<KurdistanTimetableFile | null> {
+  if (kurdistanTimetableCache) return kurdistanTimetableCache;
+  if (!kurdistanTimetablePromise) {
+    kurdistanTimetablePromise = fetch('/data/kurdistan_prayer_times.json?v=2')
+      .then((res) => (res.ok ? (res.json() as Promise<KurdistanTimetableFile>) : null))
+      .then((data) => {
+        if (data?.cities) {
+          kurdistanTimetableCache = data;
+          return data;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (!kurdistanTimetableCache) kurdistanTimetablePromise = null;
+      });
+  }
+  return kurdistanTimetablePromise;
+}
+
+function getMMDDKey(date: Date): string {
+  return `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function parsePackedTimings(packed?: string): PrayerTimesData['timings'] | null {
+  if (!packed) return null;
+  const parts = packed.split(',');
+  if (parts.length < 6) return null;
+  return {
+    Fajr: parts[0],
+    Sunrise: parts[1],
+    Dhuhr: parts[2],
+    Asr: parts[3],
+    Maghrib: parts[4],
+    Isha: parts[5],
+  };
+}
+
+function shouldUseKurdistanTimetable(cityId: string, prefs: PrayerCalculationPrefs): boolean {
+  return (
+    prefs.method === KURDISTAN_TIMETABLE_METHOD_ID &&
+    prefs.school === 0 &&
+    hasKurdistanTimetableCity(cityId)
+  );
+}
+
+function toAladhanMethod(method: number): number {
+  return method === KURDISTAN_TIMETABLE_METHOD_ID ? 3 : method;
+}
+
 export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<PrayerTimesData> {
   const prefs = getPrayerCalcPrefs();
   if (preset.id === 'gps') {
     return fetchPrayerTimesByCoords(preset.lat, preset.lng, preset.nameKu);
   }
-  const cacheKey = `quran_prayer_cache_${preset.id}_m${prefs.method}_s${prefs.school}`;
+
+  // Primary offline-first source: official 366-day Kurdistan Awqaf timetable
+  if (shouldUseKurdistanTimetable(preset.id, prefs)) {
+    const table = await loadKurdistanTimetable();
+    const now = new Date();
+    const timings = parsePackedTimings(table?.cities?.[preset.id]?.[getMMDDKey(now)]);
+    if (timings) {
+      const hNow = getTodayHijriSync(getHijriDayOffset());
+      return {
+        city: preset.nameEn,
+        country: preset.countryQuery,
+        dateReadable: now.toDateString(),
+        hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+        hijriMonthAr: hNow.monthAr,
+        hijriMonthEn: hNow.monthAr,
+        hijriYear: String(hNow.year),
+        timings,
+        latitude: preset.lat,
+        longitude: preset.lng,
+      };
+    }
+  }
+
+  const apiMethod = toAladhanMethod(prefs.method);
+  const cacheKey = `quran_prayer_cache_${preset.id}_m${apiMethod}_s${prefs.school}`;
+  const todayISO = toLocalDateISO(new Date());
+  const cityTimeZone = getPresetTimeZone(preset);
   try {
     const res = await fetch(
-      `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(
-        preset.cityQuery
-      )}&country=${encodeURIComponent(preset.countryQuery)}&method=${prefs.method}&school=${prefs.school}`
+      `https://api.aladhan.com/v1/timings?latitude=${preset.lat}&longitude=${preset.lng}&method=${apiMethod}&school=${prefs.school}`
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
@@ -545,7 +762,10 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
       longitude: preset.lng,
     };
     try {
-      localStorage.setItem(cacheKey, JSON.stringify(result));
+      localStorage.setItem(
+        cacheKey,
+        JSON.stringify({ ...result, cachedDateISO: todayISO })
+      );
     } catch {
       // ignore
     }
@@ -554,19 +774,22 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
     try {
       const cachedRaw = localStorage.getItem(cacheKey);
       if (cachedRaw) {
-        const parsed = JSON.parse(cachedRaw) as PrayerTimesData;
-        const hNow = getTodayHijriSync(getHijriDayOffset());
-        return {
-          ...parsed,
-          hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
-          hijriMonthAr: hNow.monthAr,
-          hijriYear: String(hNow.year),
-        };
+        const parsed = JSON.parse(cachedRaw) as PrayerTimesData & { cachedDateISO?: string };
+        // Only reuse cached timings when they match today's date
+        if (parsed.cachedDateISO === todayISO) {
+          const hNow = getTodayHijriSync(getHijriDayOffset());
+          return {
+            ...parsed,
+            hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+            hijriMonthAr: hNow.monthAr,
+            hijriYear: String(hNow.year),
+          };
+        }
       }
     } catch {
       // ignore
     }
-    // Pure offline solar & Umm al-Qura fallback
+    // Pure offline solar fallback using the city's actual timezone
     const now = new Date();
     const h = getTodayHijriSync(getHijriDayOffset());
     return {
@@ -577,7 +800,14 @@ export async function fetchPrayerTimesByCity(preset: CityPreset): Promise<Prayer
       hijriMonthAr: h.monthAr,
       hijriMonthEn: h.monthAr,
       hijriYear: String(h.year),
-      timings: calculateOfflinePrayerTimings(preset.lat, preset.lng, now, prefs.school, prefs.method),
+      timings: calculateOfflinePrayerTimings(
+        preset.lat,
+        preset.lng,
+        now,
+        prefs.school,
+        apiMethod,
+        cityTimeZone
+      ),
       latitude: preset.lat,
       longitude: preset.lng,
     };
@@ -596,18 +826,34 @@ async function fetchMonthCalendarTimings(
   month: number
 ): Promise<Record<string, PrayerTimesData['timings']>> {
   const prefs = getPrayerCalcPrefs();
+
+  // Official 366-day Kurdistan timetable works 100% offline for every month
+  if (shouldUseKurdistanTimetable(preset.id, prefs)) {
+    const table = await loadKurdistanTimetable();
+    const cityMap = table?.cities?.[preset.id];
+    if (cityMap) {
+      const mm = String(month).padStart(2, '0');
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const map: Record<string, PrayerTimesData['timings']> = {};
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dd = String(d).padStart(2, '0');
+        const parsed = parsePackedTimings(cityMap[`${mm}-${dd}`]);
+        if (parsed) {
+          map[`${year}-${mm}-${dd}`] = parsed;
+        }
+      }
+      if (Object.keys(map).length > 0) return map;
+    }
+  }
+
+  const apiMethod = toAladhanMethod(prefs.method);
   const locKey =
     preset.id === 'gps'
       ? `gps_${preset.lat.toFixed(2)}_${preset.lng.toFixed(2)}`
       : preset.id;
-  const cacheKey = `quran_prayer_month_${locKey}_${year}_${month}_m${prefs.method}_s${prefs.school}`;
+  const cacheKey = `quran_prayer_month_${locKey}_${year}_${month}_m${apiMethod}_s${prefs.school}`;
   try {
-    const endpoint =
-      preset.id === 'gps'
-        ? `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${preset.lat}&longitude=${preset.lng}&method=${prefs.method}&school=${prefs.school}`
-        : `https://api.aladhan.com/v1/calendarByCity/${year}/${month}?city=${encodeURIComponent(
-            preset.cityQuery
-          )}&country=${encodeURIComponent(preset.countryQuery)}&method=${prefs.method}&school=${prefs.school}`;
+    const endpoint = `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${preset.lat}&longitude=${preset.lng}&method=${apiMethod}&school=${prefs.school}`;
     const res = await fetch(endpoint);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
@@ -650,6 +896,7 @@ export async function fetchPrayerTimesRangeByCity(
   days = 7
 ): Promise<DailyPrayerSchedule[]> {
   const prefs = getPrayerCalcPrefs();
+  const apiMethod = toAladhanMethod(prefs.method);
   const now = new Date();
   const targetDates: Date[] = [];
   const monthPairs = new Set<string>();
@@ -674,7 +921,15 @@ export async function fetchPrayerTimesRangeByCity(
       d.getDate()
     ).padStart(2, '0')}`;
     const timings =
-      mergedMap[iso] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, d, prefs.school, prefs.method);
+      mergedMap[iso] ??
+      calculateOfflinePrayerTimings(
+        preset.lat,
+        preset.lng,
+        d,
+        prefs.school,
+        apiMethod,
+        getPresetTimeZone(preset)
+      );
     return { dateISO: iso, date: d, timings };
   });
 }
@@ -685,11 +940,13 @@ export async function fetchPrayerTimesByCoords(
   label = 'GPS Location'
 ): Promise<PrayerTimesData> {
   const prefs = getPrayerCalcPrefs();
-  const cacheKey = `quran_prayer_gps_${lat.toFixed(2)}_${lng.toFixed(2)}_m${prefs.method}_s${prefs.school}`;
+  const apiMethod = toAladhanMethod(prefs.method);
+  const cacheKey = `quran_prayer_gps_${lat.toFixed(2)}_${lng.toFixed(2)}_m${apiMethod}_s${prefs.school}`;
   const timestamp = Math.floor(Date.now() / 1000);
+  const todayISO = toLocalDateISO(new Date());
   try {
     const res = await fetch(
-      `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=${prefs.method}&school=${prefs.school}`
+      `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${lat}&longitude=${lng}&method=${apiMethod}&school=${prefs.school}`
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
@@ -715,7 +972,7 @@ export async function fetchPrayerTimesByCoords(
       longitude: lng,
     };
     try {
-      localStorage.setItem(cacheKey, JSON.stringify(result));
+      localStorage.setItem(cacheKey, JSON.stringify({ ...result, cachedDateISO: todayISO }));
     } catch {
       // ignore
     }
@@ -724,14 +981,16 @@ export async function fetchPrayerTimesByCoords(
     try {
       const cachedRaw = localStorage.getItem(cacheKey);
       if (cachedRaw) {
-        const parsed = JSON.parse(cachedRaw) as PrayerTimesData;
-        const hNow = getTodayHijriSync(getHijriDayOffset());
-        return {
-          ...parsed,
-          hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
-          hijriMonthAr: hNow.monthAr,
-          hijriYear: String(hNow.year),
-        };
+        const parsed = JSON.parse(cachedRaw) as PrayerTimesData & { cachedDateISO?: string };
+        if (parsed.cachedDateISO === todayISO) {
+          const hNow = getTodayHijriSync(getHijriDayOffset());
+          return {
+            ...parsed,
+            hijriDate: `${hNow.day} ${hNow.monthAr} ${hNow.year}`,
+            hijriMonthAr: hNow.monthAr,
+            hijriYear: String(hNow.year),
+          };
+        }
       }
     } catch {
       // ignore
@@ -746,7 +1005,7 @@ export async function fetchPrayerTimesByCoords(
       hijriMonthAr: h.monthAr,
       hijriMonthEn: h.monthAr,
       hijriYear: String(h.year),
-      timings: calculateOfflinePrayerTimings(lat, lng, now, prefs.school, prefs.method),
+      timings: calculateOfflinePrayerTimings(lat, lng, now, prefs.school, apiMethod),
       latitude: lat,
       longitude: lng,
     };
@@ -1152,7 +1411,15 @@ export async function fetchRamadanImsakiyah(
       d.gregorianDay
     ).padStart(2, '0')}`;
     const baseTimings =
-      mergedMap[isoDate] ?? calculateOfflinePrayerTimings(preset.lat, preset.lng, gDate, prefs.school, prefs.method);
+      mergedMap[isoDate] ??
+      calculateOfflinePrayerTimings(
+        preset.lat,
+        preset.lng,
+        gDate,
+        prefs.school,
+        toAladhanMethod(prefs.method),
+        getPresetTimeZone(preset)
+      );
     const adjusted = applyPrayerOffsets(baseTimings, offsets);
     return {
       hijriDay: d.hijriDay,
@@ -1877,6 +2144,16 @@ export async function detectUserLocationCity(options?: {
 
   if (!coords) {
     throw new Error('LOCATION_UNAVAILABLE');
+  }
+
+  // If the user is within 35 km of a known city preset (e.g. Duhok, Zakho, Erbil),
+  // snap directly to that preset so official city offsets and exact timetables never break!
+  const { preset, distanceKm } = findNearestPreset(coords.lat, coords.lng);
+  if (distanceKm <= 35) {
+    return {
+      source: coords.source,
+      city: preset,
+    };
   }
 
   const place = await reverseGeocodeCoords(

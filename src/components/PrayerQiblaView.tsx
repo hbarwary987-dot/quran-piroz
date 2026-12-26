@@ -36,6 +36,7 @@ import {
   DEFAULT_PRAYER_OFFSETS,
   DailyPrayerSchedule,
   HIJRI_OFFSET_EVENT,
+  KURDISTAN_TIMETABLE_METHOD_ID,
   PrayerCalculationPrefs,
   PrayerOffsetKey,
   PrayerOffsets,
@@ -95,10 +96,10 @@ import {
   getWebPushStatus,
   triggerWebPushTest,
 } from '../services/webPush';
-import prayerHorizonImg from '../assets/images/prayer_maghrib_nomoon_1798210566998.jpg';
-import prayerSkyFajrImg from '../assets/images/prayer_fajr_nomoon_1798210566526.jpg';
-import prayerSkyDayImg from '../assets/images/prayer_sky_day_1797690161507.jpg';
-import prayerSkyNightImg from '../assets/images/prayer_night_nomoon_1798210564552.jpg';
+import prayerHorizonImg from '../assets/images/kurdistan_prayer_maghrib_1798290090397.jpg';
+import prayerSkyFajrImg from '../assets/images/kurdistan_prayer_fajr_1798290090488.jpg';
+import prayerSkyDayImg from '../assets/images/kurdistan_prayer_day_1798290091991.jpg';
+import prayerSkyNightImg from '../assets/images/kurdistan_prayer_night_1798290072029.jpg';
 
 interface PrayerQiblaViewProps {
   lang: UILanguage;
@@ -282,7 +283,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   };
 
   const resetAllOffsets = () => {
-    const clean = getDefaultPrayerOffsetsForCity(selectedCity.id);
+    const clean = getDefaultPrayerOffsetsForCity(selectedCity.id, calcPrefs.method);
     setOffsets(clean);
     savePrayerOffsets(clean, selectedCity.id);
   };
@@ -671,8 +672,14 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
   const updateCalcPrefs = (patch: Partial<PrayerCalculationPrefs>) => {
     const next: PrayerCalculationPrefs = { ...calcPrefs, ...patch };
+    const methodChanged = patch.method !== undefined && patch.method !== calcPrefs.method;
     setCalcPrefs(next);
     savePrayerCalcPrefs(next);
+    if (methodChanged) {
+      const nextDefaults = getDefaultPrayerOffsetsForCity(selectedCity.id, next.method);
+      setOffsets(nextDefaults);
+      savePrayerOffsets(nextDefaults, selectedCity.id);
+    }
   };
 
   const updatePerPrayerMuezzin = (prayerKey: PrayerAdhanKey, muezzinId: string) => {
@@ -694,16 +701,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const handleUseGps = async () => {
     setGpsLoading(true);
     setGpsError(null);
-    setAutoLocationEnabled(true);
-    setAutoLocOn(true);
     try {
       const detected = await detectUserLocationCity({
-        allowIpFallback: true,
+        allowIpFallback: false,
         highAccuracy: true,
       });
+      const isGpsCustom = detected.city.id === 'gps';
+      setAutoLocationEnabled(isGpsCustom);
+      setAutoLocOn(isGpsCustom);
       onSelectCity(detected.city);
     } catch {
-      setGpsError('نەشیا جهێ تە دیار بکەت؛ هێلا ئینتەرنێتێ یان GPSێ خۆ بپشکنە.');
+      setAutoLocationEnabled(false);
+      setAutoLocOn(false);
+      setGpsError(
+        'نەشیا ب GPS جهێ تە دیار بکەت؛ ژ ڕێکخستنێن مۆبایلێ GPS چالاک بکە یان باژێڕێ خۆ ب دەست هەلبژێرە.'
+      );
     } finally {
       setGpsLoading(false);
     }
@@ -1349,8 +1361,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   }, [qiblaBearing]);
 
   const defaultOffsetsForCity = useMemo(
-    () => getDefaultPrayerOffsetsForCity(selectedCity.id),
-    [selectedCity.id]
+    () => getDefaultPrayerOffsetsForCity(selectedCity.id, calcPrefs.method),
+    [selectedCity.id, calcPrefs.method]
   );
   const hasAnyOffset = (Object.keys(DEFAULT_PRAYER_OFFSETS) as PrayerOffsetKey[]).some(
     (k) => offsets[k] !== defaultOffsetsForCity[k]
@@ -2716,7 +2728,8 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>
-                              {selectedCity.id === 'duhok'
+                              {selectedCity.id === 'duhok' &&
+                              calcPrefs.method !== KURDISTAN_TIMETABLE_METHOD_ID
                                 ? 'زڤڕاندن بۆ ڕێکخستنا دهۆکێ'
                                 : 'سفرکرنا جوداهیێ (٠ خۆلەک)'}
                             </span>

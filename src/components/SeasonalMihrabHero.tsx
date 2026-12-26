@@ -2,7 +2,9 @@ import React from 'react';
 import { MoonPhaseInfo, RealisticSkyState } from '../services/prayerApi';
 import { RealisticMoon, RealisticSun } from './RealisticSkyCelestials';
 
-const SEASONAL_MIHRAB_IMG = '/assets/aistudio/1797693397800_98880ae6.jpg';
+import eidMihrabImg from '../assets/images/hero_eid_mihrab_1798288495080.jpg';
+
+const RAMADAN_MIHRAB_IMG = '/assets/aistudio/1797693397800_98880ae6.jpg';
 
 interface SeasonalMihrabHeroProps {
   theme: 'ramadan' | 'eid';
@@ -25,6 +27,7 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
   alt,
 }) => {
   const isRamadan = theme === 'ramadan';
+  const activeMihrabImg = isRamadan ? RAMADAN_MIHRAB_IMG : eidMihrabImg;
   const isDayMode = realisticSky.dayOpacity >= 0.52;
   const nightAmt = Math.max(0, Math.min(1, 1 - realisticSky.dayOpacity));
 
@@ -65,7 +68,7 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
     <div className="relative w-full aspect-[3/4] max-h-[468px] sm:aspect-auto sm:max-h-none sm:h-[476px] lg:h-[520px] overflow-hidden bg-[#020a08]">
       {/* Desktop Wide Ambient Blurred Backdrop (Zero Harsh Black Bars) */}
       <img
-        src={SEASONAL_MIHRAB_IMG}
+        src={activeMihrabImg}
         alt=""
         aria-hidden="true"
         style={{
@@ -84,7 +87,7 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
       >
         {/* Base Single Mihrab Photograph With Continuous Realistic Day/Night Color Grading */}
         <img
-          src={SEASONAL_MIHRAB_IMG}
+          src={activeMihrabImg}
           alt={alt}
           referrerPolicy="no-referrer"
           style={{

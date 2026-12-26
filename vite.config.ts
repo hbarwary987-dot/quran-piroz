@@ -102,7 +102,7 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/data\/.*\.(json|txt)$/i,
+              urlPattern: /\/data\/.*\.(json|txt)(\?.*)?$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'quran-data-cache',

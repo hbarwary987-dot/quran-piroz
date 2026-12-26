@@ -64,7 +64,7 @@ export function initLiquidGoldRipple(): void {
 
       window.setTimeout(() => {
         container.remove();
-      }, 600);
+      }, 460);
     },
     { passive: true, capture: true }
   );

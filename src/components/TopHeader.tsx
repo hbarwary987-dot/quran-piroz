@@ -126,7 +126,7 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
                 {isBursting && (
                   <span
                     aria-hidden="true"
-                    className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border border-[#fff7d6]/85"
+                    className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-full border border-[#d7b264]/40"
                   />
                 )}
                 <SectionEmblem
@@ -143,7 +143,7 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#fff5cc] to-transparent shadow-[0_0_8px_rgba(255,244,198,0.55)]"
+                  className="pointer-events-none absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#d7b264]/80 to-transparent"
                 />
               )}
             </button>

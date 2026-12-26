@@ -558,18 +558,21 @@ export default function App() {
     lastAutoLocCheckRef.current = nowMs;
     try {
       const detected = await detectUserLocationCity({
-        allowIpFallback: true,
+        allowIpFallback: false,
         highAccuracy: false,
       });
       const prev = selectedCityRef.current;
       const movedKm = haversineDistanceKm(prev.lat, prev.lng, detected.city.lat, detected.city.lng);
       const needsUpdate =
-        prev.id !== 'gps' ||
+        prev.id !== detected.city.id ||
         prev.nameKu === 'جهێ من (GPS)' ||
         prev.nameKu !== detected.city.nameKu ||
         movedKm > 2;
       if (needsUpdate && getAutoLocationEnabled()) {
         setSelectedCity(detected.city);
+        if (detected.city.id !== 'gps') {
+          setAutoLocationEnabled(false);
+        }
       }
     } catch {
       // keep existing city if both GPS and IP lookup fail (e.g. offline)
