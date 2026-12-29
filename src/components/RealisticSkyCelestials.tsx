@@ -72,7 +72,7 @@ export const RealisticMoon: React.FC<RealisticMoonProps> = ({
       {/* Atmospheric moonlight corona biased toward the illuminated limb only */}
       {!isDaytime && (
         <span
-          className="royal-emblem-pulse absolute rounded-full blur-xl"
+          className="royal-emblem-pulse absolute rounded-full"
           style={{
             left: `${haloOffsetPct}%`,
             top: '50%',
@@ -81,7 +81,7 @@ export const RealisticMoon: React.FC<RealisticMoonProps> = ({
             transform: 'translate(-50%, -50%)',
             opacity: haloAlpha,
             background:
-              'radial-gradient(circle, rgba(255,250,228,0.72) 0%, rgba(196,220,250,0.26) 44%, transparent 74%)',
+              'radial-gradient(circle, rgba(255,250,228,0.68) 0%, rgba(196,220,250,0.22) 44%, transparent 74%)',
           }}
         />
       )}
@@ -199,7 +199,7 @@ interface RealisticSunProps {
  * Physical solar disc moving along the daily prayer-time arc from sunrise
  * (east horizon) through midday zenith to sunset (west horizon).
  */
-export const RealisticSun: React.FC<RealisticSunProps> = ({
+export const RealisticSun: React.FC<RealisticSunProps> = React.memo(({
   stage,
   opacity,
   x,
@@ -217,10 +217,10 @@ export const RealisticSun: React.FC<RealisticSunProps> = ({
     : 'radial-gradient(circle, #ffffff 0%, #fffbe6 52%, #fde68a 82%, transparent 100%)';
 
   const haloColor = isSunset
-    ? 'radial-gradient(circle, rgba(251,146,60,0.68) 0%, rgba(234,88,12,0.28) 44%, transparent 74%)'
+    ? 'radial-gradient(circle, rgba(251,146,60,0.62) 0%, rgba(234,88,12,0.22) 44%, transparent 74%)'
     : isHorizon
-    ? 'radial-gradient(circle, rgba(253,210,120,0.68) 0%, rgba(245,158,11,0.24) 46%, transparent 74%)'
-    : 'radial-gradient(circle, rgba(255,252,230,0.58) 0%, rgba(253,230,138,0.2) 48%, transparent 74%)';
+    ? 'radial-gradient(circle, rgba(253,210,120,0.62) 0%, rgba(245,158,11,0.2) 46%, transparent 74%)'
+    : 'radial-gradient(circle, rgba(255,252,230,0.52) 0%, rgba(253,230,138,0.16) 48%, transparent 74%)';
 
   return (
     <div
@@ -230,10 +230,10 @@ export const RealisticSun: React.FC<RealisticSunProps> = ({
         top: `${y.toFixed(2)}%`,
         opacity,
       }}
-      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-all duration-1000"
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-700"
     >
       <span
-        className={`rounded-full blur-2xl ${isHorizon ? 'w-36 h-36 sm:w-44 sm:h-44' : 'w-28 h-28 sm:w-32 sm:h-32'}`}
+        className={`rounded-full ${isHorizon ? 'w-36 h-36 sm:w-44 sm:h-44' : 'w-28 h-28 sm:w-32 sm:h-32'}`}
         style={{ background: haloColor }}
       />
       <span
@@ -242,4 +242,6 @@ export const RealisticSun: React.FC<RealisticSunProps> = ({
       />
     </div>
   );
-};
+});
+
+RealisticSun.displayName = 'RealisticSun';

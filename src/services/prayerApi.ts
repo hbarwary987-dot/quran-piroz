@@ -1679,11 +1679,11 @@ export function getRealisticSkyState(
       dayOpacity: 0.56,
       sunriseGlow: 0.92,
       sunsetGlow: 0,
-      starOpacity: 0.16,
+      starOpacity: 0.14,
       lanternOpacity: 0.52,
-      sunOpacity: 0.96,
-      sunX: 6,
-      sunY: 13,
+      sunOpacity: 0.94,
+      sunX: 13.5,
+      sunY: 30,
       moonSkyOpacity: 0,
       stageLabelKu: 'ڕۆژهەڵات',
     };
@@ -1697,8 +1697,8 @@ export function getRealisticSkyState(
       starOpacity: 0,
       lanternOpacity: 0.14,
       sunOpacity: 0.95,
-      sunX: 54.3,
-      sunY: 10.6,
+      sunX: 51.5,
+      sunY: 11.4,
       moonSkyOpacity: 0,
       stageLabelKu: 'ڕۆژ',
     };
@@ -1709,11 +1709,11 @@ export function getRealisticSkyState(
       dayOpacity: 0.34,
       sunriseGlow: 0,
       sunsetGlow: 0.96,
-      starOpacity: 0.32,
+      starOpacity: 0.3,
       lanternOpacity: 0.78,
-      sunOpacity: 0.92,
-      sunX: 85.5,
-      sunY: 36.5,
+      sunOpacity: 0.88,
+      sunX: 90.2,
+      sunY: 34.8,
       moonSkyOpacity: 0,
       stageLabelKu: 'ڕۆژئاڤا',
     };
@@ -1740,83 +1740,79 @@ export function getRealisticSkyState(
   const maghrib = hhmmToMinutes(timings?.Maghrib, 17 * 60);
   const isha = hhmmToMinutes(timings?.Isha, 18 * 60 + 30);
 
-  // Solar arc from 18 min before Sunrise (right/east horizon) to 12 min after Maghrib (left/west horizon)
-  const sunStart = sunrise - 18;
-  const sunEnd = maghrib + 12;
+  // Realistic solar arc from left horizon (Sunrise) high over Al-Masjid an-Nabawi
+  // down to the right-side palm tree horizon (Sunset) where the sun disappears behind the palm.
+  const sunStart = sunrise - 12;
+  const sunEnd = maghrib + 8;
   const daySpan = Math.max(1, sunEnd - sunStart);
-  const rawSunT = (mins - sunStart) / daySpan;
-  const sunT = clamp01(rawSunT);
-  // Smooth cubic Bezier path from upper-left sky (Sunrise) high over every minaret
-  // down to the distant city horizon on the far right (Sunset), passing cleanly
-  // between the brass lantern (x≈75%) and the rightmost minaret (x≈92%).
+  const sunT = clamp01((mins - sunStart) / daySpan);
   const invT = 1 - sunT;
   const sunX =
-    invT * invT * invT * 6 +
-    3 * invT * invT * sunT * 32 +
-    3 * invT * sunT * sunT * 82 +
-    sunT * sunT * sunT * 86;
+    invT * invT * invT * 9.5 +
+    3 * invT * invT * sunT * 28 +
+    3 * invT * sunT * sunT * 76 +
+    sunT * sunT * sunT * 92.5;
   const sunY =
-    invT * invT * invT * 13 +
-    3 * invT * invT * sunT * 5 +
-    3 * invT * sunT * sunT * 6 +
-    sunT * sunT * sunT * 39;
+    invT * invT * invT * 36 +
+    3 * invT * invT * sunT * 7 +
+    3 * invT * sunT * sunT * 8 +
+    sunT * sunT * sunT * 40;
 
   let stage: RealisticSkyState['stage'] = 'night';
   let dayOpacity = 0;
   let sunriseGlow = 0;
   let sunsetGlow = 0;
   let sunOpacity = 0;
+  let moonSkyOpacity = 1;
   let stageLabelKu = 'شەڤ';
 
   if (mins >= fajr - 35 && mins < sunrise - 12) {
-    // Pre-dawn twilight -> soft indigo warming at horizon
+    // Pre-dawn twilight: moon fades out smoothly BEFORE sunrise; sun stays below left horizon
     const t = (mins - (fajr - 35)) / Math.max(1, sunrise - 12 - (fajr - 35));
     stage = 'dawn';
-    dayOpacity = lerp(0, 0.28, t);
-    sunriseGlow = lerp(0.15, 0.68, t);
-    sunOpacity = clamp01((t - 0.65) * 2.5) * 0.6;
+    dayOpacity = lerp(0, 0.34, t);
+    sunriseGlow = lerp(0.15, 0.72, t);
+    sunOpacity = 0;
+    moonSkyOpacity = clamp01(1 - t * 1.35);
     stageLabelKu = 'سپێدە';
   } else if (mins >= sunrise - 12 && mins < sunrise + 48) {
-    // Golden sunrise rising above the horizon
+    // Golden sunrise rising on the left behind the left palm horizon (Moon completely gone)
     const t = (mins - (sunrise - 12)) / 60;
     stage = 'sunrise';
-    dayOpacity = lerp(0.28, 1, t);
-    sunriseGlow = t < 0.35 ? lerp(0.68, 0.96, t / 0.35) : lerp(0.96, 0, (t - 0.35) / 0.65);
-    sunOpacity = lerp(0.6, 0.96, t);
+    dayOpacity = lerp(0.34, 1, t);
+    sunriseGlow = t < 0.35 ? lerp(0.72, 0.96, t / 0.35) : lerp(0.96, 0, (t - 0.35) / 0.65);
+    sunOpacity = lerp(0.12, 0.96, clamp01(t * 1.4));
+    moonSkyOpacity = 0;
     stageLabelKu = 'ڕۆژهەڵات';
   } else if (mins >= sunrise + 48 && mins < maghrib - 48) {
-    // Full sunlit daytime
+    // Full sunlit daytime (Moon completely hidden)
     stage = 'day';
     dayOpacity = 1;
     sunOpacity = 0.92;
+    moonSkyOpacity = 0;
     stageLabelKu = 'ڕۆژ';
-  } else if (mins >= maghrib - 48 && mins < maghrib + 14) {
-    // Warm amber-crimson sunset sinking below horizon
-    const t = (mins - (maghrib - 48)) / 62;
+  } else if (mins >= maghrib - 48 && mins < maghrib + 8) {
+    // Warm amber-crimson sunset gliding right to sink behind the right palm tree (Moon stays hidden)
+    const t = (mins - (maghrib - 48)) / 56;
     stage = 'sunset';
-    dayOpacity = lerp(1, 0.16, t);
-    sunsetGlow = t < 0.55 ? lerp(0.15, 0.98, t / 0.55) : lerp(0.98, 0.48, (t - 0.55) / 0.45);
-    sunOpacity = lerp(0.96, 0.1, t);
+    dayOpacity = lerp(1, 0.18, t);
+    sunsetGlow = t < 0.55 ? lerp(0.15, 0.98, t / 0.55) : lerp(0.98, 0.52, (t - 0.55) / 0.45);
+    sunOpacity = t < 0.65 ? lerp(0.95, 0.78, t / 0.65) : lerp(0.78, 0, (t - 0.65) / 0.35);
+    moonSkyOpacity = 0;
     stageLabelKu = 'ڕۆژئاڤا';
-  } else if (mins >= maghrib + 14 && mins < isha) {
-    // Dusk embers fading into deep night
-    const t = (mins - (maghrib + 14)) / Math.max(1, isha - (maghrib + 14));
+  } else if (mins >= maghrib + 8 && mins < isha) {
+    // Dusk embers fading after sunset; Moon gently emerges only once sun is completely gone
+    const t = (mins - (maghrib + 8)) / Math.max(1, isha - (maghrib + 8));
     stage = 'dusk';
-    dayOpacity = lerp(0.16, 0, t);
-    sunsetGlow = lerp(0.48, 0, t);
+    dayOpacity = lerp(0.18, 0, t);
+    sunsetGlow = lerp(0.52, 0, t);
     sunOpacity = 0;
+    moonSkyOpacity = clamp01((t - 0.14) / 0.65);
     stageLabelKu = 'مەغرەب';
   }
 
   const starOpacity = clamp01(1 - dayOpacity * 1.45);
   const lanternOpacity = lerp(1, 0.14, dayOpacity);
-  // Hide the Moon completely during daytime, sunrise, and bright sunset
-  const moonSkyOpacity =
-    stage === 'day' || stage === 'sunrise'
-      ? 0
-      : dayOpacity >= 0.35
-      ? 0
-      : clamp01((0.35 - dayOpacity) / 0.35);
 
   return {
     stage,
@@ -2111,21 +2107,49 @@ export async function detectUserLocationCity(options?: {
     null;
 
   if (typeof navigator !== 'undefined' && navigator.geolocation) {
-    try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+    const getPos = (enableHigh: boolean, timeoutMs: number, maxAgeMs: number) =>
+      new Promise<GeolocationPosition>((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: highAccuracy,
-          timeout: highAccuracy ? 8500 : 6000,
-          maximumAge: 60000,
+          enableHighAccuracy: enableHigh,
+          timeout: timeoutMs,
+          maximumAge: maxAgeMs,
         });
       });
+
+    let permDenied = false;
+    try {
+      const pos = await getPos(highAccuracy, highAccuracy ? 10500 : 8000, 60000);
       coords = {
         lat: pos.coords.latitude,
         lng: pos.coords.longitude,
         source: 'gps',
       };
-    } catch {
-      coords = null;
+    } catch (err) {
+      const code = (err as GeolocationPositionError | null)?.code;
+      if (code === 1) {
+        permDenied = true;
+      } else if (highAccuracy) {
+        // On iPhone indoors, highAccuracy GPS can time out; fall back cleanly to fast Wi-Fi/cell location
+        try {
+          const fallbackPos = await getPos(false, 8000, 300000);
+          coords = {
+            lat: fallbackPos.coords.latitude,
+            lng: fallbackPos.coords.longitude,
+            source: 'gps',
+          };
+        } catch (fallbackErr) {
+          if ((fallbackErr as GeolocationPositionError | null)?.code === 1) {
+            permDenied = true;
+          }
+          coords = null;
+        }
+      } else {
+        coords = null;
+      }
+    }
+
+    if (permDenied && !allowIpFallback) {
+      throw new Error('LOCATION_PERMISSION_DENIED');
     }
   }
 

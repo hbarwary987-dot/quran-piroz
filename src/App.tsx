@@ -59,6 +59,8 @@ import {
 import { syncExistingWebPush } from './services/webPush';
 import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
+import { preloadSectionEmblems } from './components/SectionEmblem';
+import { preloadCardArtwork } from './components/SectionCardArt';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuranIndexView } from './components/QuranIndexView';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
@@ -1056,6 +1058,17 @@ export default function App() {
     const playUrl = (srcUrl: string) => {
       el.src = srcUrl;
       el.load();
+      if (typeof navigator !== 'undefined' && 'mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: `بانگێ ${prayerLabel} (${timeLabel})`,
+            artist: muezzin.nameKu,
+            album: `${selectedCity.nameKu} · قورئانا پیرۆز`,
+          });
+        } catch {
+          // ignore MediaSession errors
+        }
+      }
       return el.play();
     };
 
@@ -1658,9 +1671,38 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Initialize native StatusBar and fade out SplashScreen once mounted
+  // Initialize native StatusBar, preload decoded emblem textures (0ms icons), and pause animations when hidden
   useEffect(() => {
     initNativeChrome();
+    preloadSectionEmblems();
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(() => preloadCardArtwork(), { timeout: 1200 });
+    } else {
+      timerId = window.setTimeout(() => preloadCardArtwork(), 300);
+    }
+
+    const syncVisibilityClass = () => {
+      document.documentElement.classList.toggle('app-hidden', document.hidden);
+    };
+    syncVisibilityClass();
+    document.addEventListener('visibilitychange', syncVisibilityClass);
+
+    return () => {
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      document.removeEventListener('visibilitychange', syncVisibilityClass);
+    };
   }, []);
 
   // Keep latest navigation/modal state in refs for the hardware backButton listener
@@ -1856,7 +1898,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={stopGlobalAdhan}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-xs font-bold text-rose-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-full bg-rose-500/25 border border-rose-400/50 text-xs font-bold text-rose-100 cursor-pointer"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
                   <span>ڕاگرتنا بانگی</span>
@@ -1865,7 +1907,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => triggerAdhanAlert(adhanBanner.prayerLabel, adhanBanner.muezzinId)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full gold-cta text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-full gold-cta text-xs font-bold cursor-pointer"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                   <span>لێدانا بانگی</span>
@@ -1879,7 +1921,7 @@ export default function App() {
                   setAdhanBanner(null);
                 }}
                 aria-label="گرتن"
-                className="w-8 h-8 rounded-full bg-[#102619] border border-white/10 text-[#c8d4cc] hover:text-white flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-[#102619] border border-white/10 text-[#c8d4cc] hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1987,6 +2029,7 @@ export default function App() {
             onOpenPage={(pg) => handleOpenPage(pg, 'mushaf')}
             onOpenReciterList={() => setReciterPickerOpen(true)}
             onClose={() => setIndexOpen(false)}
+            onBack={() => navigateTab('home')}
           />
         )}
 
@@ -2093,6 +2136,7 @@ export default function App() {
             isAudioPlaying={isPlaying}
             onPlayQueue={handlePlayQueue}
             onTogglePlayPause={() => setIsPlaying((p) => !p)}
+            onBack={() => navigateTab('home')}
           />
         )}
 
@@ -2109,6 +2153,7 @@ export default function App() {
               triggerAdhanAlert(prayerLabel, muezzinId)
             }
             onTestReminder={(title, body) => triggerReminderNotification(title, body)}
+            onBack={() => navigateTab('home')}
           />
         )}
 
@@ -2144,6 +2189,7 @@ export default function App() {
             }
             onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
             onBackupRestored={handleBackupRestored}
+            onBack={() => navigateTab('home')}
           />
         )}
 
@@ -2163,6 +2209,7 @@ export default function App() {
             t={t}
             lifetimeTasbih={lifetimeTasbih}
             onIncrementLifetimeTasbih={() => setLifetimeTasbih((n) => n + 1)}
+            onBack={() => navigateTab('home')}
           />
         )}
 
@@ -2184,6 +2231,7 @@ export default function App() {
             t={t}
             onJumpToAyah={(surah, ayah) => handleOpenSurah(surah, ayah, 'mushaf')}
             onPlayAyah={handlePlaySingleAyah}
+            onBack={() => navigateTab('home')}
           />
         )}
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Check,
   Copy,
   History,
@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { SectionEmblem } from './SectionEmblem';
 import { AyahData, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import { SURAHS } from '../data/surahs';
@@ -30,6 +31,7 @@ interface SearchViewProps {
   t: Translations;
   onJumpToAyah: (surahNumber: number, ayahNumber: number) => void;
   onPlayAyah?: (ayah: AyahData) => void;
+  onBack?: () => void;
 }
 
 const RECENT_SEARCHES_KEY = 'quran_piroz_recent_searches_ar_v2';
@@ -94,6 +96,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   t,
   onJumpToAyah,
   onPlayAyah,
+  onBack,
 }) => {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<QuranSearchMode>('smart');
@@ -358,24 +361,35 @@ export const SearchView: React.FC<SearchViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-5">
       {/* Header */}
-      <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex items-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#071812] border border-[#f2d289]/55 flex items-center justify-center shrink-0">
-          <BookOpen className="w-5 h-5 text-[#f4d787]" />
+      <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <SectionEmblem id="search" sizeClassName="w-12 h-12 sm:w-[52px] sm:h-[52px]" />
+          <div className="min-w-0">
+            <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
+              {t.searchTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#c8d4cc] mt-1">
+              {copyText.badge}
+              {corpusReady && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span className="text-[#efd077]">{copyText.ready}</span>
+                </>
+              )}
+            </p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
-            {t.searchTitle}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#c8d4cc] mt-1">
-            {copyText.badge}
-            {corpusReady && (
-              <>
-                <span aria-hidden="true"> · </span>
-                <span className="text-[#efd077]">{copyText.ready}</span>
-              </>
-            )}
-          </p>
-        </div>
+
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>سەرەکی</span>
+          </button>
+        )}
       </div>
 
       {/* Search Form */}
@@ -391,7 +405,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={copyText.placeholder}
               autoComplete="off"
-              className="w-full ps-11 pe-10 py-3 rounded-2xl border border-[#c8a951]/40 bg-[#071812] text-base font-amiri text-white placeholder-[#7f9688] focus:outline-none focus:border-[#efd077]"
+              className="w-full ps-11 pe-10 py-3 rounded-2xl border border-[#fae39c]/35 bg-[#071f18]/88 text-base font-amiri text-white placeholder-[#7f9688] focus:outline-none focus:border-[#efd077]"
             />
             {query && (
               <button
@@ -421,7 +435,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
         {/* Mode Selector & Filter Toggle */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#071812] border border-[#c8a951]/25">
+          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#071f18]/88 border border-[#fae39c]/26">
             {MODE_LABELS[lang].map((item) => (
               <button
                 key={item.id}
@@ -443,7 +457,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 matchDiacritics
                   ? 'bg-[#efd077]/20 border-[#efd077] text-[#fff5cc]'
-                  : 'bg-[#071812] border-[#c8a951]/30 text-[#c8d4cc] hover:border-[#efd077]/70'
+                  : 'bg-[#071f18]/88 border-[#fae39c]/28 text-[#c8d4cc] hover:border-[#efd077]/70'
               }`}
             >
               {copyText.diacritics}
@@ -455,7 +469,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 showFilters || hasActiveFilters
                   ? 'bg-[#efd077]/15 border-[#efd077] text-[#efd077]'
-                  : 'bg-[#071812] border-[#c8a951]/30 text-[#c8d4cc] hover:border-[#efd077]/70'
+                  : 'bg-[#071f18]/88 border-[#fae39c]/28 text-[#c8d4cc] hover:border-[#efd077]/70'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -477,7 +491,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               <select
                 value={surahFilter ?? ''}
                 onChange={(e) => setSurahFilter(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-3 py-2 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
+                className="w-full px-3 py-2 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
               >
                 <option value="">{copyText.allSurahs}</option>
                 {SURAHS.map((s) => (
@@ -493,7 +507,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               <select
                 value={juzFilter ?? ''}
                 onChange={(e) => setJuzFilter(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-3 py-2 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
+                className="w-full px-3 py-2 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
               >
                 <option value="">{copyText.allJuz}</option>
                 {Array.from({ length: 30 }, (_, idx) => idx + 1).map((j) => (
@@ -509,7 +523,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               <select
                 value={revelationFilter}
                 onChange={(e) => setRevelationFilter(e.target.value as QuranRevelationFilter)}
-                className="w-full px-3 py-2 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
+                className="w-full px-3 py-2 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
               >
                 <option value="all">{copyText.all}</option>
                 <option value="Meccan">{copyText.meccan}</option>
@@ -522,7 +536,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as QuranSearchSort)}
-                className="w-full px-3 py-2 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
+                className="w-full px-3 py-2 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs text-white focus:outline-none focus:border-[#efd077]"
               >
                 <option value="relevance">{copyText.sortRelevance}</option>
                 <option value="mushaf">{copyText.sortMushaf}</option>
@@ -534,7 +548,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#efd077] hover:bg-[#071812] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#efd077] hover:bg-[#071f18]/86 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{copyText.reset}</span>
@@ -557,7 +571,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     setQuery(word);
                     executeSearch(word, { saveHistory: true });
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-[#071812] border border-[#c8a951]/30 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
                 >
                   {word}
                 </button>
@@ -578,7 +592,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                       setQuery(item);
                       executeSearch(item, { saveHistory: false });
                     }}
-                    className="px-3 py-1 rounded-xl bg-[#071812]/80 border border-[#c8a951]/25 text-xs text-[#dce5df] hover:text-[#efd077] hover:border-[#efd077]/60 cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1 rounded-xl bg-[#071f18]/82 border border-[#c8a951]/25 text-xs text-[#dce5df] hover:text-[#efd077] hover:border-[#efd077]/60 cursor-pointer whitespace-nowrap"
                   >
                     {item}
                   </button>
@@ -674,7 +688,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     setSurahFilter(sb.surahNumber);
                     setShowFilters(true);
                   }}
-                  className="px-2.5 py-1 rounded-xl bg-[#071812] border border-[#c8a951]/25 hover:border-[#efd077] text-[11px] font-semibold text-[#dce5df] hover:text-[#efd077] tabular-nums cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 hover:border-[#efd077] text-[11px] font-semibold text-[#dce5df] hover:text-[#efd077] tabular-nums cursor-pointer whitespace-nowrap"
                 >
                   {sb.nameAr} ({formatNum(sb.verseCount)})
                 </button>
@@ -691,7 +705,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setMode('smart')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#071812] border border-[#efd077]/50 text-xs font-bold text-[#efd077] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 mt-2 rounded-xl bg-[#071f18]/86 border border-[#efd077]/50 text-xs font-bold text-[#efd077] cursor-pointer"
                   >
                     {MODE_LABELS[lang][0].label}
                   </button>
@@ -751,7 +765,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                             )
                           }
                           title={t.copyAyah}
-                          className="w-8 h-8 rounded-xl bg-[#071812] border border-[#c8a951]/30 hover:border-[#efd077] text-[#efd077] flex items-center justify-center cursor-pointer"
+                          className="w-8 h-8 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 hover:border-[#efd077] text-[#efd077] flex items-center justify-center cursor-pointer"
                         >
                           {copiedId === match.number ? (
                             <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -787,7 +801,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onJumpToAyah(match.surahNumber, match.numberInSurah)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#071812] border border-[#c8a951]/35 hover:border-[#efd077] text-xs font-bold text-[#efd077] cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 hover:border-[#efd077] text-xs font-bold text-[#efd077] cursor-pointer whitespace-nowrap"
                         >
                           <span>{t.openSurah}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -795,26 +809,28 @@ export const SearchView: React.FC<SearchViewProps> = ({
                       </div>
                     </div>
 
-                    <p
-                      dir="rtl"
-                      className="font-quran text-2xl sm:text-[1.75rem] text-white leading-[2.25] text-right"
-                    >
-                      {tokens.map((tok, i) =>
-                        tok.isMatch ? (
-                          <mark
-                            key={i}
-                            className="bg-[#efd077]/22 text-[#fff4c2] rounded-lg px-1 py-0.5 border border-[#efd077]/35 font-normal"
-                          >
-                            {tok.text}
-                          </mark>
-                        ) : (
-                          <React.Fragment key={i}>{tok.text}</React.Fragment>
-                        )
-                      )}{' '}
-                      <span className="text-[#efd077] text-xl font-amiri">
-                        ﴿{toArabicIndicNumber(match.numberInSurah)}﴾
-                      </span>
-                    </p>
+                    <div className="ivory-reading-sheet rounded-2xl px-4 py-3.5">
+                      <p
+                        dir="rtl"
+                        className="font-quran text-2xl sm:text-[1.75rem] text-[#0e2a20] leading-[2.2] text-right"
+                      >
+                        {tokens.map((tok, i) =>
+                          tok.isMatch ? (
+                            <mark
+                              key={i}
+                              className="bg-[#e8bd5a]/45 text-[#092017] rounded-lg px-1 py-0.5 border border-[#b58732]/45 font-normal"
+                            >
+                              {tok.text}
+                            </mark>
+                          ) : (
+                            <React.Fragment key={i}>{tok.text}</React.Fragment>
+                          )
+                        )}{' '}
+                        <span className="text-[#8c5d12] text-xl font-amiri">
+                          ﴿{toArabicIndicNumber(match.numberInSurah)}﴾
+                        </span>
+                      </p>
+                    </div>
                   </article>
                 );
               })}
@@ -825,7 +841,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#071812] border border-[#efd077]/50 hover:border-[#efd077] text-sm font-bold text-[#efd077] cursor-pointer tabular-nums"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#071f18]/86 border border-[#efd077]/50 hover:border-[#efd077] text-sm font-bold text-[#efd077] cursor-pointer tabular-nums"
                   >
                     <span>{copyText.showMore}</span>
                     <span className="text-xs text-[#c8d4cc]">

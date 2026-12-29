@@ -49,7 +49,8 @@ import {
 import { QURAN_DUAS } from '../data/adhkar';
 import { SURAHS } from '../data/surahs';
 import { MUSHAF_BISMILLAH } from '../data/i18n';
-import { AyahData } from '../types/quran';
+import { AyahData, AppTab } from '../types/quran';
+import { SectionEmblem } from './SectionEmblem';
 import { fetchSurahWithTranslations, toArabicIndicNumber } from '../services/quranApi';
 import { getBadiniTafsirForAyah, loadBadiniTafsirLines } from '../services/badiniTafsir';
 import {
@@ -71,6 +72,7 @@ interface BackBarProps {
   title: string;
   subtitle?: string;
   icon: React.ReactNode;
+  emblemId?: AppTab;
   onBack: () => void;
   tone?: HeaderTone;
 }
@@ -112,6 +114,7 @@ const SectionHeader: React.FC<BackBarProps> = ({
   title,
   subtitle,
   icon,
+  emblemId,
   onBack,
   tone = 'gold',
 }) => {
@@ -126,11 +129,15 @@ const SectionHeader: React.FC<BackBarProps> = ({
       />
       <div className="relative flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${accent.badge}`}
-          >
-            {icon}
-          </div>
+          {emblemId ? (
+            <SectionEmblem id={emblemId} ignited sizeClassName="w-12 h-12" />
+          ) : (
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${accent.badge}`}
+            >
+              {icon}
+            </div>
+          )}
           <div className="min-w-0">
             <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f8f3e3] leading-snug">
               {title}
@@ -146,7 +153,7 @@ const SectionHeader: React.FC<BackBarProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071813]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e261e] transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/90 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e2d23] transition-colors cursor-pointer whitespace-nowrap"
         >
           <ArrowRight className="w-4 h-4" />
           <span>سەرەکی</span>
@@ -212,13 +219,14 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         title="هژمارتنا زەکاتێ"
         subtitle="هژمارتنا زەکاتا پارەی، زێڕی، زیڤی و بازرگانیێ ب ڕێژەیا ٢.٥٪ ل دویڤ نیسابێ زێڕی (٨٥ گرام) یان زیڤی (٥٩٥ گرام)"
         icon={<Scale className="w-6 h-6" />}
+        emblemId="zakat"
         onBack={onBack}
         tone="amber"
       />
 
       {/* Quick Treasury Controls Bar */}
       <div className="emerald-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 border-amber-400/25">
-        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/30">
+        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30">
           {(['USD', 'IQD'] as const).map((cur) => (
             <button
               key={cur}
@@ -237,7 +245,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           ))}
         </div>
 
-        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/30">
+        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30">
           <button
             type="button"
             onClick={() => setNisabBase('gold')}
@@ -279,7 +287,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={cash}
                 onChange={(e) => setCash(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
               />
             </label>
 
@@ -290,7 +298,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={tradeGoods}
                 onChange={(e) => setTradeGoods(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
               />
             </label>
 
@@ -301,7 +309,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={goldGrams21}
                 onChange={(e) => setGoldGrams21(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
               />
             </label>
 
@@ -312,7 +320,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={goldPricePerGram}
                 onChange={(e) => setGoldPricePerGram(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
               />
             </label>
 
@@ -323,7 +331,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={silverGrams}
                 onChange={(e) => setSilverGrams(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
               />
             </label>
 
@@ -334,7 +342,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={silverPricePerGram}
                 onChange={(e) => setSilverPricePerGram(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm font-mono-num text-white tabular-nums"
               />
             </label>
 
@@ -345,7 +353,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 min={0}
                 value={debts}
                 onChange={(e) => setDebts(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071510] border border-rose-400/30 focus:outline-none focus:border-rose-300 text-sm font-mono-num text-white tabular-nums"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#071f18]/86 border border-rose-400/30 focus:outline-none focus:border-rose-300 text-sm font-mono-num text-white tabular-nums"
               />
             </label>
           </div>
@@ -375,18 +383,19 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <p className="font-mono-num text-base font-bold text-[#f2d289] tabular-nums">
               {calc.nisabThreshold.toLocaleString()} {currency}
             </p>
-            <progress
-              value={nisabProgressPct}
-              max={100}
-              className="w-full h-2 rounded-full overflow-hidden bg-[#071510] accent-amber-400 [&::-webkit-progress-bar]:bg-[#071510] [&::-webkit-progress-value]:bg-amber-400 [&::-moz-progress-bar]:bg-amber-400"
-            />
+            <div className="w-full h-2.5 rounded-full overflow-hidden bg-[#051812]/90 border border-[#d7b264]/25">
+              <div
+                className="h-full liquid-gold-progress transition-all duration-300"
+                style={{ width: `${nisabProgressPct}%` }}
+              />
+            </div>
           </div>
 
           <div
             className={`p-4 rounded-2xl border space-y-1.5 ${
               calc.isDue
                 ? 'bg-[#0b2319] border-amber-400/55 shadow-[inset_0_1px_0_rgba(251,191,36,0.25)]'
-                : 'bg-[#071510] border-[#c8a951]/25'
+                : 'bg-[#071f18]/86 border-[#c8a951]/25'
             }`}
           >
             <p className="text-xs font-bold text-[#efd077]">
@@ -410,7 +419,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs font-bold text-[#d5dfd8] hover:text-white hover:border-[#efd077] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs font-bold text-[#d5dfd8] hover:text-white hover:border-[#efd077] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>سفرکرن</span>
@@ -490,12 +499,13 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
         title="پەرتووکا ژیانناما پێغەمبەری ﷺ و ٩٩ ناڤێن خودێ"
         subtitle="پەرتووکا «ژیاننامەیا پێغەمبەرێ خودێ ﷺ» یا مامۆستا تەحسین ئیبراهیم دوسکی (لاپەڕ ب لاپەڕ) دگەل أسماء الله الحسنى"
         icon={<BookOpen className="w-6 h-6" />}
+        emblemId="seerah"
         onBack={onBack}
         tone="gold"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/25">
+        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25">
           <button
             type="button"
             onClick={() => setTab('seerah')}
@@ -525,7 +535,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="ل ناڤەکی یان ژمارەیەکێ بگەڕێ..."
-              className="w-full ps-10 pe-4 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-xs text-white"
+              className="w-full ps-10 pe-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-xs text-white"
             />
           </div>
         )}
@@ -583,7 +593,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                     setTimeout(() => setCopiedNum(null), 1500);
                   }}
                   aria-label="کۆپیکرن"
-                  className="w-9 h-9 rounded-xl bg-[#071510] border border-[#c8a951]/25 text-[#9eb2a5] hover:text-[#efd077] hover:border-[#efd077]/50 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                  className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-[#9eb2a5] hover:text-[#efd077] hover:border-[#efd077]/50 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                 >
                   {copiedNum === n.number ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -609,7 +619,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                 className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                   tocOpen
                     ? 'gold-cta border-transparent'
-                    : 'bg-[#071510] border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                    : 'bg-[#071f18]/86 border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -619,7 +629,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
               <button
                 type="button"
                 onClick={() => setPaperTheme((t) => (t === 'ivory' ? 'night' : 'ivory'))}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/35 text-xs font-semibold text-[#f4f1e8] hover:border-[#efd077] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs font-semibold text-[#f4f1e8] hover:border-[#efd077] cursor-pointer"
               >
                 {isIvory ? (
                   <>
@@ -636,7 +646,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-1 bg-[#071510] border border-[#c8a951]/30 rounded-xl px-1.5 py-1">
+              <div className="inline-flex items-center gap-1 bg-[#071f18]/86 border border-[#c8a951]/30 rounded-xl px-1.5 py-1">
                 <button
                   type="button"
                   onClick={() => setBookFontSize((s) => Math.max(14, s - 1))}
@@ -682,7 +692,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                       className={`text-start p-2.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-2.5 ${
                         active
                           ? 'gold-cta border-transparent'
-                          : 'bg-[#071510] border-[#c8a951]/20 text-[#e4ece7] hover:border-[#efd077]/60'
+                          : 'bg-[#071f18]/86 border-[#c8a951]/20 text-[#e4ece7] hover:border-[#efd077]/60'
                       }`}
                     >
                       <span
@@ -891,7 +901,7 @@ export const SeerahNamesView: React.FC<{ onBack: () => void }> = ({ onBack }) =>
                   id="seerah-page-select"
                   value={bookPage}
                   onChange={(e) => goToBookPage(Number(e.target.value))}
-                  className="px-3 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/40 text-xs font-bold text-[#efd077] tabular-nums cursor-pointer"
+                  className="px-3 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/40 text-xs font-bold text-[#efd077] tabular-nums cursor-pointer"
                 >
                   {SEERAH_BOOK_PAGES.map((pg) => (
                     <option key={pg.page} value={pg.page}>
@@ -947,13 +957,14 @@ export const TajweedView: React.FC<{
         title="فێربوونا تەجویدی ب ڕەنگان"
         subtitle="هەر یاسایەک ل دویڤ ڕەنگێ خۆ یێ تایبەت د موسحەفا تەجویدێ دا، دگەل نموونەیێن دەنگی و تاقیکرنێ"
         icon={<Palette className="w-6 h-6" />}
+        emblemId="tajweed"
         onBack={onBack}
         tone="teal"
       />
 
       {/* Mode Switch + Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/25">
+        <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25">
           <button
             type="button"
             onClick={() => setMode('lessons')}
@@ -983,7 +994,7 @@ export const TajweedView: React.FC<{
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ل یاسایەکا تەجویدێ بگەڕێ..."
-              className="w-full ps-10 pe-4 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-xs text-white"
+              className="w-full ps-10 pe-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-xs text-white"
             />
           </div>
         )}
@@ -998,7 +1009,7 @@ export const TajweedView: React.FC<{
             className={`px-3 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer border transition-colors ${
               selectedRuleId === 'all'
                 ? 'gold-cta border-transparent'
-                : 'bg-[#071510] border-[#c8a951]/25 text-[#c8d4cc] hover:text-white'
+                : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#c8d4cc] hover:text-white'
             }`}
           >
             هەمی یاسا
@@ -1012,7 +1023,7 @@ export const TajweedView: React.FC<{
                 onClick={() => setSelectedRuleId(active ? 'all' : rule.id)}
                 className="inline-flex items-center gap-2 px-3 min-h-[36px] rounded-xl text-xs font-bold cursor-pointer transition-all"
                 style={{
-                  backgroundColor: active ? rule.colorHex : '#071510',
+                  backgroundColor: active ? rule.colorHex : 'rgba(7, 31, 24, 0.86)',
                   border: `1px solid ${active ? rule.colorHex : `${rule.colorHex}55`}`,
                   color: active ? '#0a140f' : rule.colorHex,
                 }}
@@ -1065,7 +1076,7 @@ export const TajweedView: React.FC<{
               <p className="text-sm text-[#dce5df] leading-relaxed">{lesson.explanationKu}</p>
 
               {/* Colored Letters + Highlighted Script Stage */}
-              <div className="rounded-2xl bg-[#061511]/90 border border-white/10 p-4 space-y-3">
+              <div className="rounded-2xl bg-[#051812]/90 border border-[#d7b264]/25 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[#9eb2a5]">پیتێن یاسایێ</span>
                   <span
@@ -1133,7 +1144,7 @@ export const TajweedView: React.FC<{
                 <button
                   type="button"
                   onClick={() => onJumpToMushaf(lesson.surah, lesson.ayah)}
-                  className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-[#071510] border text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border text-xs font-bold cursor-pointer"
                   style={{
                     color: lesson.colorHex,
                     borderColor: `${lesson.colorHex}66`,
@@ -1185,8 +1196,8 @@ export const TajweedView: React.FC<{
                               ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
                               : picked
                               ? 'bg-rose-500/20 border-rose-400 text-rose-200'
-                              : 'bg-[#071510] border-white/10 text-[#9eb2a5]'
-                            : 'bg-[#071510] border-[#c8a951]/25 text-white hover:border-[#efd077]'
+                              : 'bg-[#071f18]/86 border-white/10 text-[#9eb2a5]'
+                            : 'bg-[#071f18]/86 border-[#c8a951]/25 text-white hover:border-[#efd077]'
                         }`}
                       >
                         {opt}
@@ -1265,6 +1276,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         title={`فەرموودێن سەحیح (${SAHIH_HADITHS.length})`}
         subtitle="کۆمەڵەکا زەنگین ژ فەرموودێن دروستێن پێغەمبەری ﷺ (البخاري و مسلم) ب وەرگێڕان و وانەیا بادینی"
         icon={<ScrollText className="w-6 h-6" />}
+        emblemId="hadith"
         onBack={onBack}
         tone="amber"
       />
@@ -1293,7 +1305,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="د ناڤ ٢٥ فەرموودەیان دا بگەڕێ..."
-            className="w-full ps-10 pe-4 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-xs text-white"
+            className="w-full ps-10 pe-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-xs text-white"
           />
         </div>
       </div>
@@ -1320,7 +1332,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                     className={`w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
                       isFav
                         ? 'bg-rose-500/20 border-rose-400 text-rose-300'
-                        : 'bg-[#071510] border-[#c8a951]/25 text-[#9eb2a5] hover:text-rose-300'
+                        : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#9eb2a5] hover:text-rose-300'
                     }`}
                     aria-label="دلخواز"
                   >
@@ -1334,7 +1346,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                       setTimeout(() => setCopiedId(null), 1600);
                     }}
                     aria-label="کۆپیکرن"
-                    className="w-10 h-10 rounded-xl bg-[#071510] border border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-10 h-10 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer transition-colors"
                   >
                     {copiedId === h.id ? (
                       <Check className="w-4 h-4 text-emerald-400" />
@@ -1345,10 +1357,10 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#061511]/90 border border-[#c8a951]/20 px-4 py-4">
+              <div className="ivory-reading-sheet rounded-2xl px-4 py-4">
                 <p
                   dir="rtl"
-                  className="font-amiri text-2xl sm:text-[26px] text-[#fae6a2] leading-[2.05] text-center"
+                  className="font-amiri text-2xl sm:text-[26px] text-[#0e2a20] leading-[2.05] text-center drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]"
                 >
                   «{h.arabic}»
                 </p>
@@ -1356,7 +1368,7 @@ export const HadithView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
               <p className="text-sm text-[#e1e8e3] leading-relaxed">{h.badini}</p>
 
-              <p className="text-xs sm:text-sm text-[#efd077]/95 bg-[#071510] px-4 py-2.5 rounded-xl border border-[#c8a951]/20">
+              <p className="text-xs sm:text-sm text-[#efd077]/95 bg-[#071f18]/86 px-4 py-2.5 rounded-xl border border-[#c8a951]/20">
                 ✦ وانە و مفا: {h.wisdomKu}
               </p>
             </div>
@@ -1465,12 +1477,13 @@ export const ScholarDoskiView: React.FC<{
         title="مامۆستا تەحسین ئیبراهیم دوسکی"
         subtitle="تەفسیرا ساناهی یا تەمام (١١٤ سوورەت)، بابەت، دەرسێن دەنگی، کتێبخانە و یوتیوب"
         icon={<GraduationCap className="w-6 h-6" />}
+        emblemId="scholar"
         onBack={onBack}
         tone="emerald"
       />
 
       {/* 5 Main Section Tabs: Tafsir, Topics, Audio, Books, YouTube */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#071510] border border-[#c8a951]/25">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/25">
         <button
           type="button"
           onClick={() => setMainTab('tafsir')}
@@ -1554,7 +1567,7 @@ export const ScholarDoskiView: React.FC<{
                 }}
                 dir="rtl"
                 aria-label="هەلبژارتنا سوورەتێ"
-                className="w-full h-11 px-3 rounded-xl bg-[#071510] border border-[#c8a951]/40 text-sm font-semibold text-[#fae7a5] cursor-pointer focus:outline-none focus:border-[#efd077]"
+                className="w-full h-11 px-3 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/40 text-sm font-semibold text-[#fae7a5] cursor-pointer focus:outline-none focus:border-[#efd077]"
               >
                 {SURAHS.map((s) => (
                   <option key={s.number} value={s.number}>
@@ -1570,7 +1583,7 @@ export const ScholarDoskiView: React.FC<{
                   value={tafsirSearch}
                   onChange={(e) => setTafsirSearch(e.target.value)}
                   placeholder="ل ناڤ تەفسیرا ڤێ سوورەتێ بگەڕێ یان ژمارەیا ئایەتێ..."
-                  className="w-full h-11 ps-9 pe-3 rounded-xl bg-[#071510] border border-[#c8a951]/30 text-sm text-white placeholder-[#9eb2a5] focus:outline-none focus:border-[#efd077]"
+                  className="w-full h-11 ps-9 pe-3 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-sm text-white placeholder-[#9eb2a5] focus:outline-none focus:border-[#efd077]"
                 />
               </div>
             </div>
@@ -1606,7 +1619,7 @@ export const ScholarDoskiView: React.FC<{
                             setCopiedTafsirKey(key);
                             setTimeout(() => setCopiedTafsirKey(null), 1600);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg bg-[#071510] border border-[#c8a951]/30 text-[11px] font-semibold text-[#e4ece7] hover:border-[#efd077] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg bg-[#071f18]/86 border border-[#c8a951]/30 text-[11px] font-semibold text-[#e4ece7] hover:border-[#efd077] cursor-pointer"
                         >
                           {copiedTafsirKey === key ? (
                             <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -1628,15 +1641,17 @@ export const ScholarDoskiView: React.FC<{
                     </div>
 
                     {ayah.textAr && (
-                      <p dir="rtl" className="font-quran text-xl sm:text-2xl text-[#f7f4eb] leading-[2.2] text-right">
-                        {ayah.textAr}{' '}
-                        <span className="font-amiri text-[#efd077] text-[0.82em]">
-                          ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
-                        </span>
-                      </p>
+                      <div className="ivory-reading-sheet rounded-2xl px-4 py-3.5">
+                        <p dir="rtl" className="font-quran text-xl sm:text-2xl text-[#0e2a20] leading-[2.2] text-right">
+                          {ayah.textAr}{' '}
+                          <span className="font-amiri text-[#8c5d12] text-[0.82em]">
+                            ﴿{toArabicIndicNumber(ayah.numberInSurah)}﴾
+                          </span>
+                        </p>
+                      </div>
                     )}
 
-                    <div className="rounded-2xl bg-[#071510] border border-[#c8a951]/25 p-3.5 sm:p-4 space-y-1">
+                    <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/25 p-3.5 sm:p-4 space-y-1">
                       <p className="text-[11px] font-bold text-[#efd077]">
                         تەفسیرا مامۆستا تەحسین ئیبراهیم دوسکی:
                       </p>
@@ -1711,7 +1726,7 @@ export const ScholarDoskiView: React.FC<{
                 allowFullScreen
               />
             </div>
-            <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-[#061511]">
+            <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-[#071f18]/90">
               <div>
                 <p className="text-sm sm:text-base font-bold text-[#efd077]">
                   {TAHSIN_DOSKI_AUDIO.find((a) => a.youtubeId === activeVideoId)?.titleKu ??
@@ -1768,7 +1783,7 @@ export const ScholarDoskiView: React.FC<{
                       <button
                         type="button"
                         onClick={() => onJumpToMushaf(item.surahRef!, item.ayahRef ?? 1)}
-                        className="inline-flex items-center gap-1 px-3 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/25 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                       >
                         <span>موسحەف</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1816,7 +1831,7 @@ export const ScholarDoskiView: React.FC<{
                 </button>
 
                 {isExpanded && (
-                  <div className="p-4 rounded-2xl bg-[#061511] border border-[#c8a951]/25 text-xs sm:text-sm text-[#e7e2d3] leading-relaxed">
+                  <div className="ivory-reading-sheet p-4 rounded-2xl text-xs sm:text-sm text-[#0e2a20] leading-relaxed font-medium">
                     {book.excerptKu}
                   </div>
                 )}
@@ -1898,7 +1913,7 @@ export const ScholarDoskiView: React.FC<{
                       href={`https://www.youtube.com/playlist?list=${pl.playlistId}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/25 text-xs font-semibold text-[#efd077] hover:border-[#efd077]"
+                      className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-xs font-semibold text-[#efd077] hover:border-[#efd077]"
                     >
                       <span>یوتیوب</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -2151,6 +2166,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
         title="ڕۆژ ژمێریا کۆچی یا پێشکەفتی"
         subtitle="ساڵناما هەیڤانە، گوهۆڕینا ڕۆژان ل دویڤ هەیڤدیتنێ (-٢ تا +٢)، و هژمارتنا دەمێ مای بۆ هەلکەفتێن ئایینی"
         icon={<Calendar className="w-6 h-6" />}
+        emblemId="calendar"
         onBack={onBack}
         tone="sky"
       />
@@ -2174,7 +2190,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Moon Sighting Adjustment Controls (- / + days) */}
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#071510] border border-[#c8a951]/35">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35">
             <span className="text-xs font-semibold text-[#c8d4cc] px-1">ئوم ئولقورا · دیتنا هەیڤێ:</span>
             <button
               type="button"
@@ -2230,7 +2246,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
               type="button"
               onClick={handlePrevMonth}
               aria-label="هەیڤا بەری نوکە"
-              className="w-10 h-10 rounded-xl bg-[#071510] border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -2245,7 +2261,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
               type="button"
               onClick={handleNextMonth}
               aria-label="هەیڤا بهێت"
-              className="w-10 h-10 rounded-xl bg-[#071510] border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
+              className="w-10 h-10 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -2256,7 +2272,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
             <select
               value={viewMonth}
               onChange={(e) => setViewMonth(Number(e.target.value))}
-              className="px-3 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs text-white"
+              className="px-3 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs text-white"
             >
               {HIJRI_MONTHS_AND_OCCASIONS.map((m) => (
                 <option key={m.month} value={m.month}>
@@ -2270,7 +2286,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
               max={1550}
               value={viewYear}
               onChange={(e) => setViewYear(Number(e.target.value) || 1448)}
-              className="w-20 px-3 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs text-center text-white tabular-nums"
+              className="w-20 px-3 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs text-center text-white tabular-nums"
             />
           </div>
         </div>
@@ -2302,7 +2318,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                 className={`rounded-xl py-1.5 sm:py-2 px-0.5 flex flex-col items-center justify-center border whitespace-nowrap overflow-hidden ${
                   isFri
                     ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                    : 'bg-[#071510]/85 border-[#c8a951]/20 text-[#efd077]'
+                    : 'bg-[#071f18]/82 border-[#c8a951]/20 text-[#efd077]'
                 }`}
               >
                 <span className="sm:hidden flex flex-col items-center leading-tight">
@@ -2352,7 +2368,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                       ? 'bg-[#15392a] border-emerald-400/50 text-white'
                       : isFriday
                       ? 'bg-[#0e291e] border-emerald-500/30 text-emerald-100'
-                      : 'bg-[#071510]/90 border-[#c8a951]/20 text-[#e8e4d8] hover:border-[#efd077]/50'
+                      : 'bg-[#071f18]/88 border-[#c8a951]/20 text-[#e8e4d8] hover:border-[#efd077]/50'
                   }`}
                 >
                   <div className="w-full flex items-center justify-between text-[10px] sm:text-[11px] opacity-80">
@@ -2379,7 +2395,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
 
         {/* Selected Day Inspector */}
         {selectedDay && (
-          <div className="p-4 rounded-2xl bg-[#071510] border border-[#e4ba5a]/35 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[#071f18]/86 border border-[#e4ba5a]/35 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <p className="text-sm font-bold text-[#efd077]">
                 {WEEKDAY_KU_LABELS[selectedDay.weekdayEn] ?? selectedDay.weekdayAr} ·{' '}
@@ -2441,7 +2457,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                     className={`px-3 py-1 rounded-lg text-xs font-bold tabular-nums ${
                       isSoon
                         ? 'gold-cta'
-                        : 'bg-[#071510] border border-emerald-400/30 text-emerald-300'
+                        : 'bg-[#071f18]/86 border border-emerald-400/30 text-emerald-300'
                     }`}
                   >
                     {formatRemainingKu(occ.daysLeft)}
@@ -2467,7 +2483,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
             type="date"
             value={gregInput}
             onChange={(e) => setGregInput(e.target.value)}
-            className="w-full px-3.5 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm text-white"
+            className="w-full px-3.5 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 focus:outline-none focus:border-[#f2d289] text-sm text-white"
           />
           {gregConverted && (
             <p className="p-3 rounded-xl bg-[#0b2319] border border-[#c8a951]/25 font-amiri text-lg text-[#fae6a2] text-center">
@@ -2489,12 +2505,12 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
               value={hijriInputDay}
               onChange={(e) => setHijriInputDay(e.target.value)}
               placeholder="ڕۆژ"
-              className="px-3 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs text-white text-center tabular-nums"
+              className="px-3 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs text-white text-center tabular-nums"
             />
             <select
               value={hijriInputMonth}
               onChange={(e) => setHijriInputMonth(e.target.value)}
-              className="px-2 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs text-white"
+              className="px-2 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs text-white"
             >
               {HIJRI_MONTHS_AND_OCCASIONS.map((m) => (
                 <option key={m.month} value={m.month}>
@@ -2509,7 +2525,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
               value={hijriInputYear}
               onChange={(e) => setHijriInputYear(e.target.value)}
               placeholder="ساڵ"
-              className="px-3 min-h-[42px] rounded-xl bg-[#071510] border border-[#c8a951]/30 text-xs text-white text-center tabular-nums"
+              className="px-3 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs text-white text-center tabular-nums"
             />
           </div>
           {hijriConverted && (
@@ -2554,11 +2570,12 @@ export const DuasRuqyahView: React.FC<{
         title="دوعایێن قورئانی و ڕوقیەیا شەرعی"
         subtitle="دوعایێن پیرۆزێن ناڤ قورئانێ و ئایەتێن شيفا و پاراستنێ ب دەنگ"
         icon={tab === 'ruqyah' ? <ShieldCheck className="w-6 h-6" /> : <HeartHandshake className="w-6 h-6" />}
+        emblemId="duas"
         onBack={onBack}
         tone="rose"
       />
 
-      <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/25">
+      <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25">
         <button
           type="button"
           onClick={() => setTab('duas')}
@@ -2609,7 +2626,7 @@ export const DuasRuqyahView: React.FC<{
                         setTimeout(() => setCopiedId(null), 1500);
                       }}
                       aria-label="کۆپیکرن"
-                      className="w-9 h-9 rounded-xl bg-[#071510] border border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
                     >
                       {copiedId === dua.id ? (
                         <Check className="w-4 h-4 text-emerald-400" />
@@ -2620,7 +2637,7 @@ export const DuasRuqyahView: React.FC<{
                     <button
                       type="button"
                       onClick={() => onJumpToMushaf(dua.surah, dua.ayah)}
-                      className="inline-flex items-center gap-1 px-3.5 min-h-[36px] rounded-xl bg-[#071510] border border-[#c8a951]/25 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3.5 min-h-[36px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                     >
                       <span>موسحەف</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -2628,10 +2645,10 @@ export const DuasRuqyahView: React.FC<{
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-[#061511]/90 border border-[#c8a951]/20 px-4 py-4">
+                <div className="ivory-reading-sheet rounded-2xl px-4 py-4">
                   <p
                     dir="rtl"
-                    className="font-quran text-2xl sm:text-3xl text-[#fae6a2] text-center leading-loose"
+                    className="font-quran text-2xl sm:text-3xl text-[#0e2a20] text-center leading-loose"
                   >
                     {dua.arabic}
                   </p>
@@ -2642,7 +2659,7 @@ export const DuasRuqyahView: React.FC<{
                 {tafsirBadini && (
                   <div
                     dir="rtl"
-                    className="rounded-2xl bg-[#071510] border border-[#c8a951]/25 p-4 space-y-1.5"
+                    className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/25 p-4 space-y-1.5"
                   >
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#efd077]">
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -2690,7 +2707,7 @@ export const DuasRuqyahView: React.FC<{
                   <button
                     type="button"
                     onClick={() => onJumpToMushaf(rv.surah, rv.ayah)}
-                    className="inline-flex items-center gap-1 px-3.5 min-h-[38px] rounded-xl bg-[#071510] border border-[#c8a951]/25 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3.5 min-h-[38px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                   >
                     <span>موسحەف</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -2698,10 +2715,10 @@ export const DuasRuqyahView: React.FC<{
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[#061511]/90 border border-[#c8a951]/20 px-4 py-4">
+              <div className="ivory-reading-sheet rounded-2xl px-4 py-4">
                 <p
                   dir="rtl"
-                  className="font-quran text-2xl sm:text-3xl text-[#fae6a2] text-center leading-loose"
+                  className="font-quran text-2xl sm:text-3xl text-[#0e2a20] text-center leading-loose"
                 >
                   {rv.arabic}
                 </p>

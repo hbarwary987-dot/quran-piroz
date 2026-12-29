@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Bell,
   BellOff,
   BellRing,
@@ -55,6 +56,7 @@ import {
   getPrayerOffsets,
   getPrayerSkyPhase,
   getRamadanStatus,
+  getRealisticSkyState,
   getSkyArcProgress,
   savePrayerCalcPrefs,
   savePrayerOffsets,
@@ -63,7 +65,10 @@ import {
 } from '../services/prayerApi';
 import { RamadanCompanionCard } from './RamadanCompanionCard';
 import { PrayerIcon, PrayerIconKey } from './PrayerIcon';
-import { RealisticMoon } from './RealisticSkyCelestials';
+import { KurdistanPrayerScene } from './KurdistanPrayerScene';
+import { SectionEmblem } from './SectionEmblem';
+import { PWAInstallButton } from './PWAInstallButton';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 import {
   DUA_AFTER_ADHAN_AUDIO,
@@ -96,10 +101,6 @@ import {
   getWebPushStatus,
   triggerWebPushTest,
 } from '../services/webPush';
-import prayerHorizonImg from '../assets/images/kurdistan_prayer_maghrib_1798290090397.jpg';
-import prayerSkyFajrImg from '../assets/images/kurdistan_prayer_fajr_1798290090488.jpg';
-import prayerSkyDayImg from '../assets/images/kurdistan_prayer_day_1798290091991.jpg';
-import prayerSkyNightImg from '../assets/images/kurdistan_prayer_night_1798290072029.jpg';
 
 interface PrayerQiblaViewProps {
   lang: UILanguage;
@@ -111,6 +112,7 @@ interface PrayerQiblaViewProps {
   onOpenHijriCalendar?: () => void;
   onTriggerTestAdhan?: (prayerLabel: string, muezzinId: string) => void;
   onTestReminder?: (title: string, body: string) => void;
+  onBack?: () => void;
 }
 
 function addMinutesToTime(hhmm: string, minutesToAdd: number): string {
@@ -154,6 +156,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   onOpenHijriCalendar,
   onTriggerTestAdhan,
   onTestReminder,
+  onBack,
 }) => {
   const [prayerData, setPrayerData] = useState<PrayerTimesData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -213,19 +216,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const [nativeDiag, setNativeDiag] = useState<NativeNotificationDiagnostics | null>(null);
   const [webPushSubscribed, setWebPushSubscribed] = useState(false);
   const [webPushBusy, setWebPushBusy] = useState(false);
+  const [webPushNote, setWebPushNote] = useState<string | null>(null);
   const [hijriOffset, setHijriOffset] = useState<number>(() => getHijriDayOffset());
 
-  const isIOSDevice = useMemo(() => {
-    if (typeof navigator === 'undefined') return false;
-    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  }, []);
-
-  const isStandalonePwa = useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    const nav = window.navigator as Navigator & { standalone?: boolean };
-    return Boolean(nav.standalone) || window.matchMedia('(display-mode: standalone)').matches;
-  }, []);
+  const {
+    isIOS: isIOSDevice,
+    isIPad,
+    isInstalled: isStandalonePwa,
+    iosBrowser,
+  } = usePWAInstall();
 
   const adhanAudioRef = useRef<HTMLAudioElement | null>(null);
   const duaAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -631,6 +630,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   const handleEnableWebPush = async () => {
     if (webPushBusy) return;
     setWebPushBusy(true);
+    setWebPushNote(null);
     try {
       const res = await enableAndSubscribeWebPush({
         city: selectedCity,
@@ -643,6 +643,21 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       });
       setNotifStatus(res.permission);
       setWebPushSubscribed(res.subscribed);
+      if (res.subscribed) {
+        setWebPushNote('ئیشعارێن بانگی ب سەرکەفتی چالاک بوون ✓');
+      } else if (res.permission === 'denied') {
+        setWebPushNote(
+          isIOSDevice
+            ? 'ڕێپێدان هاتیە گرتن؛ د ڕێکخستنێن ئایفۆنێ دا (Settings ← Notifications) ڤەکە.'
+            : 'ڕێپێدانا ئیشعاران د بڕاوزەری دا هاتیە گرتن.'
+        );
+      } else if (isIOSDevice && !isStandalonePwa) {
+        setWebPushNote(
+          'ل سەر ئایفۆنێ دڤێت ئەپێ ل سەر شاشا سەرەکی (Add to Home Screen) دابمەزرینی دا ئیشعار کار بکەن.'
+        );
+      } else {
+        setWebPushNote('نەشیا ئیشعاران ب سێرڤەری گرێبدەت؛ پەیوەندیا ئینتەرنێتێ بپشکنە و دووبارە هەول بدە.');
+      }
     } finally {
       setWebPushBusy(false);
     }
@@ -710,11 +725,16 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       setAutoLocationEnabled(isGpsCustom);
       setAutoLocOn(isGpsCustom);
       onSelectCity(detected.city);
-    } catch {
+    } catch (err) {
       setAutoLocationEnabled(false);
       setAutoLocOn(false);
+      const isDenied = err instanceof Error && err.message === 'LOCATION_PERMISSION_DENIED';
       setGpsError(
-        'نەشیا ب GPS جهێ تە دیار بکەت؛ ژ ڕێکخستنێن مۆبایلێ GPS چالاک بکە یان باژێڕێ خۆ ب دەست هەلبژێرە.'
+        isDenied
+          ? isIOSDevice
+            ? 'ڕێپێدانا GPS نەهاتیە دان؛ د ئایفۆنێ دا ژ Settings ← Privacy & Security ← Location Services ← Safari Websites چالاک بکە یان باژێڕێ خۆ هەلبژێرە.'
+            : 'ڕێپێدانا GPS نەهاتیە دان؛ د ڕێکخستنێن مۆبایلێ دا ڕێپێدانێ بدە یان باژێڕێ خۆ هەلبژێرە.'
+          : 'نەشیا ب GPS جهێ تە دیار بکەت؛ ژ ڕێکخستنێن مۆبایلێ GPS چالاک بکە یان باژێڕێ خۆ ب دەست هەلبژێرە.'
       );
     } finally {
       setGpsLoading(false);
@@ -885,7 +905,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
       const webkitHeading = (event as unknown as { webkitCompassHeading?: number })
         .webkitCompassHeading;
-      if (typeof webkitHeading === 'number' && !Number.isNaN(webkitHeading)) {
+      if (typeof webkitHeading === 'number' && !Number.isNaN(webkitHeading) && webkitHeading >= 0) {
         gotAnySensor = true;
         gotAbsoluteHeading = true;
         setCompassNote(null);
@@ -967,11 +987,19 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       try {
         const state = await devOrient.requestPermission();
         if (state !== 'granted') {
-          setCompassNote('دەستویریا سەنسەرێ قیبلێ نەهاتە دان.');
+          setCompassNote(
+            isIOSDevice
+              ? 'دەستویریا سەنسەرێ قیبلێ د Safari دا نەهاتە دان؛ پەڕەی نوو بکەڤە (Reload) و د پەنجەرا داهاتی دا Allow لێبدە.'
+              : 'دەستویریا سەنسەرێ قیبلێ نەهاتە دان.'
+          );
           return;
         }
       } catch {
-        setCompassNote('نەشیا سەنسەرێ قیبلێ کارا بکەت.');
+        setCompassNote(
+          isIOSDevice
+            ? 'نەشیا سەنسەرێ قیبلێ کارا بکەت؛ د Safari دا پەڕەی نوو بکەڤە و دووبارە کلیک بکە.'
+            : 'نەشیا سەنسەرێ قیبلێ کارا بکەت.'
+        );
         return;
       }
     }
@@ -1002,6 +1030,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     [adjustedTimings, now.getHours(), now.getMinutes()]
   );
 
+  const realisticSky = useMemo(
+    () => getRealisticSkyState(adjustedTimings, now, 'auto'),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [adjustedTimings, now.getHours(), now.getMinutes()]
+  );
+
   const skyArc = useMemo(
     () => getSkyArcProgress(adjustedTimings, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1015,12 +1049,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
     night: { alt: 'دیمەنێ مزگەفتێ د شەڤا ئەستێران دا', badge: 'شەڤ' },
   };
 
-  // Full 5-prayer living horizon arc (RTL East/Right Fajr -> West/Left Isha)
+  // Slim 5-prayer celestial horizon ribbon tucked cleanly inside the observatory plinth
   const prayerHorizonArc = useMemo(() => {
     const CX = 210;
-    const CY = 82;
-    const RX = 168;
-    const RY = 60;
+    const CY = 31;
+    const RX = 170;
+    const RY = 15;
     const tToPt = (t: number) => {
       // t in [0, 1]: 0 = Right/East (Fajr side), 1 = Left/West (Isha side)
       const theta = Math.PI * t;
@@ -1072,7 +1106,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         const adjustedNowM = nowM < times[0] ? nowM + 1440 : nowM;
         const nightSpan = Math.max(1, fajrNextM - ishaM);
         const nightFrac = Math.min(1, Math.max(0, (adjustedNowM - ishaM) / nightSpan));
-        // During night, the pearl crescent gracefully returns left->right along the arch toward Fajr
+        // During night, the lunar crescent gracefully returns left->right along the arch toward Fajr
         markerT = specs[4].t - (specs[4].t - specs[0].t) * nightFrac;
       }
     }
@@ -1094,34 +1128,14 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       endPt,
       marker,
       isNightArc,
-      isSun: skyArc.isDaytime,
+      isSun: realisticSky.sunOpacity > 0.02,
       nodes,
       progressPath: isNightArc
         ? `M ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)} A ${RX} ${RY} 0 0 1 ${marker.x.toFixed(1)} ${marker.y.toFixed(1)}`
         : `M ${startPt.x.toFixed(1)} ${startPt.y.toFixed(1)} A ${RX} ${RY} 0 0 0 ${marker.x.toFixed(1)} ${marker.y.toFixed(1)}`,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adjustedTimings, now.getHours(), now.getMinutes(), skyArc.isDaytime, t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha]);
-
-  const skyStars = useMemo(
-    () => [
-      { top: '12%', left: '8%', size: 2, delay: '0s', dur: '4.6s', dusk: true },
-      { top: '20%', left: '19%', size: 1.5, delay: '1.1s', dur: '5.4s', dusk: false },
-      { top: '9%', left: '31%', size: 2.2, delay: '0.5s', dur: '3.9s', dusk: true },
-      { top: '26%', left: '41%', size: 1.4, delay: '2.0s', dur: '4.8s', dusk: false },
-      { top: '11%', left: '53%', size: 1.8, delay: '1.6s', dur: '5.2s', dusk: true },
-      { top: '23%', left: '63%', size: 1.5, delay: '0.3s', dur: '4.1s', dusk: false },
-      { top: '14%', left: '74%', size: 2.4, delay: '2.4s', dur: '5.8s', dusk: true },
-      { top: '28%', left: '83%', size: 1.4, delay: '0.9s', dur: '4.4s', dusk: false },
-      { top: '10%', left: '91%', size: 1.8, delay: '1.9s', dur: '5.0s', dusk: true },
-      { top: '36%', left: '12%', size: 1.4, delay: '2.8s', dur: '4.7s', dusk: false },
-      { top: '38%', left: '57%', size: 1.2, delay: '0.7s', dur: '5.6s', dusk: false },
-      { top: '33%', left: '78%', size: 1.5, delay: '1.4s', dur: '4.3s', dusk: false },
-      { top: '18%', left: '46%', size: 1.3, delay: '2.2s', dur: '4.9s', dusk: true },
-      { top: '30%', left: '27%', size: 1.2, delay: '1.2s', dur: '5.3s', dusk: false },
-    ],
-    []
-  );
+  }, [adjustedTimings, now.getHours(), now.getMinutes(), realisticSky.sunOpacity, skyArc.isDaytime, t.fajr, t.dhuhr, t.asr, t.maghrib, t.isha]);
   const isRamadanActive = useMemo(
     () => getRamadanStatus(now, hijriOffset).phase === 'active',
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1372,11 +1386,12 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
   ).filter(Boolean).length;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] space-y-6">
       {/* Real DOM Audio Elements for Reliable Mobile/Web Playback */}
       <audio
         ref={adhanAudioRef}
         preload="none"
+        playsInline
         onPlaying={() => {
           setAdhanPlaying(true);
           setAdhanBuffering(false);
@@ -1436,6 +1451,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
       <audio
         ref={duaAudioRef}
         preload="none"
+        playsInline
         onEnded={() => setDuaPlaying(false)}
         onError={() => setDuaPlaying(false)}
       />
@@ -1452,14 +1468,27 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
       {/* Header Observatory Bar + Location Controls */}
       <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
-            {t.prayerTitle}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#c8d4cc]">{t.prayerSubtitle}</p>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <SectionEmblem id="prayer" sizeClassName="w-11 h-11 sm:w-12 sm:h-12" />
+          <div className="space-y-1 min-w-0">
+            <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
+              {t.prayerTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#c8d4cc]">{t.prayerSubtitle}</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>سەرەکی</span>
+            </button>
+          )}
           <select
             value={selectedCity.id}
             onChange={(e) => {
@@ -1476,7 +1505,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               }
             }}
             aria-label={t.selectCity}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-[#c8a951]/35 bg-[#071812] text-xs sm:text-sm font-semibold text-white"
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-[#c8a951]/35 bg-[#071f18]/86 text-xs sm:text-sm font-semibold text-white"
           >
             {selectedCity.id === 'gps' ? (
               <option value="gps">
@@ -1525,13 +1554,15 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
             className={`min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border cursor-pointer whitespace-nowrap ${
               autoAdhanEnabled
                 ? 'bg-[#123527] border-[#efd077]/65 text-[#f4d787]'
-                : 'bg-[#071812] border-[#c8a951]/25 text-[#c8d4cc]'
+                : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#c8d4cc]'
             }`}
           >
             {autoAdhanEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
             <span>
               {autoAdhanEnabled
-                ? `بانگ و ئیشعار چالاکە${notifStatus === 'granted' ? ' ✓' : ''}`
+                ? notifStatus === 'granted' || webPushSubscribed
+                  ? 'بانگ و ئیشعار چالاکە ✓'
+                  : 'بانگێ ناڤ ئەپێ چالاکە'
                 : 'بانگ و ئیشعار'}
             </span>
           </button>
@@ -1539,7 +1570,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
           <button
             type="button"
             onClick={handleTestAdhanAndNotif}
-            className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071812] border border-[#c8a951]/35 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
+            className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
           >
             <Volume2 className="w-3.5 h-3.5" />
             <span>تاقیکرنا ئیشعار و بانگی</span>
@@ -1591,281 +1622,181 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               </p>
               <p className="text-[11px] text-[#d6e0d9] leading-relaxed">
                 {isIOSDevice && !isStandalonePwa
-                  ? 'بۆ هندێ دەمێ ئەپ گرتی ژی ئیشعارێن بانگی بگەهنە تە، ل بنێ Safari ل سەر Share ← Add to Home Screen بدە و پاشی ژ شاشا سەرەکی ڤەکە.'
+                  ? iosBrowser === 'inapp'
+                    ? 'تۆ ل ناڤ بڕاوزەرێ ناڤخۆیی یێ ئەپەکا دی دایە؛ لینکێ د Safari دا ڤەکە و ل سەر Share ← Add to Home Screen بدە دا ئیشعارێن بانگی ل دەمێ ئەپ گرتی ژی کار بکەن.'
+                    : iosBrowser !== 'safari' || isIPad
+                    ? 'بۆ هندێ دەمێ ئەپ گرتی ژی ئیشعارێن بانگی بگەهنە تە، ل سەرێ شاشێ ل سەر Share ← Add to Home Screen بدە و پاشی ژ شاشا سەرەکی ڤەکە.'
+                    : 'بۆ هندێ دەمێ ئەپ گرتی ژی ئیشعارێن بانگی بگەهنە تە، ل بنێ Safari ل سەر Share ← Add to Home Screen بدە و پاشی ژ شاشا سەرەکی ڤەکە.'
                   : notifStatus === 'denied'
-                  ? 'د ڕێکخستنێن بڕاوزەری یان ئایفۆنێ دا ڕێپێدانا ئیشعاران (Notifications) ڤەکە.'
+                  ? isIOSDevice
+                    ? 'د ڕێکخستنێن ئایفۆنێ دا (Settings ← Notifications ← قورئانا پیرۆز) ڕێپێدانا ئیشعاران ڤەکە.'
+                    : 'د ڕێکخستنێن بڕاوزەری یان ئایفۆنێ دا ڕێپێدانا ئیشعاران (Notifications) ڤەکە.'
                   : 'ئیشعارێن بانگی چالاک بکە دا دەمێ ئەپ گرتی ژی ل دەمێ هەر نڤێژەکێ ئاگادارکرن بگەهیتە تە.'}
               </p>
+              {webPushNote && (
+                <p className="text-[11px] font-semibold text-amber-200 pt-0.5">{webPushNote}</p>
+              )}
             </div>
-            {notifStatus !== 'denied' &&
-              notifStatus !== 'unsupported' &&
-              !(isIOSDevice && !isStandalonePwa) && (
+            {isIOSDevice && !isStandalonePwa ? (
+              <PWAInstallButton variant="inline-cta" label="Add to Screen · ڕێنما" />
+            ) : (
+              notifStatus !== 'denied' &&
+              notifStatus !== 'unsupported' && (
                 <button
                   type="button"
                   onClick={handleEnableWebPush}
                   disabled={webPushBusy}
-                  className="px-4 min-h-[38px] inline-flex items-center gap-1.5 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                  className="px-4 min-h-[42px] inline-flex items-center gap-1.5 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
                 >
                   {webPushBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>ئیشعاران چالاک بکە</span>
                 </button>
-              )}
+              )
+            )}
           </div>
         )}
 
       {/* Main 2-Column Observatory: Twilight Prayer Schedule + Brass Astrolabe Qibla */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left: Twilight Mosque Visual & Daily Prayer Schedule */}
+        {/* Left: Panoramic Kurdistan Mountain Mosque Observatory & Daily Prayer Schedule */}
         <div className="lg:col-span-7 emerald-card rounded-3xl overflow-hidden flex flex-col">
-          <div className="relative h-56 sm:h-64 bg-[#071812] overflow-hidden">
-            {!bannerError ? (
-              <img
-                key={skyPhase}
-                src={
-                  skyPhase === 'fajr'
-                    ? prayerSkyFajrImg
-                    : skyPhase === 'day'
-                    ? prayerSkyDayImg
-                    : skyPhase === 'night'
-                    ? prayerSkyNightImg
-                    : prayerHorizonImg
-                }
-                alt={skyPhaseMeta[skyPhase].alt}
-                referrerPolicy="no-referrer"
-                onError={() => setBannerError(true)}
-                className="prayer-hero-kenburns absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
-              />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-emerald-950 to-[#07140d]" />
-            )}
+          {/* Unobstructed Living Kurdistan Mountain Mosque & Celestial Sky Viewport */}
+          <div className="relative aspect-[16/9] sm:aspect-auto sm:h-[300px] lg:h-[335px] w-full bg-[#051711] overflow-hidden">
+            <KurdistanPrayerScene
+              timings={adjustedTimings}
+              now={now}
+              skyPhase={skyPhase}
+              alt={skyPhaseMeta[skyPhase].alt}
+              hasError={bannerError}
+              onImageError={() => setBannerError(true)}
+            />
 
-            {/* Living Sky Atmosphere Overlay (120fps GPU-only: opacity & transform, zero blur/SVG filters) */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-              {(skyPhase === 'night' || skyPhase === 'fajr') && (
-                <>
-                  <div
-                    className="absolute -top-10 left-1/2 -translate-x-1/2 w-[380px] h-[170px]"
-                    style={{
-                      background:
-                        skyPhase === 'night'
-                          ? 'radial-gradient(ellipse at center, rgba(186,230,253,0.16) 0%, rgba(125,211,252,0.05) 45%, transparent 74%)'
-                          : 'radial-gradient(ellipse at center, rgba(248,232,184,0.14) 0%, rgba(186,230,253,0.05) 48%, transparent 75%)',
-                    }}
-                  />
-                  {skyPhase === 'fajr' && (
-                    <div
-                      className="prayer-horizon-breath absolute inset-x-0 bottom-14 h-28"
-                      style={{
-                        background:
-                          'radial-gradient(ellipse 75% 100% at 62% 100%, rgba(251,191,114,0.22) 0%, rgba(244,162,130,0.08) 46%, transparent 78%)',
-                      }}
-                    />
-                  )}
-                  {skyStars.map((star, idx) => (
-                    <span
-                      key={idx}
-                      className="hero-real-star absolute rounded-full"
-                      style={{
-                        top: star.top,
-                        left: star.left,
-                        width: `${star.size}px`,
-                        height: `${star.size}px`,
-                        backgroundColor: idx % 3 === 0 ? '#fff9e2' : '#e0f2fe',
-                        animationDelay: star.delay,
-                        animationDuration: star.dur,
-                      }}
-                    />
-                  ))}
-                </>
-              )}
-
-              {skyPhase === 'day' && (
-                <>
-                  <div
-                    className="prayer-sun-ray absolute -top-12 right-[6%] w-28 h-[260px] origin-top"
-                    style={{
-                      background:
-                        'linear-gradient(180deg, rgba(255,246,204,0.24) 0%, rgba(248,224,148,0.08) 52%, transparent 100%)',
-                    }}
-                  />
-                  <div
-                    className="prayer-sun-ray absolute -top-14 right-[22%] w-16 h-[240px] origin-top"
-                    style={{
-                      animationDelay: '-4s',
-                      background:
-                        'linear-gradient(180deg, rgba(255,248,218,0.16) 0%, rgba(248,224,148,0.05) 55%, transparent 100%)',
-                    }}
-                  />
-                  <div
-                    className="prayer-cloud-drift absolute top-4 left-[8%] w-[240px] h-[54px]"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse at center, rgba(255,252,240,0.16) 0%, rgba(255,252,240,0.05) 48%, transparent 72%)',
-                    }}
-                  />
-                  <div
-                    className="prayer-cloud-drift-slow absolute top-11 right-[10%] w-[200px] h-[42px]"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse at center, rgba(255,250,235,0.13) 0%, rgba(255,250,235,0.04) 48%, transparent 74%)',
-                    }}
-                  />
-                </>
-              )}
-
-              {skyPhase === 'maghrib' && (
-                <>
-                  <div
-                    className="prayer-horizon-breath absolute inset-x-0 bottom-12 h-32"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse 80% 100% at 32% 100%, rgba(251,146,60,0.24) 0%, rgba(244,114,94,0.10) 45%, transparent 78%)',
-                    }}
-                  />
-                  <div
-                    className="prayer-cloud-drift absolute top-6 left-[12%] w-[250px] h-[48px]"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse at center, rgba(254,215,170,0.17) 0%, rgba(251,146,60,0.06) 46%, transparent 72%)',
-                    }}
-                  />
-                  <div
-                    className="prayer-cloud-drift-slow absolute top-14 right-[14%] w-[210px] h-[38px]"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse at center, rgba(253,186,116,0.13) 0%, rgba(244,114,94,0.05) 48%, transparent 74%)',
-                    }}
-                  />
-                  {skyStars
-                    .filter((s) => s.dusk)
-                    .map((star, idx) => (
-                      <span
-                        key={idx}
-                        className="hero-real-star absolute rounded-full"
-                        style={{
-                          top: star.top,
-                          left: star.left,
-                          width: `${star.size}px`,
-                          height: `${star.size}px`,
-                          backgroundColor: '#fff6d8',
-                          animationDelay: star.delay,
-                          animationDuration: star.dur,
-                        }}
-                      />
-                    ))}
-                </>
-              )}
-            </div>
-
-            {/* Real Astronomical Moon Phase in Open Right Sky (Night, Maghrib & Fajr) */}
-            {skyPhase !== 'day' && moonPhaseInfo.isVisible && (
-              <div className="pointer-events-none absolute top-[11%] right-[13%] sm:top-[12%] sm:right-[14%] z-[5]">
-                <RealisticMoon
-                  moon={moonPhaseInfo}
-                  skyOpacity={skyPhase === 'night' ? 1 : skyPhase === 'maghrib' ? 0.9 : 0.62}
-                  isDaytime={skyPhase === 'fajr'}
-                  className="scale-[0.82] sm:scale-[0.95]"
-                />
-              </div>
-            )}
+            {/* Soft Top Scrim for Unboxed Sky Observatory Telemetry */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#03120d]/68 via-[#03120d]/24 to-transparent z-10"
+            />
 
             {/* Quiet Sky Phase Kicker (Top Start, Zero-Pill Unboxed Typography) */}
-            <div className="pointer-events-none absolute top-3 start-4 sm:top-3.5 sm:start-5 z-10 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#fff5d6]/92 [text-shadow:0_1px_6px_rgba(0,0,0,0.7)]">
-              <span>{skyPhaseMeta[skyPhase].badge}</span>
+            <div className="pointer-events-none absolute top-3.5 start-4 sm:top-4 sm:start-6 z-10 flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#fff5d6]/95 [text-shadow:0_1px_8px_rgba(0,0,0,0.88)]">
+              <span>{realisticSky.stageLabelKu}</span>
               <span aria-hidden="true" className="opacity-55">·</span>
-              <span className="text-[#dce8e1]/85">{prayerData?.city ?? selectedCity.nameKu}</span>
-              {skyPhase !== 'day' && moonPhaseInfo.isVisible && (
+              <span className="text-[#dce8e1]/90">{prayerData?.city ?? selectedCity.nameKu}</span>
+              {realisticSky.sunOpacity <= 0.02 && realisticSky.moonSkyOpacity > 0.08 && moonPhaseInfo.isVisible && (
                 <>
                   <span aria-hidden="true" className="opacity-55">·</span>
-                  <span className="text-[#e0f2fe]/90">
+                  <span className="text-[#e0f2fe]/95">
                     {moonPhaseInfo.labelKu} {Math.round(moonPhaseInfo.illumination * 100)}٪
                   </span>
                 </>
               )}
             </div>
 
-            {/* Full 5-Prayer Living Sky Horizon Arc */}
-            {adjustedTimings && (
-              <div
-                aria-label={`قوسا ڕۆژ و هەیڤێ — ${skyPhaseMeta[skyPhase].badge}`}
-                className="pointer-events-none absolute inset-x-1 sm:inset-x-4 top-6 sm:top-5 z-10"
-              >
-                <svg
-                  viewBox="0 0 420 104"
-                  className="w-full h-[86px] sm:h-[100px] overflow-visible"
-                  role="img"
-                  aria-hidden="true"
+            {/* Feather-Soft Bottom Horizon Seam Merging Into Smoked-Emerald Plinth */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#051711] via-[#051711]/72 to-transparent z-10"
+            />
+          </div>
+
+          {/* Frosted Smoked-Emerald Observatory Plinth (Countdown + Slim 5-Prayer Horizon Ribbon) */}
+          {prayerData && (
+            <div className="relative z-10 bg-gradient-to-b from-[#051711] via-[#061b14] to-[#071f17] border-t border-[#fae39c]/24 px-5 sm:px-6 pt-3 pb-4.5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3.5">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-[11px] sm:text-xs font-medium text-[#e9cb82] truncate">
+                    {prayerData.hijriDate} · {prayerData.dateReadable}
+                  </p>
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    <h2 className="font-amiri text-2xl sm:text-[28px] font-bold leading-tight text-white">
+                      {nextPrayerInfo ? `${t.nextPrayer}: ${nextPrayerInfo.label}` : prayerData.city}
+                    </h2>
+                    {nextPrayerInfo && (
+                      <span
+                        dir="ltr"
+                        className="font-mono-num text-xs sm:text-sm font-bold text-[#f4d787]/92 tabular-nums"
+                      >
+                        {formatTime12h(nextPrayerInfo.time)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {nextPrayerInfo && (
+                  <div className="rounded-2xl bg-gradient-to-b from-[#0f362a]/95 to-[#061a14]/98 border border-[#fae39c]/45 px-4 py-2 text-center shadow-[inset_0_1px_0_rgba(255,248,214,0.28),0_8px_20px_-6px_rgba(0,0,0,0.68)] shrink-0">
+                    <p className="text-[10px] font-semibold text-[#e6d5a3] leading-none mb-1">
+                      {t.timeRemaining}
+                    </p>
+                    <p className="font-mono-num text-xl sm:text-2xl font-extrabold text-[#fae7a5] tracking-tight tabular-nums leading-none">
+                      <LiveCountdown targetTime={nextPrayerInfo.time} onRollover={handlePrayerRollover} />
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Integrated Slim 5-Prayer Celestial Horizon Ribbon */}
+              {adjustedTimings && (
+                <div
+                  aria-label={`قوسا ڕۆژ و هەیڤێ — ${realisticSky.stageLabelKu}`}
+                  className="pt-0.5"
                 >
-                  <defs>
-                    <radialGradient id="prayerSunGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#fff9db" stopOpacity="0.95" />
-                      <stop offset="38%" stopColor="#f6d475" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#f6d475" stopOpacity="0" />
-                    </radialGradient>
-                    <radialGradient id="prayerMoonGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.88" />
-                      <stop offset="42%" stopColor="#bae6fd" stopOpacity="0.34" />
-                      <stop offset="100%" stopColor="#bae6fd" stopOpacity="0" />
-                    </radialGradient>
-                    <linearGradient id="prayerHorizonLine" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#f8e8b8" stopOpacity="0" />
-                      <stop offset="18%" stopColor="#f8e8b8" stopOpacity="0.28" />
-                      <stop offset="50%" stopColor="#f8e8b8" stopOpacity="0.4" />
-                      <stop offset="82%" stopColor="#f8e8b8" stopOpacity="0.28" />
-                      <stop offset="100%" stopColor="#f8e8b8" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
+                  <svg
+                    viewBox="0 0 420 54"
+                    className="w-full h-[48px] sm:h-[54px] overflow-visible"
+                    role="img"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <radialGradient id="prayerSunGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stopColor="#fff9db" stopOpacity="0.95" />
+                        <stop offset="38%" stopColor="#f6d475" stopOpacity="0.45" />
+                        <stop offset="100%" stopColor="#f6d475" stopOpacity="0" />
+                      </radialGradient>
+                      <radialGradient id="prayerMoonGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.88" />
+                        <stop offset="42%" stopColor="#bae6fd" stopOpacity="0.34" />
+                        <stop offset="100%" stopColor="#bae6fd" stopOpacity="0" />
+                      </radialGradient>
+                    </defs>
 
-                  {/* Soft horizon baseline */}
-                  <line
-                    x1="20"
-                    y1="82"
-                    x2="400"
-                    y2="82"
-                    stroke="url(#prayerHorizonLine)"
-                    strokeWidth="0.9"
-                  />
+                    {/* Subtle dashed celestial track */}
+                    <path
+                      d={`M ${prayerHorizonArc.startPt.x.toFixed(1)} ${prayerHorizonArc.startPt.y.toFixed(1)} A ${prayerHorizonArc.rx} ${prayerHorizonArc.ry} 0 0 0 ${prayerHorizonArc.endPt.x.toFixed(1)} ${prayerHorizonArc.endPt.y.toFixed(1)}`}
+                      fill="none"
+                      stroke={prayerHorizonArc.isNightArc ? '#bae6fd' : '#fae7a5'}
+                      strokeOpacity="0.26"
+                      strokeWidth="1.25"
+                      strokeDasharray="3.2 4"
+                    />
 
-                  {/* Subtle dashed full celestial arch */}
-                  <path
-                    d={`M ${prayerHorizonArc.startPt.x.toFixed(1)} ${prayerHorizonArc.startPt.y.toFixed(1)} A ${prayerHorizonArc.rx} ${prayerHorizonArc.ry} 0 0 0 ${prayerHorizonArc.endPt.x.toFixed(1)} ${prayerHorizonArc.endPt.y.toFixed(1)}`}
-                    fill="none"
-                    stroke={prayerHorizonArc.isNightArc ? '#bae6fd' : '#fae7a5'}
-                    strokeOpacity="0.32"
-                    strokeWidth="1.25"
-                    strokeDasharray="3.5 4"
-                  />
+                    {/* Illuminated elapsed horizon segment */}
+                    <path
+                      d={prayerHorizonArc.progressPath}
+                      fill="none"
+                      stroke={prayerHorizonArc.isNightArc ? '#bae6fd' : '#f8e29c'}
+                      strokeOpacity={prayerHorizonArc.isNightArc ? '0.68' : '0.92'}
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                    />
 
-                  {/* Active elapsed arc path */}
-                  <path
-                    d={prayerHorizonArc.progressPath}
-                    fill="none"
-                    stroke={prayerHorizonArc.isNightArc ? '#bae6fd' : '#f8e29c'}
-                    strokeOpacity={prayerHorizonArc.isNightArc ? '0.68' : '0.92'}
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-
-                  {/* All 5 Obligatory Prayer Nodes */}
-                  {prayerHorizonArc.nodes.map((node) => {
-                    const labelDy = node.y < 32 ? -10 : node.y > 55 ? 23 : 16;
-                    return (
+                    {/* 5 Obligatory Prayer Stops */}
+                    {prayerHorizonArc.nodes.map((node) => (
                       <g key={node.key}>
                         {node.isNext && (
                           <circle
                             cx={node.x}
                             cy={node.y}
-                            r="8.5"
+                            r="7.2"
                             fill="none"
                             stroke="#fff3c4"
-                            strokeWidth="1.1"
+                            strokeWidth="1"
                             className="prayer-node-halo"
                           />
                         )}
                         <circle
                           cx={node.x}
                           cy={node.y}
-                          r={node.isNext ? 4.2 : 2.8}
+                          r={node.isNext ? 3.8 : 2.5}
                           fill={
                             node.isNext
                               ? '#fff7d6'
@@ -1880,115 +1811,89 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               ? '#fff3c4'
                               : '#f8e8b8'
                           }
-                          strokeOpacity={node.isNext ? 1 : node.completed ? 0.85 : 0.58}
-                          strokeWidth={node.isNext ? 1.3 : 1}
+                          strokeOpacity={node.isNext ? 1 : node.completed ? 0.86 : 0.56}
+                          strokeWidth={node.isNext ? 1.2 : 1}
                         />
                         <text
                           x={node.x}
-                          y={node.y + labelDy}
+                          y="47"
                           textAnchor="middle"
                           fontSize="10.5"
                           fontWeight={node.isNext ? '700' : '600'}
-                          fill={node.isNext ? '#fff5cf' : '#e6ebe7'}
-                          fillOpacity={node.isNext ? 1 : node.completed ? 0.85 : 0.72}
-                          style={{ textShadow: '0 1px 4px rgba(0,0,0,0.85)' }}
+                          fill={node.isNext ? '#fae7a5' : '#cddad2'}
+                          fillOpacity={node.isNext ? 1 : node.completed ? 0.88 : 0.72}
                         >
                           {node.label}
                         </text>
                       </g>
-                    );
-                  })}
+                    ))}
 
-                  {/* Live Traveling Sun / Celestial Pearl Crescent Moon */}
-                  <g transform={`translate(${prayerHorizonArc.marker.x.toFixed(1)}, ${prayerHorizonArc.marker.y.toFixed(1)})`}>
-                    <circle
-                      cx="0"
-                      cy="0"
-                      r="14"
-                      fill={prayerHorizonArc.isSun ? 'url(#prayerSunGlow)' : 'url(#prayerMoonGlow)'}
-                    />
-                    {prayerHorizonArc.isSun ? (
-                      <>
-                        <circle cx="0" cy="0" r="5" fill="#fff8d6" stroke="#e5a93c" strokeWidth="1" />
-                        <path
-                          d="M0 -8.5 L0.8 -5.8 M0 8.5 L0.8 5.8 M-8.5 0 L-5.8 0.8 M8.5 0 L5.8 0.8"
-                          stroke="#fff8d6"
-                          strokeOpacity="0.8"
+                    {/* Live Traveling Solar / Lunar Horizon Marker */}
+                    <g transform={`translate(${prayerHorizonArc.marker.x.toFixed(1)}, ${prayerHorizonArc.marker.y.toFixed(1)})`}>
+                      <circle
+                        cx="0"
+                        cy="0"
+                        r="11.5"
+                        fill={prayerHorizonArc.isSun ? 'url(#prayerSunGlow)' : 'url(#prayerMoonGlow)'}
+                      />
+                      {prayerHorizonArc.isSun ? (
+                        <>
+                          <circle cx="0" cy="0" r="4.3" fill="#fff8d6" stroke="#e5a93c" strokeWidth="1" />
+                          <path
+                            d="M0 -7.2 L0.6 -5 M0 7.2 L0.6 5 M-7.2 0 L-5 0.6 M7.2 0 L5 0.6"
+                            stroke="#fff8d6"
+                            strokeOpacity="0.82"
+                            strokeWidth="0.9"
+                            strokeLinecap="round"
+                          />
+                        </>
+                      ) : !moonPhaseInfo.isVisible ? (
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="3.8"
+                          fill="#0a201b"
+                          stroke="#93c5fd"
+                          strokeOpacity="0.52"
                           strokeWidth="0.9"
-                          strokeLinecap="round"
+                          strokeDasharray="1.6 1.6"
                         />
-                      </>
-                    ) : !moonPhaseInfo.isVisible ? (
-                      <circle
-                        cx="0"
-                        cy="0"
-                        r="4.2"
-                        fill="#0a201b"
-                        stroke="#93c5fd"
-                        strokeOpacity="0.48"
-                        strokeWidth="0.9"
-                        strokeDasharray="1.6 1.6"
-                      />
-                    ) : horizonMoonGeometry.isFull ? (
-                      <circle
-                        cx="0"
-                        cy="0"
-                        r={horizonMoonGeometry.r}
-                        fill="#f8f3df"
-                        stroke="#fffdf2"
-                        strokeOpacity="0.72"
-                        strokeWidth="0.7"
-                      />
-                    ) : (
-                      <g transform={`rotate(${horizonMoonGeometry.tiltDeg.toFixed(1)})`}>
-                        <path
-                          d={horizonMoonGeometry.litPath}
+                      ) : horizonMoonGeometry.isFull ? (
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r={horizonMoonGeometry.r * 0.85}
                           fill="#f8f3df"
-                          stroke="#e0f2fe"
-                          strokeOpacity="0.6"
-                          strokeWidth="0.55"
+                          stroke="#fffdf2"
+                          strokeOpacity="0.72"
+                          strokeWidth="0.7"
                         />
-                      </g>
-                    )}
-                  </g>
-                </svg>
-              </div>
-            )}
+                      ) : (
+                        <g transform={`scale(0.85) rotate(${horizonMoonGeometry.tiltDeg.toFixed(1)})`}>
+                          <path
+                            d={horizonMoonGeometry.litPath}
+                            fill="#f8f3df"
+                            stroke="#e0f2fe"
+                            strokeOpacity="0.65"
+                            strokeWidth="0.6"
+                          />
+                        </g>
+                      )}
+                    </g>
+                  </svg>
+                </div>
+              )}
 
-            <div className="absolute inset-0 bg-gradient-to-t from-[#061511] via-[#061511]/45 to-black/25 p-5 sm:p-6 flex flex-col justify-end text-white space-y-2.5 z-10">
-              {prayerData && (
-                <>
-                  <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                      <p className="text-xs text-[#f4d787]">
-                        {prayerData.hijriDate} · {prayerData.dateReadable}
-                      </p>
-                      <p className="font-amiri text-2xl sm:text-3xl font-bold mt-0.5 text-white">
-                        {nextPrayerInfo ? `${t.nextPrayer}: ${nextPrayerInfo.label}` : prayerData.city}
-                      </p>
-                    </div>
-                    {nextPrayerInfo && (
-                      <div className="px-4 py-2 rounded-2xl gold-cta text-center">
-                        <p className="text-[10px] font-bold">{t.timeRemaining}</p>
-                        <p className="font-mono-num text-xl sm:text-2xl font-bold tabular-nums">
-                          <LiveCountdown targetTime={nextPrayerInfo.time} onRollover={handlePrayerRollover} />
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {nextPrayerInfo && (
-                    <progress
-                      value={nextPrayerInfo.progressPct}
-                      max={100}
-                      aria-label={t.timeRemaining}
-                      className="w-full h-1.5 rounded-full overflow-hidden appearance-none bg-white/15 [&::-webkit-progress-bar]:bg-white/15 [&::-webkit-progress-value]:bg-[#efd077] [&::-moz-progress-bar]:bg-[#efd077]"
-                    />
-                  )}
-                </>
+              {nextPrayerInfo && (
+                <div className="h-[3px] w-full rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-l from-[#fae7a5] to-[#d9a441] transition-all duration-700"
+                    style={{ width: `${nextPrayerInfo.progressPct}%` }}
+                  />
+                </div>
               )}
             </div>
-          </div>
+          )}
 
           <div className="p-5 sm:p-6 flex-1 space-y-5">
             {loading ? (
@@ -2009,7 +1914,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               </div>
             ) : (
               <>
-                <div className="rounded-2xl bg-[#071812]/80 border border-[#c8a951]/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-2xl bg-[#071f18]/82 border border-[#c8a951]/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-medium text-[#d6e0d9]">
                     {autoAdhanEnabled && enabledPrayerCount > 0 ? (
                       <Bell className="w-3.5 h-3.5 text-[#efd077] shrink-0" />
@@ -2027,7 +1932,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setAllPrayersAdhan(true)}
-                        className="px-3 min-h-[32px] rounded-xl bg-[#0c271d] border border-emerald-400/35 text-[11px] font-bold text-emerald-300 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
+                        className="px-3 min-h-[40px] sm:min-h-[34px] rounded-xl bg-[#0c271d] border border-emerald-400/35 text-[11px] font-bold text-emerald-300 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
                       >
                         هەمی چالاک بکە
                       </button>
@@ -2036,7 +1941,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setAllPrayersAdhan(false)}
-                        className="px-3 min-h-[32px] rounded-xl bg-[#05120d] border border-white/15 text-[11px] font-semibold text-[#9eb2a5] hover:text-white cursor-pointer whitespace-nowrap"
+                        className="px-3 min-h-[40px] sm:min-h-[34px] rounded-xl bg-[#051812]/90 border border-white/15 text-[11px] font-semibold text-[#9eb2a5] hover:text-white cursor-pointer whitespace-nowrap"
                       >
                         هەمی بێ دەنگ
                       </button>
@@ -2067,7 +1972,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                             ? 'bg-gradient-to-l from-[#e4ba5a]/22 to-[#102a21] border-[#e4ba5a]/65'
                             : isRamadanFajr || isRamadanMaghrib
                               ? 'bg-[#0c241b]/88 border-[#f2d289]/42'
-                              : 'bg-[#071812]/65 border-[#c8a951]/15'
+                              : 'bg-[#071f18]/74 border-[#c8a951]/15'
                         }`}
                       >
                         {/* Top row (mobile) / Start side (desktop): Full prayer name + mobile time */}
@@ -2136,10 +2041,10 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                     ? 'بانگ دێ هێتە دان (کلیک بکە بۆ گرتنێ)'
                                     : 'بێ بانگ (کلیک بکە بۆ چالاککرنێ)'
                                 }
-                                className={`min-h-[34px] px-3 sm:px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                                className={`min-h-[40px] sm:min-h-[36px] px-3 sm:px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 text-xs sm:text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap ${
                                   isAdhanOnForPrayer
                                     ? 'bg-[#123527] border-emerald-400/50 text-emerald-300 hover:border-emerald-300'
-                                    : 'bg-[#05120d] border-white/15 text-[#8ea095] hover:text-[#c8d4cc] hover:border-white/30'
+                                    : 'bg-[#051812]/90 border-white/15 text-[#8ea095] hover:text-[#c8d4cc] hover:border-white/30'
                                 }`}
                               >
                                 {isAdhanOnForPrayer ? (
@@ -2156,13 +2061,13 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               </button>
                             )}
 
-                            <div className="inline-flex items-center rounded-xl border border-[#c8a951]/30 bg-[#05120d] overflow-hidden">
+                            <div className="inline-flex items-center rounded-xl border border-[#c8a951]/30 bg-[#051812]/90 overflow-hidden">
                               <button
                                 type="button"
                                 onClick={() => updateOffset(row.key as PrayerOffsetKey, -1)}
                                 aria-label={`کێمکرنا ١ خۆلەک بۆ ${row.label}`}
                                 title="١ خۆلەک کێم بکە"
-                                className="w-9 sm:w-8 h-[34px] flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
+                                className="w-11 sm:w-9 h-[40px] sm:h-[36px] flex items-center justify-center text-[#c8d4cc] hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
@@ -2178,7 +2083,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                 onClick={() => updateOffset(row.key as PrayerOffsetKey, 1)}
                                 aria-label={`زێدەکرنا ١ خۆلەک بۆ ${row.label}`}
                                 title="١ خۆلەک زێدە بکە"
-                                className="w-9 sm:w-8 h-[34px] flex items-center justify-center text-[#efd077] hover:bg-white/10 sm:border-s sm:border-[#c8a951]/25 cursor-pointer transition-colors"
+                                className="w-11 sm:w-9 h-[40px] sm:h-[36px] flex items-center justify-center text-[#efd077] hover:bg-white/10 sm:border-s sm:border-[#c8a951]/25 cursor-pointer transition-colors"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                               </button>
@@ -2210,7 +2115,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
                 {/* Smart Tahajjud & Spiritual Timeline */}
                 {spiritualTimeline && (
-                  <div className="rounded-2xl bg-[#071812]/92 border border-[#d7b264]/30 p-3 sm:p-3.5 space-y-3 shadow-[inset_0_1px_0_rgba(255,248,214,0.12)]">
+                  <div className="rounded-2xl bg-[#071f18]/92 border border-[#d7b264]/30 p-3 sm:p-3.5 space-y-3 shadow-[inset_0_1px_0_rgba(255,248,214,0.12)]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <Sparkles className="w-3.5 h-3.5 text-[#f2d289] shrink-0" />
@@ -2324,7 +2229,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       className={`min-h-[42px] rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
                         weeklyOpen
                           ? 'bg-[#0e2a1f] border-[#efd077]/60 text-[#f4d787]'
-                          : 'bg-[#071812] border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077]/55'
+                          : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077]/55'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
@@ -2344,7 +2249,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       className={`min-h-[42px] rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
                         alertsOpen
                           ? 'bg-[#0e2a1f] border-[#efd077]/60 text-[#f4d787]'
-                          : 'bg-[#071812] border-[#c8a951]/25 text-[#dce5df] hover:border-[#efd077]/55'
+                          : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#dce5df] hover:border-[#efd077]/55'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
@@ -2364,7 +2269,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       className={`min-h-[42px] rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors ${
                         calcSettingsOpen
                           ? 'bg-[#0e2a1f] border-[#efd077]/60 text-[#f4d787]'
-                          : 'bg-[#071812] border-[#c8a951]/25 text-[#dce5df] hover:border-[#efd077]/55'
+                          : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#dce5df] hover:border-[#efd077]/55'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
@@ -2382,40 +2287,55 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   </div>
 
                   {alertsOpen && (
-                    <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-3.5 space-y-3.5">
+                    <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/30 p-3.5 space-y-3.5">
                       {/* Permission & Test Controls */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-                        <span className="text-[11px] text-[#9eb2a5] leading-relaxed">
-                          {nativeDiag?.isNativeAndroid
-                            ? notifStatus === 'granted' &&
-                              nativeDiag.exactAlarmPermission === 'granted'
-                              ? `ئاگادارکەرێ ئەندرۆید چالاکە (${nativeDiag.scheduledCount} زەنگ هاتینە دانان)`
-                              : 'بۆ لێدانا بانگی دەمێ بەرنامە گرتی، ڕێپێدانا ئاگادارکرنێ چالاک بکە.'
-                            : webPushSubscribed
-                            ? 'ئیشعارێن بانگی ب خودکار چالاکن (دەمێ ئەپ گرتی ژی) ✓'
-                            : notifStatus === 'granted'
-                            ? 'ڕێپێدانا ئاگادارکرنێ چالاکە'
-                            : 'ڕێپێدانێ بدە دا ئاگادارکەرێن بانگ و زیکران بگەهنە تە'}
-                        </span>
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <span className="block text-[11px] text-[#9eb2a5] leading-relaxed">
+                            {nativeDiag?.isNativeAndroid
+                              ? notifStatus === 'granted' &&
+                                nativeDiag.exactAlarmPermission === 'granted'
+                                ? `ئاگادارکەرێ ئەندرۆید چالاکە (${nativeDiag.scheduledCount} زەنگ هاتینە دانان)`
+                                : 'بۆ لێدانا بانگی دەمێ بەرنامە گرتی، ڕێپێدانا ئاگادارکرنێ چالاک بکە.'
+                              : isIOSDevice && !isStandalonePwa
+                              ? 'ل سەر ئایفۆنێ دڤێت ئەپێ ل سەر شاشا سەرەکی (Add to Home Screen) دابمەزرینی دا ئیشعارێن بانگ و زیکران کار بکەن.'
+                              : webPushSubscribed
+                              ? 'ئیشعارێن بانگی ب خودکار چالاکن (دەمێ ئەپ گرتی ژی) ✓'
+                              : notifStatus === 'granted'
+                              ? 'ڕێپێدانا ئاگادارکرنێ چالاکە'
+                              : notifStatus === 'denied' && isIOSDevice
+                              ? 'ڕێپێدانا ئیشعاران د ئایفۆنێ دا گرتی یە (Settings ← Notifications)'
+                              : 'ڕێپێدانێ بدە دا ئاگادارکەرێن بانگ و زیکران بگەهنە تە'}
+                          </span>
+                          {webPushNote && (
+                            <span className="block text-[11px] font-semibold text-amber-200">
+                              {webPushNote}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {(nativeDiag?.isNativeAndroid
-                            ? notifStatus !== 'granted' ||
-                              nativeDiag.exactAlarmPermission !== 'granted'
-                            : !webPushSubscribed && notifStatus !== 'unsupported' && notifStatus !== 'denied') && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (nativeDiag?.isNativeAndroid) {
-                                  await handleEnableNativeAndroidAdhan();
-                                } else {
-                                  await handleEnableWebPush();
-                                }
-                              }}
-                              disabled={webPushBusy}
-                              className="px-3 min-h-[34px] rounded-xl gold-cta text-[11px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
-                            >
-                              {webPushSubscribed ? 'چالاکە' : 'ڕێپێدانێ بدە'}
-                            </button>
+                          {isIOSDevice && !isStandalonePwa && !nativeDiag?.isNativeAndroid ? (
+                            <PWAInstallButton variant="inline-cta" label="Add to Screen" />
+                          ) : (
+                            (nativeDiag?.isNativeAndroid
+                              ? notifStatus !== 'granted' ||
+                                nativeDiag.exactAlarmPermission !== 'granted'
+                              : !webPushSubscribed && notifStatus !== 'unsupported' && notifStatus !== 'denied') && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (nativeDiag?.isNativeAndroid) {
+                                    await handleEnableNativeAndroidAdhan();
+                                  } else {
+                                    await handleEnableWebPush();
+                                  }
+                                }}
+                                disabled={webPushBusy}
+                                className="px-3.5 min-h-[40px] sm:min-h-[34px] rounded-xl gold-cta text-[11px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+                              >
+                                {webPushSubscribed ? 'چالاکە' : 'ڕێپێدانێ بدە'}
+                              </button>
+                            )
                           )}
                           {nativeDiag?.isNativeAndroid && (
                             <button
@@ -2424,7 +2344,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                 const mId = localStorage.getItem('quran_muezzin') || 'ahmad-alnufais';
                                 triggerNativeAdhanTestNotification('نڤێژ', mId).catch(() => null);
                               }}
-                              className="px-3 min-h-[34px] rounded-xl bg-[#05120d] border border-emerald-400/35 text-[11px] font-bold text-emerald-200 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
+                              className="px-3.5 min-h-[40px] sm:min-h-[34px] rounded-xl bg-[#051812]/90 border border-emerald-400/35 text-[11px] font-bold text-emerald-200 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
                             >
                               تاقیکرنا بانگێ ئەندرۆید
                             </button>
@@ -2444,7 +2364,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                 handleTestAdhanAndNotif();
                               }
                             }}
-                            className="px-3 min-h-[34px] rounded-xl bg-[#05120d] border border-[#c8a951]/35 text-[11px] font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
+                            className="px-3.5 min-h-[40px] sm:min-h-[34px] rounded-xl bg-[#051812]/90 border border-[#c8a951]/35 text-[11px] font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
                           >
                             تاقیکرنا زەنگێ
                           </button>
@@ -2456,7 +2376,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                         <span className="text-xs font-semibold text-[#e8e4d8]">
                           دەمێ ئاگادارکرنا بەری بانگی:
                         </span>
-                        <div className="flex flex-wrap items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                        <div className="flex flex-wrap items-center gap-1 bg-[#051812]/90 p-1 rounded-xl border border-[#c8a951]/25">
                           {([0, 5, 10] as const).map((mins) => (
                             <button
                               key={mins}
@@ -2467,7 +2387,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                   prayerLeadMinutes: mins,
                                 })
                               }
-                              className={`px-2.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                              className={`px-2.5 min-h-[40px] sm:min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                                 reminderSettings.prayerLeadMinutes === mins
                                   ? 'gold-cta'
                                   : 'text-[#c8d4cc] hover:text-white'
@@ -2485,7 +2405,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           <Clock className="w-3.5 h-3.5 text-amber-300" />
                           <span>ئاگادارکەرێن زیکران و ئەینی</span>
                         </span>
-                        <div className="flex items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                        <div className="flex items-center gap-1 bg-[#051812]/90 p-1 rounded-xl border border-[#c8a951]/25">
                           <button
                             type="button"
                             onClick={() =>
@@ -2494,7 +2414,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                 azkarScheduleMode: 'prayer',
                               })
                             }
-                            className={`px-2.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                            className={`px-2.5 min-h-[40px] sm:min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                               reminderSettings.azkarScheduleMode === 'prayer'
                                 ? 'gold-cta'
                                 : 'text-[#c8d4cc] hover:text-white'
@@ -2510,7 +2430,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                 azkarScheduleMode: 'custom',
                               })
                             }
-                            className={`px-2.5 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                            className={`px-2.5 min-h-[40px] sm:min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                               reminderSettings.azkarScheduleMode === 'custom'
                                 ? 'gold-cta'
                                 : 'text-[#c8d4cc] hover:text-white'
@@ -2522,7 +2442,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       </div>
 
                       <div className="space-y-2">
-                        <div className="p-3 rounded-xl bg-[#05120d] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
+                        <div className="p-3 rounded-xl bg-[#051812]/90 border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <p className="text-xs font-bold text-white">زکرێ سپێدەهیان</p>
                             <p className="text-[11px] text-[#9eb2a5]">
@@ -2554,7 +2474,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                     morningAzkarTime: e.target.value,
                                   })
                                 }
-                                className="px-2 min-h-[32px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
+                                className="px-2.5 min-h-[40px] sm:min-h-[34px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
                                 dir="ltr"
                               />
                             )}
@@ -2566,7 +2486,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                   morningAzkarEnabled: !reminderSettings.morningAzkarEnabled,
                                 })
                               }
-                              className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                              className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
                                 reminderSettings.morningAzkarEnabled
                                   ? 'gold-cta'
                                   : 'bg-white/10 text-[#c8d4cc]'
@@ -2577,7 +2497,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-[#05120d] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
+                        <div className="p-3 rounded-xl bg-[#051812]/90 border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <p className="text-xs font-bold text-white">زکرێ ئێڤاران</p>
                             <p className="text-[11px] text-[#9eb2a5]">
@@ -2609,7 +2529,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                     eveningAzkarTime: e.target.value,
                                   })
                                 }
-                                className="px-2 min-h-[32px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
+                                className="px-2.5 min-h-[40px] sm:min-h-[34px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
                                 dir="ltr"
                               />
                             )}
@@ -2621,7 +2541,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                   eveningAzkarEnabled: !reminderSettings.eveningAzkarEnabled,
                                 })
                               }
-                              className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                              className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
                                 reminderSettings.eveningAzkarEnabled
                                   ? 'gold-cta'
                                   : 'bg-white/10 text-[#c8d4cc]'
@@ -2632,7 +2552,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-[#05120d] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
+                        <div className="p-3 rounded-xl bg-[#051812]/90 border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <p className="text-xs font-bold text-white">
                               ڕۆژا ئەینی: سوورەتا الكهف و سڵاڤەت
@@ -2649,7 +2569,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                   fridayKahfTime: e.target.value,
                                 })
                               }
-                              className="px-2 min-h-[32px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
+                              className="px-2.5 min-h-[40px] sm:min-h-[34px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white font-mono-num"
                               dir="ltr"
                             />
                             <button
@@ -2660,7 +2580,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                   fridayKahfEnabled: !reminderSettings.fridayKahfEnabled,
                                 })
                               }
-                              className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                              className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
                                 reminderSettings.fridayKahfEnabled
                                   ? 'gold-cta'
                                   : 'bg-white/10 text-[#c8d4cc]'
@@ -2675,7 +2595,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   )}
 
                   {calcSettingsOpen && (
-                    <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-3.5 space-y-3">
+                    <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/30 p-3.5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2.5">
                         <label className="text-xs font-semibold text-[#c8d4cc]">
                           شێوازێ هەژمارتنا دەمێن بانگان:
@@ -2684,7 +2604,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           value={calcPrefs.method}
                           onChange={(e) => updateCalcPrefs({ method: Number(e.target.value) })}
                           aria-label="شێوازێ هەژمارتنا دەمێن بانگان"
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#c8a951]/30 bg-[#05120d] text-xs font-semibold text-[#e8e4d8] max-w-full"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#c8a951]/30 bg-[#051812]/90 text-xs font-semibold text-[#e8e4d8] max-w-full"
                         >
                           {CALCULATION_METHODS.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -2695,11 +2615,11 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                        <div className="inline-flex items-center gap-1 bg-[#051812]/90 p-1 rounded-xl border border-[#c8a951]/25">
                           <button
                             type="button"
                             onClick={() => updateCalcPrefs({ school: 0 })}
-                            className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                            className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                               calcPrefs.school === 0
                                 ? 'gold-cta'
                                 : 'text-[#c8d4cc] hover:text-white'
@@ -2710,7 +2630,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           <button
                             type="button"
                             onClick={() => updateCalcPrefs({ school: 1 })}
-                            className={`px-3 min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                            className={`px-3 min-h-[40px] sm:min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                               calcPrefs.school === 1
                                 ? 'gold-cta'
                                 : 'text-[#c8d4cc] hover:text-white'
@@ -2724,7 +2644,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                           <button
                             type="button"
                             onClick={resetAllOffsets}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#05120d] border border-[#c8a951]/35 text-[11px] font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 min-h-[40px] sm:min-h-[34px] py-1.5 rounded-xl bg-[#051812]/90 border border-[#c8a951]/35 text-[11px] font-semibold text-[#efd077] hover:border-[#efd077] cursor-pointer"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>
@@ -2742,7 +2662,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   {weeklyOpen && (
                     <div className="flex items-center justify-between gap-2 px-1">
                       <span className="text-[11px] text-[#9eb2a5]">ماوێ خشتێ هەلبژێرە:</span>
-                      <div className="inline-flex items-center gap-1 bg-[#05120d] p-1 rounded-xl border border-[#c8a951]/25">
+                      <div className="inline-flex items-center gap-1 bg-[#051812]/90 p-1 rounded-xl border border-[#c8a951]/25">
                         {([7, 15, 30] as const).map((daysCount) => (
                           <button
                             key={daysCount}
@@ -2751,7 +2671,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               setScheduleDays(daysCount);
                               setWeeklyOpen(true);
                             }}
-                            className={`px-2.5 min-h-[30px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                            className={`px-3 min-h-[40px] sm:min-h-[32px] rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors ${
                               scheduleDays === daysCount
                                 ? 'gold-cta'
                                 : 'text-[#c8d4cc] hover:text-white'
@@ -2765,16 +2685,16 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                   )}
 
                   {weeklyOpen && (
-                    <div className="rounded-2xl border border-[#c8a951]/25 bg-[#05120d]/90 overflow-auto max-h-[380px]">
+                    <div className="rounded-2xl border border-[#c8a951]/25 bg-[#051812]/90 overflow-auto max-h-[380px] overscroll-x-contain">
                       {weeklyLoading ? (
                         <div className="py-8 flex justify-center">
                           <Loader2 className="w-5 h-5 text-[#efd077] animate-spin" />
                         </div>
                       ) : (
                         <table className="w-full text-xs text-start border-collapse min-w-[590px]">
-                          <thead className="sticky top-0 z-10 bg-[#081b14]">
+                          <thead className="sticky top-0 z-20 bg-[#081b14]">
                             <tr className="border-b border-[#c8a951]/25 text-[#efd077]">
-                              <th className="py-2.5 px-3 text-start font-bold">ڕۆژ</th>
+                              <th className="sticky start-0 z-30 bg-[#081b14] border-e border-[#c8a951]/25 py-2.5 px-3 text-start font-bold">ڕۆژ</th>
                               <th className="py-2.5 px-2 text-center font-bold">ئیمساک</th>
                               <th className="py-2.5 px-2 text-center font-bold">سپێدە</th>
                               <th className="py-2.5 px-2 text-center font-bold">ڕۆژهەلاتن</th>
@@ -2801,9 +2721,13 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               return (
                                 <tr
                                   key={day.dateISO}
-                                  className={idx === 0 ? 'bg-[#102d22]/75 text-white' : 'text-[#d6e0d9]'}
+                                  className={idx === 0 ? 'bg-[#102d22] text-white' : 'bg-[#051812] text-[#d6e0d9]'}
                                 >
-                                  <td className="py-2.5 px-3 font-semibold whitespace-nowrap">
+                                  <td
+                                    className={`sticky start-0 z-10 border-e border-[#c8a951]/20 py-2.5 px-3 font-semibold whitespace-nowrap ${
+                                      idx === 0 ? 'bg-[#102d22]' : 'bg-[#051812]'
+                                    }`}
+                                  >
                                     <span>{idx === 0 ? 'ئەڤرۆ' : weekdayKu}</span>
                                     <span className="text-[11px] text-[#9eb2a5] ms-1.5 font-mono-num tabular-nums">
                                       {dayNum}
@@ -3110,7 +3034,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 ? 'bg-emerald-500 text-[#052010]'
                 : compassActive
                 ? 'gold-cta'
-                : 'bg-[#071812] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                : 'bg-[#071f18]/86 border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
             }`}
           >
             <Navigation className="w-4 h-4" />
@@ -3135,7 +3059,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Card 1: Main Adhan (Dhuhr, Asr, Maghrib, Isha) */}
-          <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-4 space-y-3">
+          <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/30 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-bold text-white">بانگێ سەرەکی</p>
@@ -3171,7 +3095,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               value={selectedMuezzin.id}
               onChange={(e) => setSelectedMuezzinId(e.target.value)}
               aria-label="دەنگێ بانگبێژێ سەرەکی"
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c8a951]/30 bg-[#04110d] text-xs sm:text-sm font-semibold text-white"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#c8a951]/30 bg-[#051812]/90 text-xs sm:text-sm font-semibold text-white"
             >
               {MAIN_MUEZZINS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -3196,7 +3120,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
                   adhanPlaying && previewingId === activeFajrMuezzin.id
                     ? 'gold-cta'
-                    : 'bg-[#071812] border border-[#efd077]/50 text-[#f4d787] hover:border-[#efd077]'
+                    : 'bg-[#071f18]/86 border border-[#efd077]/50 text-[#f4d787] hover:border-[#efd077]'
                 }`}
               >
                 {adhanBuffering && previewingId === activeFajrMuezzin.id ? (
@@ -3220,7 +3144,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
               value={activeFajrMuezzin.id}
               onChange={(e) => updatePerPrayerMuezzin('Fajr', e.target.value)}
               aria-label="دەنگێ بانگێ سپێدێ"
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#efd077]/35 bg-[#04110d] text-xs sm:text-sm font-semibold text-white"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#efd077]/35 bg-[#051812]/90 text-xs sm:text-sm font-semibold text-white"
             >
               {FAJR_MUEZZINS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -3282,7 +3206,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                 return (
                   <div
                     key={item.key}
-                    className="p-3 rounded-2xl border bg-[#071812]/85 border-[#c8a951]/20 flex flex-col gap-2"
+                    className="p-3 rounded-2xl border bg-[#071f18]/86 border-[#c8a951]/20 flex flex-col gap-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#e8e4d8]">{item.label}</span>
@@ -3291,7 +3215,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                         onClick={() => playMuezzin(resolved)}
                         title={`گوهداریا بانگێ ${item.label}`}
                         aria-label={`گوهداریا بانگێ ${item.label}`}
-                        className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center cursor-pointer shrink-0 ${
+                        className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg border inline-flex items-center justify-center cursor-pointer shrink-0 ${
                           isThisPlaying
                             ? 'gold-cta border-[#efd077]'
                             : 'bg-[#0c231a] border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077]'
@@ -3304,7 +3228,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                       value={customVal}
                       onChange={(e) => updatePerPrayerMuezzin(item.key, e.target.value)}
                       aria-label={`بانگبێژ بۆ ${item.label}`}
-                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#c8a951]/25 bg-[#05120d] text-xs text-white"
+                      className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg border border-[#c8a951]/25 bg-[#051812]/90 text-xs text-white"
                     >
                       <option value="default">وەک یێ سەرەکی</option>
                       {MAIN_MUEZZINS.map((m) => (
@@ -3321,7 +3245,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         </div>
 
         {/* Dua After Adhan */}
-        <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-4 sm:p-5 space-y-2.5">
+        <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/30 p-4 sm:p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs sm:text-sm font-bold text-[#efd077]">
               دوعایا پشتی بانگی (<span className="font-amiri text-sm sm:text-base">اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ</span>)

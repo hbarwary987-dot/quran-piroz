@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Check,
   CheckCheck,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { Tasbih3DHeroCard } from './Tasbih3DHeroCard';
+import { SectionEmblem } from './SectionEmblem';
 import { UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import { triggerLightHaptic, triggerSuccessHaptic } from '../services/platform';
@@ -57,6 +59,7 @@ interface AdhkarTasbihViewProps {
   t: Translations;
   lifetimeTasbih: number;
   onIncrementLifetimeTasbih: () => void;
+  onBack?: () => void;
 }
 
 type AdhkarSubTab = 'tasbih' | 'morning' | 'evening' | 'prayer_sleep';
@@ -87,6 +90,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
   t,
   lifetimeTasbih,
   onIncrementLifetimeTasbih,
+  onBack,
 }) => {
   const [subTab, setSubTab] = useState<AdhkarSubTab>('tasbih');
   const [customTasbihs, setCustomTasbihs] = useState<TasbihPreset[]>(() => loadCustomTasbihs());
@@ -284,10 +288,10 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
     const listProgress = Math.round((completedCount / items.length) * 100);
     const toneClass =
       atmosphere === 'morning'
-        ? 'border-amber-400/35 bg-gradient-to-l from-amber-500/10 to-[#071812]'
+        ? 'border-amber-400/35 bg-gradient-to-l from-amber-500/12 to-[#071f18]/90 backdrop-blur-md'
         : atmosphere === 'evening'
-          ? 'border-sky-400/35 bg-gradient-to-l from-sky-500/10 to-[#071812]'
-          : 'border-[#c8a951]/35 bg-[#071812]';
+          ? 'border-sky-400/35 bg-gradient-to-l from-sky-500/12 to-[#071f18]/90 backdrop-blur-md'
+          : 'border-[#fae39c]/32 bg-[#071f18]/88 backdrop-blur-md';
 
     return (
       <div className="space-y-4">
@@ -314,7 +318,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                       return next;
                     });
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#071812] border border-[#c8a951]/30 text-xs font-semibold text-[#efd077] cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#071f18]/88 border border-[#fae39c]/30 text-xs font-semibold text-[#efd077] cursor-pointer whitespace-nowrap"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>سفرکرن</span>
@@ -327,7 +331,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
             value={listProgress}
             max={100}
             aria-label={listTitle}
-            className="w-full h-2 rounded-full overflow-hidden appearance-none bg-[#04110d] [&::-webkit-progress-bar]:bg-[#04110d] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fae6a2] [&::-webkit-progress-value]:to-[#c99230] [&::-moz-progress-bar]:bg-[#e4ba5a]"
+            className="liquid-gold-progress w-full h-2.5 rounded-full overflow-hidden appearance-none [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fbe6a2] [&::-webkit-progress-value]:via-[#dfa742] [&::-webkit-progress-value]:to-[#a66d17] [&::-moz-progress-bar]:bg-[#e4ba5a]"
           />
         </div>
 
@@ -340,8 +344,8 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
             return (
               <div
                 key={item.id}
-                className={`emerald-card rounded-3xl p-5 sm:p-6 space-y-3 transition-colors ${
-                  done ? 'border-emerald-400/60 bg-[#0d271d]' : ''
+                className={`emerald-card rounded-3xl p-5 sm:p-6 space-y-3.5 transition-colors ${
+                  done ? 'border-emerald-400/60 bg-[#0d271d]/95' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#c8a951]/15">
@@ -354,7 +358,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
                           playingDhikrId === item.id
                             ? 'gold-cta border-[#efd077]'
-                            : 'bg-[#071812] border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077]/60'
+                            : 'bg-[#071f18]/86 border-[#c8a951]/25 text-[#efd077] hover:border-[#efd077]/60'
                         }`}
                         aria-label="گوهداری بکە"
                       >
@@ -376,7 +380,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                         setCopiedId(item.id);
                         setTimeout(() => setCopiedId(null), 1500);
                       }}
-                      className="w-8 h-8 rounded-xl bg-[#071812] border border-[#c8a951]/25 text-[#efd077] flex items-center justify-center cursor-pointer"
+                      className="w-8 h-8 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/25 text-[#efd077] flex items-center justify-center cursor-pointer"
                       aria-label="کۆپی"
                     >
                       {copiedId === item.id ? (
@@ -388,9 +392,11 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                   </div>
                 </div>
 
-                <p dir="rtl" className="font-quran font-normal text-2xl sm:text-[27px] text-white leading-[2.15]">
-                  {item.arabic}
-                </p>
+                <div className="ivory-reading-sheet rounded-2xl px-4 py-3.5">
+                  <p dir="rtl" className="font-quran font-normal text-2xl sm:text-[27px] text-[#0e2a20] leading-[2.1] drop-shadow-[0_1px_0_rgba(255,255,255,0.75)]">
+                    {item.arabic}
+                  </p>
+                </div>
 
                 <p
                   dir={lang === 'en' ? 'ltr' : 'rtl'}
@@ -399,7 +405,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                   {lang === 'en' ? item.english : item.kurdish}
                 </p>
 
-                <p className="text-[11px] sm:text-xs text-[#9eb2a5] bg-[#071812]/90 px-3.5 py-2.5 rounded-2xl border border-[#c8a951]/15">
+                <p className="text-[11px] sm:text-xs text-[#9eb2a5] bg-[#071f18]/88 px-3.5 py-2.5 rounded-2xl border border-[#c8a951]/15">
                   {item.virtueKu}
                 </p>
 
@@ -421,7 +427,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                     className={`flex-1 sm:flex-none min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold tabular-nums transition-all cursor-pointer whitespace-nowrap ${
                       done
                         ? 'gold-cta'
-                        : 'bg-[#071812] border border-[#c8a951]/45 text-[#efd077] hover:border-[#efd077] active:scale-[0.98]'
+                        : 'bg-[#071f18]/86 border border-[#c8a951]/45 text-[#efd077] hover:border-[#efd077] active:scale-[0.98]'
                     }`}
                   >
                     {done && <CheckCheck className="w-4 h-4" />}
@@ -462,20 +468,23 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
       {/* Sanctuary Header */}
       <div className="emerald-card-featured rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
-            {t.adhkarTitle}
-          </h1>
-          <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
-            تەسبیحا دەستی · زکرێ سپێدە و ئێڤاران · پشتی نڤێژان و نڤستنێ
-          </p>
+        <div className="flex items-center gap-4 min-w-0">
+          <SectionEmblem id="adhkar" sizeClassName="w-12 h-12 sm:w-[52px] sm:h-[52px]" />
+          <div className="min-w-0">
+            <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
+              {t.adhkarTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#c8d4cc] mt-0.5">
+              تەسبیحا دەستی · زکرێ سپێدە و ئێڤاران · پشتی نڤێژان و نڤستنێ
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => setSoundEnabled((s) => !s)}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl emerald-card text-xs font-semibold text-[#efd077] cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/32 text-xs font-semibold text-[#efd077] cursor-pointer whitespace-nowrap"
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
             <span>{soundEnabled ? 'دەنگ هەیە' : 'بێ دەنگ'}</span>
@@ -484,6 +493,17 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
           <span className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-xl gold-cta text-xs font-bold tabular-nums whitespace-nowrap">
             {t.totalCount}: {lifetimeTasbih.toLocaleString()}
           </span>
+
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 px-4 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>سەرەکی</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -594,7 +614,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
           {/* Working Custom Tasbih Add Form */}
           <form
             onSubmit={handleAddCustomTasbih}
-            className="emerald-card rounded-3xl p-4 space-y-2.5 bg-[#071812]"
+            className="emerald-card rounded-3xl p-4 space-y-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold text-[#efd077] flex items-center gap-1.5">
@@ -616,7 +636,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                 onChange={(e) => setCustomText(e.target.value)}
                 placeholder="زکرێ خۆ بنڤیسە وەک: اللهم اغفر لي..."
                 aria-label="زکرێ تایبەت"
-                className="flex-1 min-w-[180px] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#04110d] border border-[#c8a951]/35 text-xs sm:text-sm text-white placeholder:text-[#7c9487] focus:outline-none focus:border-[#efd077]"
+                className="flex-1 min-w-[180px] min-h-[44px] px-3.5 py-2 rounded-xl bg-[#071f18]/88 border border-[#fae39c]/30 text-xs sm:text-sm text-white placeholder:text-[#7c9487] focus:outline-none focus:border-[#efd077]"
               />
               <input
                 type="text"
@@ -625,7 +645,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                 onChange={(e) => setCustomTargetInput(e.target.value.replace(/[^\d]/g, ''))}
                 placeholder="33"
                 aria-label="ژمارە"
-                className="w-16 min-h-[44px] px-2 py-2 rounded-xl bg-[#04110d] border border-[#c8a951]/35 text-xs sm:text-sm text-center text-white tabular-nums focus:outline-none focus:border-[#efd077]"
+                className="w-16 min-h-[44px] px-2 py-2 rounded-xl bg-[#071f18]/88 border border-[#fae39c]/30 text-xs sm:text-sm text-center text-white tabular-nums focus:outline-none focus:border-[#efd077]"
               />
               <button
                 type="submit"
@@ -644,10 +664,10 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
               type="button"
               onClick={() => setShowTasbihList((prev) => !prev)}
               aria-expanded={showTasbihList}
-              className="w-full min-h-[52px] p-4 bg-[#071812] hover:bg-[#0a2119] flex items-center justify-between gap-3 text-start transition-colors cursor-pointer"
+              className="w-full min-h-[52px] p-4 bg-[#071f18]/78 hover:bg-[#0b2a21] flex items-center justify-between gap-3 text-start transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#0c2920] border border-[#c8a951]/35 flex items-center justify-center shrink-0 text-[#efd077]">
+                <div className="w-9 h-9 rounded-xl bg-[#0c2920] border border-[#fae39c]/35 flex items-center justify-center shrink-0 text-[#efd077]">
                   <List className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -662,7 +682,7 @@ export const AdhkarTasbihView: React.FC<AdhkarTasbihViewProps> = ({
                 </div>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#04110d] border border-[#c8a951]/30 text-xs font-semibold text-[#fae7a5] whitespace-nowrap shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#051812] border border-[#fae39c]/30 text-xs font-semibold text-[#fae7a5] whitespace-nowrap shrink-0">
                 <span>{showTasbihList ? 'ڤەشارتن' : 'ڤەکرن'}</span>
                 {showTasbihList ? (
                   <ChevronUp className="w-4 h-4" />

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Mic, Search, X } from 'lucide-react';
+import { ArrowRight, Mic, Search, X } from 'lucide-react';
 import { JUZ_LIST, SURAHS } from '../data/surahs';
 import { Translations } from '../data/i18n';
 import { KhatmaState, LastReadState, ReaderMode, UILanguage } from '../types/quran';
 import { toArabicIndicNumber } from '../services/quranApi';
+import { SectionEmblem } from './SectionEmblem';
 
 interface QuranIndexViewProps {
   lang: UILanguage;
@@ -14,6 +15,7 @@ interface QuranIndexViewProps {
   onOpenPage: (pageNumber: number) => void;
   onOpenReciterList?: () => void;
   onClose?: () => void;
+  onBack?: () => void;
 }
 
 export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
@@ -25,6 +27,7 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
   onOpenPage,
   onOpenReciterList,
   onClose,
+  onBack,
 }) => {
   const [indexTab, setIndexTab] = useState<'surahs' | 'juz' | 'pages'>('surahs');
   const [filterText, setFilterText] = useState('');
@@ -56,11 +59,9 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 pb-28 space-y-5">
       {/* Nocturnal Illuminated Index Header */}
-      <div className="emerald-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="emerald-card-featured rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#173f34] to-[#081a15] border border-[#d7b264]/45 flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5 text-[#fae7a5]" />
-          </div>
+          <SectionEmblem id="quran" sizeClassName="w-11 h-11 sm:w-12 sm:h-12" />
           <div>
             <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#fae7a5]">
               {t.surahIndexBtn}
@@ -81,17 +82,27 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
             <button
               type="button"
               onClick={onOpenReciterList}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071813] border border-[#d7b264]/45 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/38 text-xs font-semibold text-[#fae7a5] hover:border-[#f2d289] cursor-pointer"
             >
               <Mic className="w-3.5 h-3.5 text-[#f2d289]" />
               <span>لیستا قورئان خوینان</span>
+            </button>
+          )}
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] cursor-pointer whitespace-nowrap"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>سەرەکی</span>
             </button>
           )}
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-[#071813] border border-[#d7b264]/35 text-[#fae7a5] hover:border-[#f2d289] cursor-pointer"
+              className="p-2 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-[#fae7a5] hover:border-[#f2d289] cursor-pointer"
               aria-label={t.close}
             >
               <X className="w-4 h-4" />
@@ -102,7 +113,7 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
 
       {/* Tabs + Search Filter */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#071813] border border-[#d7b264]/30 self-start">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/28 self-start">
           {(
             [
               { id: 'surahs', label: t.surahTab },
@@ -134,11 +145,11 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder={t.searchPlaceholder}
-                className="w-full sm:w-64 ps-9 pe-3 py-2 text-sm rounded-xl border border-[#d7b264]/35 bg-[#071813] text-[#f5f1e8] placeholder:text-[#8ba092] focus:outline-none focus:border-[#f2d289]"
+                className="w-full sm:w-64 ps-9 pe-3 py-2 text-sm rounded-xl border border-[#fae39c]/32 bg-[#071f18]/86 text-[#f5f1e8] placeholder:text-[#8ba092] focus:outline-none focus:border-[#f2d289]"
               />
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#071813] border border-[#d7b264]/30 self-start">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#fae39c]/28 self-start">
               {(
                 [
                   { id: 'all', label: t.filterAll },
@@ -275,7 +286,7 @@ export const QuranIndexView: React.FC<QuranIndexViewProps> = ({
                 max={604}
                 value={pageInput}
                 onChange={(e) => setPageInput(e.target.value)}
-                className="w-24 px-3 py-2 text-sm rounded-xl border border-[#d7b264]/35 bg-[#071813] text-[#fae7a5] text-center font-bold tabular-nums focus:outline-none focus:border-[#f2d289]"
+                className="w-24 px-3 py-2 text-sm rounded-xl border border-[#fae39c]/32 bg-[#071f18]/86 text-[#fae7a5] text-center font-bold tabular-nums focus:outline-none focus:border-[#f2d289]"
               />
               <button
                 type="submit"

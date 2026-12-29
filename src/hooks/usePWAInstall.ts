@@ -5,6 +5,8 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+export type IOSBrowserKind = 'safari' | 'chrome' | 'edge' | 'firefox' | 'inapp';
+
 let cachedDeferredPrompt: BeforeInstallPromptEvent | null = null;
 const promptListeners = new Set<(ev: BeforeInstallPromptEvent | null) => void>();
 
@@ -21,16 +23,29 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function detectIOSBrowser(uaLower: string): IOSBrowserKind {
+  if (/fban|fbav|instagram|telegram|whatsapp|snapchat|line\/|wv\b|gsa\//.test(uaLower)) {
+    return 'inapp';
+  }
+  if (/crios\//.test(uaLower)) return 'chrome';
+  if (/edgios\//.test(uaLower)) return 'edge';
+  if (/fxios\//.test(uaLower)) return 'firefox';
+  return 'safari';
+}
+
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
     () => cachedDeferredPrompt
   );
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isIPad, setIsIPad] = useState(false);
+  const [iosBrowser, setIOSBrowser] = useState<IOSBrowserKind>('safari');
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia('(display-mode: standalone)');
     const checkStandalone = () =>
-      window.matchMedia('(display-mode: standalone)').matches ||
+      mediaQuery.matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
     setIsInstalled(checkStandalone());
@@ -40,12 +55,23 @@ export function usePWAInstall() {
       ua.includes('macintosh') &&
       typeof navigator.maxTouchPoints === 'number' &&
       navigator.maxTouchPoints > 1;
-    setIsIOS(/iphone|ipad|ipod/.test(ua) || isTouchMac);
+    const detectedIPad = /ipad/.test(ua) || isTouchMac;
+    const detectedIOS = /iphone|ipod/.test(ua) || detectedIPad;
+
+    setIsIOS(detectedIOS);
+    setIsIPad(detectedIPad);
+    if (detectedIOS) {
+      setIOSBrowser(detectIOSBrowser(ua));
+    }
 
     const syncPrompt = (ev: BeforeInstallPromptEvent | null) => {
       setDeferredPrompt(ev);
     };
     promptListeners.add(syncPrompt);
+
+    const handleStandaloneChange = () => {
+      setIsInstalled(checkStandalone());
+    };
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
@@ -53,10 +79,16 @@ export function usePWAInstall() {
       setDeferredPrompt(null);
     };
 
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', handleStandaloneChange);
+    }
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
       promptListeners.delete(syncPrompt);
+      if (typeof mediaQuery.removeEventListener === 'function') {
+        mediaQuery.removeEventListener('change', handleStandaloneChange);
+      }
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
@@ -79,6 +111,8 @@ export function usePWAInstall() {
     isInstallable: Boolean(deferredPrompt),
     isInstalled,
     isIOS,
+    isIPad,
+    iosBrowser,
     install,
   };
 }

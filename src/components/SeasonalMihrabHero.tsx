@@ -19,7 +19,7 @@ interface SeasonalMihrabHeroProps {
  * Mihrab photograph with continuous realistic Day/Night lighting, arched
  * window-masked sky/sun/moon/stars, 3 glowing brass lanterns, and warm Quran aura.
  */
-export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
+export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = React.memo(({
   theme,
   realisticSky,
   moonPhaseInfo,
@@ -71,10 +71,11 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
         src={activeMihrabImg}
         alt=""
         aria-hidden="true"
+        decoding="async"
         style={{
           filter: `brightness(${(brightness * 0.42).toFixed(3)}) saturate(${(saturate * 1.1).toFixed(3)})`,
         }}
-        className="hidden sm:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl select-none transition-all duration-1000"
+        className="hidden sm:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-105 blur-md select-none transition-opacity duration-700"
       />
       <div
         aria-hidden="true"
@@ -89,13 +90,14 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
         <img
           src={activeMihrabImg}
           alt={alt}
+          decoding="async"
           referrerPolicy="no-referrer"
           style={{
             filter: `brightness(${brightness.toFixed(3)}) contrast(${contrast.toFixed(3)}) saturate(${saturate.toFixed(3)})${
               isRamadan && nightAmt > 0.25 ? ` hue-rotate(${(-6 * nightAmt).toFixed(1)}deg)` : ''
             }`,
           }}
-          className="absolute inset-0 w-full h-full object-cover object-[50%_54%] select-none transition-all duration-1000"
+          className="absolute inset-0 w-full h-full object-cover object-[50%_54%] select-none transition-[filter] duration-700"
         />
 
         {/* Nocturnal Ambient Glaze (Smoothly Darkens Walls & Marble At Dusk/Night Without Losing Detail) */}
@@ -245,7 +247,7 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
                     animationDelay: st.delay,
                     animationDuration: st.dur,
                   }}
-                  className="hero-real-star mix-blend-screen absolute rounded-full"
+                  className="hero-real-star absolute rounded-full"
                 />
               ))}
             </div>
@@ -320,7 +322,7 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
                   ? 'radial-gradient(circle, rgba(255,224,132,0.74) 0%, rgba(245,158,11,0.34) 44%, transparent 76%)'
                   : 'radial-gradient(circle, rgba(255,238,164,0.8) 0%, rgba(245,180,58,0.36) 44%, transparent 76%)',
               }}
-              className={`royal-lantern-light mix-blend-screen rounded-full blur-xl ${lantern.halo}`}
+              className={`royal-lantern-light rounded-full ${lantern.halo}`}
             />
             <div
               style={{
@@ -328,7 +330,7 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
                 background:
                   'radial-gradient(circle, rgba(255,253,235,0.96) 0%, rgba(253,212,78,0.58) 50%, transparent 80%)',
               }}
-              className={`royal-candle-core mix-blend-screen absolute rounded-full blur-[4px] ${lantern.core}`}
+              className={`royal-candle-core absolute rounded-full ${lantern.core}`}
             />
           </div>
         ))}
@@ -340,11 +342,11 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
             left: '49.5%',
             top: '80.5%',
             background: isRamadan
-              ? 'radial-gradient(ellipse, rgba(255,238,168,0.48) 0%, rgba(45,212,191,0.14) 50%, transparent 76%)'
-              : 'radial-gradient(ellipse, rgba(255,244,186,0.54) 0%, rgba(250,204,92,0.2) 52%, transparent 78%)',
+              ? 'radial-gradient(ellipse, rgba(255,238,168,0.42) 0%, rgba(45,212,191,0.12) 48%, transparent 74%)'
+              : 'radial-gradient(ellipse, rgba(255,244,186,0.48) 0%, rgba(250,204,92,0.18) 50%, transparent 76%)',
             opacity: isDayMode ? 0.55 : 0.96,
           }}
-          className="royal-emblem-pulse mix-blend-screen pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-44 sm:w-52 h-24 rounded-full blur-2xl transition-opacity duration-1000"
+          className="royal-emblem-pulse pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-44 sm:w-52 h-24 rounded-full transition-opacity duration-700"
         />
 
         {/* Delicate Floating Golden Motes Rising Over the Quran & Beneath the Main Lantern */}
@@ -419,4 +421,6 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = ({
       </div>
     </div>
   );
-};
+});
+
+SeasonalMihrabHero.displayName = 'SeasonalMihrabHero';

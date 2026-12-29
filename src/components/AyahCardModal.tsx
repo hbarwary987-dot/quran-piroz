@@ -167,19 +167,19 @@ export const AyahCardModal: React.FC<AyahCardModalProps> = ({ ayah, lang, t, onC
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-[#071510] border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer shrink-0"
             aria-label={t.close}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#c8a951]/35 bg-[#061511]">
+        <div className="overflow-hidden rounded-2xl border border-[#c8a951]/35 bg-[#051812]/90">
           <canvas ref={canvasRef} className="w-full h-auto block" />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#071510] border border-[#c8a951]/30">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30">
             {(['parchment', 'emerald', 'obsidian'] as const).map((styleId) => (
               <button
                 key={styleId}

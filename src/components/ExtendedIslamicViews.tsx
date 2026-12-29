@@ -50,6 +50,7 @@ import {
   triggerNativeAdhanTestNotification,
 } from '../services/nativeAdhanScheduler';
 import { FiqhBookReaderView } from './FiqhBookReaderView';
+import { SectionEmblem } from './SectionEmblem';
 
 // ==================================================
 // #3: WUDU & PRAYER GUIDE VIEW (Badini + Human Voice)
@@ -103,9 +104,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
         />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-sky-300 to-sky-500 text-[#061824] shadow-[0_6px_20px_rgba(56,189,248,0.26)] flex items-center justify-center shrink-0">
-              <Droplets className="w-6 h-6" />
-            </div>
+            <SectionEmblem id="wudu_prayer" sizeClassName="w-12 h-12 sm:w-[52px] sm:h-[52px]" />
             <div className="min-w-0">
               <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f8f3e3] leading-snug">
                 ڕێبەرێ دەستنڤێژ و نڤێژکرنێ
@@ -119,7 +118,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071813]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e261e] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-4 h-4" />
             <span>سەرەکی</span>
@@ -128,7 +127,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
       </div>
 
       {/* Sub-Tabs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[#071510] border border-sky-400/25">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[#071f18]/86 border border-[#fae39c]/28">
         <button
           type="button"
           onClick={() => setTab('wudu')}
@@ -184,7 +183,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                         className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                           done
                             ? 'bg-sky-400 border-sky-300 text-[#051822]'
-                            : 'bg-[#071510] border-sky-400/40 text-transparent'
+                            : 'bg-[#071f18]/86 border-sky-400/40 text-transparent'
                         }`}
                       >
                         <Check className="w-4 h-4" />
@@ -208,7 +207,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                         className={`inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl border text-xs font-bold cursor-pointer transition-colors shrink-0 ${
                           isPlaying
                             ? 'gold-cta border-[#efd077]'
-                            : 'bg-[#071510] border-sky-400/35 text-sky-200 hover:border-sky-300'
+                            : 'bg-[#071f18]/86 border-sky-400/35 text-sky-200 hover:border-sky-300'
                         }`}
                       >
                         {isPlaying ? (
@@ -226,12 +225,14 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                   </p>
 
                   {step.arabic && (
-                    <p
-                      dir="rtl"
-                      className="font-quran font-normal text-xl sm:text-2xl text-[#fae6a2] bg-[#061511]/90 px-4 py-3.5 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
-                    >
-                      {step.arabic}
-                    </p>
+                    <div className="ivory-reading-sheet rounded-2xl px-4 py-3.5 text-center">
+                      <p
+                        dir="rtl"
+                        className="font-quran font-normal text-xl sm:text-2xl text-[#0e2a20] leading-loose"
+                      >
+                        {step.arabic}
+                      </p>
+                    </div>
                   )}
                 </div>
               );
@@ -277,7 +278,7 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                       className={`inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
                         isPlaying
                           ? 'gold-cta border-[#efd077]'
-                          : 'bg-[#071510] border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077]'
+                          : 'bg-[#071f18]/86 border-[#c8a951]/30 text-[#efd077] hover:border-[#efd077]'
                       }`}
                     >
                       {isPlaying ? (
@@ -295,12 +296,14 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                 </p>
 
                 {step.arabic && (
-                  <p
-                    dir="rtl"
-                    className="font-quran font-normal text-xl sm:text-2xl text-[#fae6a2] bg-[#061511]/90 px-4 py-3.5 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
-                  >
-                    {step.arabic}
-                  </p>
+                  <div className="ivory-reading-sheet rounded-2xl px-4 py-3.5 text-center">
+                    <p
+                      dir="rtl"
+                      className="font-quran font-normal text-xl sm:text-2xl text-[#0e2a20] leading-loose"
+                    >
+                      {step.arabic}
+                    </p>
+                  </div>
                 )}
               </div>
             );
@@ -320,15 +323,15 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
                   <span className="text-xs font-semibold text-[#9eb2a5]">{row.timeNoteKu}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <div className="bg-[#071510] px-3.5 py-2.5 rounded-xl border border-[#c8a951]/20">
+                  <div className="bg-[#071f18]/86 px-3.5 py-2.5 rounded-xl border border-[#fae39c]/24">
                     <span className="text-[#9eb2a5]">سوننەتا بەری فەرزی: </span>
                     <span className="text-white font-bold">{row.sunnahBefore}</span>
                   </div>
-                  <div className="bg-[#0e2a20] px-3.5 py-2.5 rounded-xl border border-[#efd077]/45">
+                  <div className="bg-[#0e2e23]/92 px-3.5 py-2.5 rounded-xl border border-[#efd077]/50">
                     <span className="text-[#efd077] font-bold">فەرز: </span>
                     <span className="text-white font-bold">{row.fard}</span>
                   </div>
-                  <div className="bg-[#071510] px-3.5 py-2.5 rounded-xl border border-[#c8a951]/20">
+                  <div className="bg-[#071f18]/86 px-3.5 py-2.5 rounded-xl border border-[#fae39c]/24">
                     <span className="text-[#9eb2a5]">سوننەتا پشتی فەرزی: </span>
                     <span className="text-white font-bold">{row.sunnahAfter}</span>
                   </div>
@@ -345,12 +348,14 @@ export const WuduPrayerGuideView: React.FC<{ onBack: () => void }> = ({ onBack }
               <p className="text-xs text-[#dce5df] leading-relaxed">
                 ل رەکعەتا دویماهیێ یا نڤێژا وترێ پشتی ڕابوون ژ ڕکوعێ (ل مەزهەبێ شافعی و حەنبەلی) یان بەری ڕکوعێ (ل حەنەفی) دەستان بلند دکەی و ئەڤێ دوعایێ دبێژی:
               </p>
-              <p
-                dir="rtl"
-                className="font-quran text-lg sm:text-xl text-[#fae6a2] bg-[#061511]/90 p-4 rounded-2xl border border-[#c8a951]/20 leading-loose text-center"
-              >
-                اللَّهُمَّ اهْدِنِي فِيمَنْ هَدَيْتَ، وَعَافِنِي فِيمَنْ عَافَيْتَ، وَتَوَلَّنِي فِيمَنْ تَوَلَّيْتَ، وَبَارِكْ لِي فِيمَا أَعْطَيْتَ، وَقِنِي شَرَّ مَا قَضَيْتَ، إِنَّكَ تَقْضِي وَلَا يُقْضَىٰ عَلَيْكَ
-              </p>
+              <div className="ivory-reading-sheet rounded-2xl p-4 text-center">
+                <p
+                  dir="rtl"
+                  className="font-quran text-lg sm:text-xl text-[#0e2a20] leading-loose"
+                >
+                  اللَّهُمَّ اهْدِنِي فِيمَنْ هَدَيْتَ، وَعَافِنِي فِيمَنْ عَافَيْتَ، وَتَوَلَّنِي فِيمَنْ تَوَلَّيْتَ، وَبَارِكْ لِي فِيمَا أَعْطَيْتَ، وَقِنِي شَرَّ مَا قَضَيْتَ، إِنَّكَ تَقْضِي وَلَا يُقْضَىٰ عَلَيْكَ
+                </p>
+              </div>
             </div>
 
             <div className="emerald-card rounded-3xl p-5 space-y-3">
@@ -537,7 +542,7 @@ export const IbadahTrackerView: React.FC<{ onBack: () => void }> = ({ onBack }) 
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071813]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e261e] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e2d23] transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-4 h-4" />
             <span>سەرەکی</span>
@@ -565,7 +570,7 @@ export const IbadahTrackerView: React.FC<{ onBack: () => void }> = ({ onBack }) 
             value={percent}
             max={100}
             aria-label="ڕێژەیا تەمامکرنا عیبادەتان"
-            className="w-full h-2 rounded-full overflow-hidden bg-[#071510] accent-emerald-400 [&::-webkit-progress-bar]:bg-[#071510] [&::-webkit-progress-value]:bg-emerald-400 [&::-moz-progress-bar]:bg-emerald-400"
+            className="w-full h-2.5 rounded-full overflow-hidden bg-[#051812]/90 accent-[#e4ba5a] [&::-webkit-progress-bar]:bg-[#051812]/90 [&::-webkit-progress-value]:bg-[#e4ba5a] [&::-moz-progress-bar]:bg-[#e4ba5a]"
           />
         </div>
 
@@ -581,7 +586,7 @@ export const IbadahTrackerView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                 className={`py-2 px-1 rounded-xl text-center border transition-colors cursor-pointer ${
                   active
                     ? 'gold-cta border-[#efd077]'
-                    : 'bg-[#071510]/85 border-white/10 text-[#c8d4cc] hover:border-[#c8a951]/40'
+                    : 'bg-[#071f18]/84 border-white/10 text-[#c8d4cc] hover:border-[#c8a951]/40'
                 }`}
               >
                 <p className="text-[10px] font-bold truncate">{d.label}</p>
@@ -614,7 +619,7 @@ export const IbadahTrackerView: React.FC<{ onBack: () => void }> = ({ onBack }) 
                       className={`w-full text-start p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
                         checked
                           ? 'bg-[#103324] border-emerald-400/55 text-white'
-                          : 'bg-[#071510]/80 border-white/10 text-[#dce5df] hover:border-[#c8a951]/40'
+                          : 'bg-[#071f18]/80 border-white/10 text-[#dce5df] hover:border-[#c8a951]/40'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -775,7 +780,7 @@ export const NotificationsSettingsView: React.FC<{
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071813]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e261e] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e2d23] transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowRight className="w-4 h-4" />
               <span>سەرەکی</span>
@@ -824,7 +829,7 @@ export const NotificationsSettingsView: React.FC<{
                   const mId = localStorage.getItem('quran_muezzin') || 'ahmad-alnufais';
                   triggerNativeAdhanTestNotification('نڤێژ', mId).catch(() => null);
                 }}
-                className="px-4 min-h-[40px] rounded-xl bg-[#071510] border border-emerald-400/40 text-xs font-bold text-emerald-200 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
+                className="px-4 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-emerald-400/40 text-xs font-bold text-emerald-200 hover:border-emerald-300 cursor-pointer whitespace-nowrap"
               >
                 تاقیکرنا بانگێ ئەندرۆید (٣ چرکە)
               </button>
@@ -837,7 +842,7 @@ export const NotificationsSettingsView: React.FC<{
                   'سیستەمێ ئاگادارکرنا بانگ و زیکران ب دروستی کار دکەت.'
                 )
               }
-              className="px-4 min-h-[40px] rounded-xl bg-[#071510] border border-[#c8a951]/35 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
+              className="px-4 min-h-[40px] rounded-xl bg-[#071f18]/86 border border-[#c8a951]/35 text-xs font-bold text-[#efd077] hover:border-[#efd077] cursor-pointer whitespace-nowrap"
             >
               تاقیکرنا ئاگادارکەری
             </button>
@@ -851,7 +856,7 @@ export const NotificationsSettingsView: React.FC<{
           <h2 className="font-amiri text-lg sm:text-xl font-bold text-[#f2d289]">
             ئاگادارکەرێ پێنج نڤێژان
           </h2>
-          <div className="flex flex-wrap items-center gap-1 bg-[#071510] p-1 rounded-xl border border-[#c8a951]/25">
+          <div className="flex flex-wrap items-center gap-1 bg-[#071f18]/86 p-1 rounded-xl border border-[#c8a951]/25">
             {([0, 5, 10] as const).map((mins) => (
               <button
                 key={mins}
@@ -889,7 +894,7 @@ export const NotificationsSettingsView: React.FC<{
                 className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                   enabled
                     ? 'bg-[#103324] border-emerald-400/50 text-white'
-                    : 'bg-[#071510]/85 border-white/10 text-[#9eb2a5]'
+                    : 'bg-[#071f18]/84 border-white/10 text-[#9eb2a5]'
                 }`}
               >
                 <div className="text-start">
@@ -921,7 +926,7 @@ export const NotificationsSettingsView: React.FC<{
             <span>ئاگادارکەرێن زیکران و ڕۆژا ئەینی</span>
           </h2>
 
-          <div className="flex items-center gap-1 bg-[#071510] p-1 rounded-xl border border-[#c8a951]/25">
+          <div className="flex items-center gap-1 bg-[#071f18]/86 p-1 rounded-xl border border-[#c8a951]/25">
             <button
               type="button"
               onClick={() => updateSettings({ ...settings, azkarScheduleMode: 'prayer' })}
@@ -948,7 +953,7 @@ export const NotificationsSettingsView: React.FC<{
         </div>
 
         <div className="space-y-3">
-          <div className="p-4 rounded-2xl bg-[#071510] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs sm:text-sm font-bold text-white">زکرێ سپێدەهیان</p>
               <p className="text-[11px] text-[#9eb2a5] mt-0.5">
@@ -1007,7 +1012,7 @@ export const NotificationsSettingsView: React.FC<{
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#071510] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs sm:text-sm font-bold text-white">زکرێ ئێڤاران</p>
               <p className="text-[11px] text-[#9eb2a5] mt-0.5">
@@ -1066,7 +1071,7 @@ export const NotificationsSettingsView: React.FC<{
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#071510] border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/20 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-xs sm:text-sm font-bold text-white">
                 ڕۆژا ئەینی: سوورەتا الكهف و سڵاڤەت
@@ -1269,9 +1274,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         />
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl gold-cta flex items-center justify-center shrink-0">
-              <Trophy className="w-6 h-6 text-[#171003]" />
-            </div>
+            <SectionEmblem id="quiz" sizeClassName="w-12 h-12 sm:w-[52px] sm:h-[52px]" />
             <div className="min-w-0">
               <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f8f3e3] leading-snug">
                 پێشبڕکێ و تاقیکرنا ئایینی
@@ -1285,7 +1288,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071813]/90 border border-[#c8a951]/40 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#f2d289] hover:bg-[#0e261e] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowRight className="w-4 h-4" />
             <span>سەرەکی</span>
@@ -1293,14 +1296,14 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
 
         {/* Clean Unboxed KPI Bar */}
-        <div className="relative grid grid-cols-2 gap-3 pt-3 border-t border-[#c8a951]/20">
-          <div className="bg-[#071510]/85 rounded-2xl px-4 py-2.5 border border-[#c8a951]/20">
+        <div className="relative grid grid-cols-2 gap-3 pt-3 border-t border-[#fae39c]/22">
+          <div className="bg-[#071f18]/86 rounded-2xl px-4 py-2.5 border border-[#fae39c]/24">
             <p className="text-[11px] text-[#9eb2a5]">باشترین ئەنجام</p>
             <p className="font-mono-num text-lg font-bold text-[#efd077] tabular-nums">
               {stats.bestPct}٪
             </p>
           </div>
-          <div className="bg-[#071510]/85 rounded-2xl px-4 py-2.5 border border-emerald-400/25">
+          <div className="bg-[#071f18]/86 rounded-2xl px-4 py-2.5 border border-emerald-400/28">
             <p className="text-[11px] text-[#9eb2a5]">کۆمێ بەرسڤێن ڕاست</p>
             <p className="font-mono-num text-lg font-bold text-emerald-300 tabular-nums">
               {stats.totalCorrect} / {stats.totalAnswered}
@@ -1320,7 +1323,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               className={`px-3.5 min-h-[38px] rounded-xl text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
                 catFilter === c
                   ? 'gold-cta'
-                  : 'bg-[#071510] border border-[#c8a951]/25 text-[#c8d4cc] hover:text-white'
+                  : 'bg-[#071f18]/86 border border-[#c8a951]/25 text-[#c8d4cc] hover:text-white'
               }`}
             >
               {catLabels[c]} <span className="tabular-nums opacity-80">({catCounts[c]})</span>
@@ -1338,7 +1341,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 className={`px-3 min-h-[36px] rounded-lg text-xs font-bold cursor-pointer transition-colors whitespace-nowrap ${
                   diffFilter === d
                     ? 'bg-emerald-500 text-[#07140d]'
-                    : 'bg-[#071510] border border-white/10 text-[#9eb2a5] hover:text-white'
+                    : 'bg-[#071f18]/86 border border-white/10 text-[#9eb2a5] hover:text-white'
                 }`}
               >
                 {diffLabels[d]}
@@ -1356,7 +1359,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 className={`px-2.5 min-h-[34px] rounded-lg text-[11px] font-bold cursor-pointer transition-colors tabular-nums whitespace-nowrap ${
                   roundSize === sz
                     ? 'bg-[#c8a951]/30 border border-[#efd077]/60 text-[#fae39c]'
-                    : 'bg-[#071510] border border-white/10 text-[#9eb2a5] hover:text-white'
+                    : 'bg-[#071f18]/86 border border-white/10 text-[#9eb2a5] hover:text-white'
                 }`}
               >
                 {sz === 'all' ? `هەمی (${filteredCount})` : sz}
@@ -1417,7 +1420,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 value={index + 1}
                 max={pool.length}
                 aria-label="پێشڤەچوونا تاقیکرنێ"
-                className="w-full h-1.5 rounded-full overflow-hidden bg-[#071510] accent-[#d7b264] [&::-webkit-progress-bar]:bg-[#071510] [&::-webkit-progress-value]:bg-[#e4ba5a] [&::-moz-progress-bar]:bg-[#e4ba5a]"
+                className="w-full h-1.5 rounded-full overflow-hidden bg-[#071f18]/86 accent-[#d7b264] [&::-webkit-progress-bar]:bg-[#071f18]/86 [&::-webkit-progress-value]:bg-[#e4ba5a] [&::-moz-progress-bar]:bg-[#e4ba5a]"
               />
             </div>
 
@@ -1444,14 +1447,14 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 const isSelected = selectedOpt === idx;
                 const isCorrect = idx === current.correctIndex;
                 let cls =
-                  'bg-[#071510]/90 border-white/15 text-[#e8efe9] hover:border-[#c8a951]/50';
+                  'bg-[#071f18]/88 border-white/15 text-[#e8efe9] hover:border-[#c8a951]/50';
                 if (selectedOpt !== null) {
                   if (isCorrect) {
                     cls = 'bg-[#103824] border-emerald-400 text-white font-bold';
                   } else if (isSelected) {
                     cls = 'bg-rose-950/60 border-rose-400 text-rose-100';
                   } else {
-                    cls = 'bg-[#071510]/50 border-white/5 text-[#7f9387]';
+                    cls = 'bg-[#071f18]/55 border-white/5 text-[#7f9387]';
                   }
                 }
                 return (
@@ -1473,7 +1476,7 @@ export const AdultQuizView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
             {selectedOpt !== null && (
               <div className="space-y-3 pt-3 border-t border-[#c8a951]/20">
-                <div className="bg-[#071510] p-4 rounded-2xl border border-[#c8a951]/25 space-y-2">
+                <div className="bg-[#071f18]/86 p-4 rounded-2xl border border-[#c8a951]/25 space-y-2">
                   <p className="text-xs sm:text-sm text-[#dce5df] leading-relaxed">
                     <span className="text-[#efd077] font-bold">✦ شرۆڤە: </span>
                     {current.explanationKu}

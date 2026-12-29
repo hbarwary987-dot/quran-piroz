@@ -367,7 +367,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
                 onChange={(e) => onChangeReciter(e.target.value)}
                 aria-label="ھەلبژارتنا قورئان خوینی"
                 dir="rtl"
-                className="w-full sm:w-auto max-w-full min-w-0 h-10 px-3 rounded-xl border border-[#c8a951]/45 bg-[#071811] text-xs font-medium text-[#f4f1e8] cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto max-w-full min-w-0 h-10 px-3 rounded-xl border border-[#c8a951]/45 bg-[#071f18]/86 text-xs font-medium text-[#f4f1e8] cursor-pointer disabled:opacity-60"
               >
                 {RECITERS.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -393,19 +393,19 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
 
             {/* Live Readiness Summary */}
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-1.5">
+              <div className="rounded-xl bg-[#071f18]/86 border border-[#c8a951]/20 py-2 px-1.5">
                 <p className="text-[11px] text-[#a7b6ad]">قورئان و تەفسیر و حفظ</p>
                 <p className="text-xs sm:text-sm font-bold text-[#fae7a5] mt-0.5 tabular-nums">
                   {isFullMushafReady ? '٦٠٤ / ٦٠٤ ✓' : `${pagesCount} / ٦٠٤`}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#071510]/90 border border-[#c8a951]/20 py-2 px-1.5">
+              <div className="rounded-xl bg-[#071f18]/86 border border-[#c8a951]/20 py-2 px-1.5">
                 <p className="text-[11px] text-[#a7b6ad]">دەنگێ قاری</p>
                 <p className="text-xs sm:text-sm font-bold text-[#fae7a5] mt-0.5 tabular-nums">
                   {isAllSurahsAudioReady ? '١١٤ / ١١٤ ✓' : `${downloadedForReciter.size} / ١١٤`}
                 </p>
               </div>
-              <div className={`rounded-xl bg-[#071510]/90 border py-2 px-1.5 ${includeWordPen || wordPenSurahsCount >= 114 ? 'border-[#c8a951]/20' : 'border-[#c8a951]/10 opacity-75'}`}>
+              <div className={`rounded-xl bg-[#071f18]/86 border py-2 px-1.5 ${includeWordPen || wordPenSurahsCount >= 114 ? 'border-[#c8a951]/20' : 'border-[#c8a951]/10 opacity-75'}`}>
                 <p className="text-[11px] text-[#a7b6ad]">
                   {includeWordPen || wordPenSurahsCount >= 114 ? 'قەلەمێ پەیڤ ب پەیڤ' : 'قەلەم (ئارەزوومەندانە)'}
                 </p>
@@ -463,7 +463,7 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
           </section>
 
           {/* Section 1: Mushaf + Badini Tafsir + Hifz Data Only */}
-          <section className="rounded-2xl bg-[#071510] border border-[#c8a951]/35 p-4 space-y-3">
+          <section className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/35 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <BookOpen className="w-5 h-5 text-[#efd077] shrink-0" />

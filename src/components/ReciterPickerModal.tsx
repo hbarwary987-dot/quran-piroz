@@ -155,7 +155,7 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
                       className={`w-8 h-8 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ${
                         active
                           ? 'bg-[#1a1306]/15 text-[#1c1405]'
-                          : 'bg-[#071813] border border-[#d7b264]/30 text-[#efd077]'
+                          : 'bg-[#071f18]/86 border border-[#d7b264]/30 text-[#efd077]'
                       }`}
                     >
                       {toArabicIndicNumber(idx + 1)}
@@ -175,7 +175,7 @@ export const ReciterPickerModal: React.FC<ReciterPickerModalProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold shrink-0 inline-flex items-center gap-1 ${
                       active
                         ? 'bg-[#1c1405]/15 text-[#1c1405]'
-                        : 'bg-[#071813] border border-[#d7b264]/25 text-[#efd077]'
+                        : 'bg-[#071f18]/86 border border-[#d7b264]/25 text-[#efd077]'
                     }`}
                   >
                     {active ? (

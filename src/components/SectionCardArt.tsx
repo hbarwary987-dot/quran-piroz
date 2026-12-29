@@ -237,6 +237,21 @@ const ScenicVectorArt: React.FC<{ id: AppTab }> = ({ id }) => {
   );
 };
 
+const cardArtCache: HTMLImageElement[] = [];
+let cardArtPreloaded = false;
+
+export function preloadCardArtwork(): void {
+  if (cardArtPreloaded || typeof Image === 'undefined') return;
+  cardArtPreloaded = true;
+  for (const src of Object.values(CARD_IMAGE_MAP)) {
+    if (!src) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    cardArtCache.push(img);
+  }
+}
+
 export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
   id,
   title,
@@ -263,7 +278,7 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
         <img
           src={imgSrc}
           alt={title}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
@@ -275,62 +290,23 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
         </div>
       )}
 
-      {/* Subtle Warm Vignette & Measured Bottom Edge Melt */}
+      {/* Subtle Warm Vignette & Measured Horizon Melt */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/20 to-black/20"
+        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#051812] via-[#051812]/22 to-black/10"
       />
 
-      {/* Micro-Filigree Islamic Gold Border Overlay (Leaves artwork untouched) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
-        {/* Crisp inner hairline rim */}
-        <div
-          className={`absolute inset-[4px] rounded-[14px] border transition-colors duration-200 ${
-            ignited
-              ? 'border-[#fff3c4]/85'
-              : 'border-[#fae39c]/42 group-hover:border-[#fff3c4]/72'
-          }`}
-        />
-        {/* 4 crisp miniature Islamic gold corner filigree ornaments (inset clear of card radius, zero GPU filter) */}
-        {[
-          'top-[6px] left-[6px]',
-          'top-[6px] right-[6px] -scale-x-100',
-          'bottom-[6px] left-[6px] -scale-y-100',
-          'bottom-[6px] right-[6px] -scale-x-100 -scale-y-100',
-        ].map((pos, idx) => (
-          <svg
-            key={idx}
-            viewBox="0 0 24 24"
-            fill="none"
-            className={`absolute ${pos} w-4 h-4 sm:w-[18px] sm:h-[18px] transition-colors duration-200 ${
-              ignited
-                ? 'text-[#fff6d1]'
-                : 'text-[#fae099]/92 group-hover:text-[#fff6d1]'
-            }`}
-          >
-            <path
-              d="M1.5 16V6.5C1.5 3.74 3.74 1.5 6.5 1.5H16"
-              stroke="currentColor"
-              strokeWidth="1.45"
-              strokeLinecap="round"
-            />
-            <path
-              d="M4.2 12V7.2C4.2 5.54 5.54 4.2 7.2 4.2H12"
-              stroke="currentColor"
-              strokeWidth="0.85"
-              strokeOpacity="0.82"
-              strokeLinecap="round"
-            />
-            <polygon
-              points="7.2,5.6 8.8,7.2 7.2,8.8 5.6,7.2"
-              fill="currentColor"
-              fillOpacity="0.92"
-            />
-            <circle cx="16" cy="1.5" r="1.05" fill="currentColor" fillOpacity="0.95" />
-            <circle cx="1.5" cy="16" r="1.05" fill="currentColor" fillOpacity="0.95" />
-          </svg>
-        ))}
-      </div>
+      {/* Specular Top Satin Sheen & Subtle Ignited Halo (Compositor-only opacity) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-30 shadow-[inset_0_1px_0_rgba(255,248,214,0.22)]"
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-30 shadow-[inset_0_1px_0_rgba(255,248,214,0.65),inset_0_0_24px_rgba(250,224,140,0.22)] transition-opacity duration-200 ${
+          ignited ? 'opacity-100' : 'opacity-0 group-hover:opacity-45'
+        }`}
+      />
     </div>
   );
 });

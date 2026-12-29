@@ -1790,7 +1790,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 }}
                 aria-label="لیستا سورەتان"
                 dir="rtl"
-                className="min-w-0 w-full h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
+                className="min-w-0 w-full h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071f18]/88 text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
               >
                 {SURAHS.map((s) => (
                   <option key={s.number} value={s.number}>
@@ -1813,7 +1813,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 onChange={(e) => onChangeReciter(e.target.value)}
                 aria-label="لیستا قورئان خوینان"
                 dir="rtl"
-                className="min-w-0 w-full h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071813] text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
+                className="min-w-0 w-full h-10 px-3 rounded-xl border border-[#d7b264]/35 bg-[#071f18]/88 text-xs sm:text-[13px] font-semibold text-[#faecc1] truncate cursor-pointer focus:border-[#f2d289] focus:outline-none"
               >
                 {RECITERS.map((r) => {
                   const recitationType = r.styleAr.startsWith('تجويد') ? 'تجويد' : 'ترتيل';
@@ -1827,7 +1827,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/30 h-10 w-full sm:w-auto shrink-0">
+          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071f18]/88 border border-[#d7b264]/30 h-10 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1857,7 +1857,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2.5 border-t border-[#d7b264]/18">
           {/* Reading Pen Switcher (Word / Ayah / Off) + Continuous Mode */}
           <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 flex-1 sm:flex-initial">
+            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071f18]/88 border border-[#d7b264]/35 h-9 flex-1 sm:flex-initial">
               <span
                 className="inline-flex items-center gap-1 px-2.5 text-[11px] font-bold text-[#f2d289] shrink-0"
                 title="قەلەمێ خاندنێ"
@@ -1894,7 +1894,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                 className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                   continuousWordPen
                     ? 'gold-cta border-[#fae39c]'
-                    : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+                    : 'bg-[#071f18]/88 border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
                 }`}
               >
                 <Repeat className="w-3.5 h-3.5 shrink-0" />
@@ -1906,7 +1906,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
             {/* Mushaf Paper Theme Switcher (کاغەزا مەلەکی / کەڤنا مەلەکی / کاغەزا شەڤێ) */}
             <div
-              className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071813] border border-[#d7b264]/35 h-9 shrink-0"
+              className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[#071f18]/88 border border-[#d7b264]/35 h-9 shrink-0"
               role="group"
               aria-label="ڕەنگێ کاغەزا موسحەفێ"
             >
@@ -1939,7 +1939,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
               className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                 hifzMode
                   ? 'gold-cta border-[#fae39c]'
-                  : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+                  : 'bg-[#071f18]/88 border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
               }`}
             >
               {hifzMode ? (
@@ -1961,7 +1961,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
               className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                 eyeComfortTint > 0
                   ? 'bg-amber-500/25 border-amber-300/70 text-amber-100 shadow-[0_0_14px_-4px_rgba(251,191,36,0.55)]'
-                  : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+                  : 'bg-[#071f18]/88 border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
               }`}
             >
               <Sun className={`w-3.5 h-3.5 shrink-0 ${eyeComfortTint > 0 ? 'text-amber-300' : ''}`} />
@@ -1976,7 +1976,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
 
             {/* Direct Font Size Zoom (-A / +A) */}
             <div
-              className="inline-flex items-center h-9 rounded-xl bg-[#071813] border border-[#d7b264]/35 overflow-hidden shrink-0"
+              className="inline-flex items-center h-9 rounded-xl bg-[#071f18]/88 border border-[#d7b264]/35 overflow-hidden shrink-0"
               role="group"
               aria-label="قەبارەی خەتی"
             >
@@ -2044,7 +2044,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                     className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                       autoAdvancePage
                         ? 'gold-cta border-[#fae39c]'
-                        : 'bg-[#071813] border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
+                        : 'bg-[#071f18]/88 border-[#d7b264]/35 text-[#cbd6cf] hover:text-white'
                     }`}
                   >
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -2083,7 +2083,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
               )}
 
               {penMode === 'word' && (activeWord || wordPenError) && (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#071813] border border-[#d7b264]/35">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#071f18]/88 border border-[#d7b264]/35">
                   {activeWord && (
                     <>
                       <button
@@ -2366,7 +2366,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       } ${
                         Math.abs(touchDragX) >= 24
                           ? 'gold-cta border-[#fae39c]'
-                          : 'bg-[#071813]/90 border-[#d7b264]/45 text-[#fae7a5]'
+                          : 'bg-[#071f18]/92 border-[#d7b264]/45 text-[#fae7a5]'
                       }`}
                     >
                       {touchDragX > 0
@@ -3174,7 +3174,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
                         showBadini
                           ? 'gold-cta'
-                          : 'bg-[#071813] border border-[#c8a951]/30 text-[#c8d4cc]'
+                          : 'bg-[#071f18]/88 border border-[#c8a951]/30 text-[#c8d4cc]'
                       }`}
                     >
                       تەفسیرا م. تەحسین دوسکی
@@ -3185,7 +3185,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
                         showArTafsir
                           ? 'gold-cta'
-                          : 'bg-[#071813] border border-[#c8a951]/30 text-[#c8d4cc]'
+                          : 'bg-[#071f18]/88 border border-[#c8a951]/30 text-[#c8d4cc]'
                       }`}
                     >
                       التفسير الميسر (عەرەبی)
@@ -3193,7 +3193,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   </div>
 
                   {(showBadini || !showArTafsir) && (
-                    <div className="space-y-1.5 rounded-xl bg-[#071813] border border-[#c8a951]/25 p-3">
+                    <div className="space-y-1.5 rounded-xl bg-[#071f18]/88 border border-[#c8a951]/25 p-3">
                       <p className="text-xs font-bold text-[#efd077]">
                         تەفسیرا ساناهی · مامۆستا تەحسین ئیبراهیم دوسکی
                       </p>
@@ -3204,7 +3204,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   )}
 
                   {showArTafsir && (
-                    <div className="space-y-1.5 rounded-xl bg-[#071813] border border-[#c8a951]/25 p-3">
+                    <div className="space-y-1.5 rounded-xl bg-[#071f18]/88 border border-[#c8a951]/25 p-3">
                       <p className="text-xs font-bold text-[#efd077]">
                         التفسير الميسر (عەرەبی)
                       </p>
@@ -3365,7 +3365,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                         showBadini
                           ? 'gold-cta'
-                          : 'bg-[#071813] border border-[#c8a951]/30 text-[#c8d4cc]'
+                          : 'bg-[#071f18]/88 border border-[#c8a951]/30 text-[#c8d4cc]'
                       }`}
                     >
                       تەفسیرا م. تەحسین دوسکی
@@ -3376,7 +3376,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                         showArTafsir
                           ? 'gold-cta'
-                          : 'bg-[#071813] border border-[#c8a951]/30 text-[#c8d4cc]'
+                          : 'bg-[#071f18]/88 border border-[#c8a951]/30 text-[#c8d4cc]'
                       }`}
                     >
                       التفسير الميسر (عەرەبی)
@@ -3384,7 +3384,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   </div>
 
                   {(showBadini || !showArTafsir) && (
-                    <div className="space-y-1.5 rounded-xl bg-[#071813] border border-[#c8a951]/25 p-3.5">
+                    <div className="space-y-1.5 rounded-xl bg-[#071f18]/88 border border-[#c8a951]/25 p-3.5">
                       <p className="text-xs font-bold text-[#efd077]">
                         تەفسیرا ساناهی · مامۆستا تەحسین ئیبراهیم دوسکی
                       </p>
@@ -3395,7 +3395,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   )}
 
                   {showArTafsir && (
-                    <div className="space-y-1.5 rounded-xl bg-[#071813] border border-[#c8a951]/25 p-3.5">
+                    <div className="space-y-1.5 rounded-xl bg-[#071f18]/88 border border-[#c8a951]/25 p-3.5">
                       <p className="text-xs font-bold text-[#efd077]">
                         التفسير الميسر (عەرەبی)
                       </p>
@@ -3506,7 +3506,7 @@ export const SurahReader: React.FC<SurahReaderProps> = ({
                   } ${
                     Math.abs(touchDragX) >= 24
                       ? 'gold-cta border-[#fae39c]'
-                      : 'bg-[#071813]/90 border-[#d7b264]/45 text-[#fae7a5]'
+                      : 'bg-[#071f18]/92 border-[#d7b264]/45 text-[#fae7a5]'
                   }`}
                 >
                   {touchDragX > 0

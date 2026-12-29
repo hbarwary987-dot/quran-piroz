@@ -79,13 +79,13 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
   };
 
   const navBar = (
-    <div className="relative flex items-center w-full max-w-5xl px-1 py-0.5">
+    <div className="relative flex items-center w-full max-w-5xl px-1.5 py-1 rounded-2xl bg-[#071f18]/86 backdrop-blur-md border border-[#fae39c]/24 shadow-[inset_0_1px_0_rgba(255,250,224,0.2),0_12px_28px_-12px_rgba(0,0,0,0.82)]">
       {/* Subtle Desktop Scroll Arrow (Right in RTL = Start) */}
       <button
         type="button"
         onClick={() => scrollStripBy(220)}
         aria-label="خشاندن بۆ ڕاست"
-        className="hidden sm:flex items-center justify-center w-7 h-8 rounded-lg text-[#f6e4b2]/70 hover:text-[#fff9e2] hover:bg-[#58d5b2]/10 transition-colors shrink-0 cursor-pointer"
+        className="hidden sm:flex items-center justify-center w-7 h-8 rounded-lg text-[#f6e4b2]/70 hover:text-[#fff9e2] hover:bg-[#58d5b2]/12 transition-colors shrink-0 cursor-pointer"
       >
         <ChevronRight className="w-4 h-4" />
       </button>
@@ -109,18 +109,18 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
               type="button"
               onClick={() => handleNavClick(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`group relative snap-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-[56px] sm:min-w-0 min-h-[48px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 rounded-xl text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer active:scale-95 ${
+              className={`group relative snap-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-[56px] sm:min-w-0 min-h-[46px] sm:min-h-[38px] px-2.5 sm:px-3 py-1 rounded-xl text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer active:scale-95 ${
                 isActive
-                  ? 'text-[#fff9e2] font-bold'
-                  : 'text-[#d4dfd9]/82 font-medium hover:text-[#fff5d1]'
+                  ? 'bg-gradient-to-b from-[#fff7dc]/16 to-[#d7b264]/08 text-[#fff9e2] font-bold ring-1 ring-[#fae39c]/32 shadow-[inset_0_1px_0_rgba(255,252,235,0.22)]'
+                  : 'text-[#d8e3dc]/82 font-medium hover:text-[#fff5d1] hover:bg-white/[0.04]'
               }`}
             >
               {/* Frame-Free Unified Celestial Pearl Emblem */}
               <span
                 className={`relative flex items-center justify-center shrink-0 transition-transform duration-150 ${
                   isActive
-                    ? 'scale-110 opacity-100'
-                    : 'opacity-82 group-hover:opacity-100 group-hover:scale-105'
+                    ? 'scale-108 opacity-100'
+                    : 'opacity-85 group-hover:opacity-100 group-hover:scale-105'
                 }`}
               >
                 {isBursting && (
@@ -132,18 +132,18 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
                 <SectionEmblem
                   id={item.id}
                   ignited={isBursting || isActive}
-                  sizeClassName="w-[22px] h-[22px] sm:w-[21px] sm:h-[21px]"
+                  sizeClassName="w-[26px] h-[26px] sm:w-[24px] sm:h-[24px]"
                 />
               </span>
 
               <span className="sm:hidden truncate max-w-[70px] leading-tight">{item.shortLabel}</span>
               <span className="hidden sm:inline leading-tight">{item.label}</span>
 
-              {/* Clean Illuminated Ivory-Gold & Soft Teal Active Underline Indicator */}
+              {/* Clean Illuminated Ivory-Gold Bottom Accent Line */}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 inset-x-2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#d7b264]/80 to-transparent"
+                  className="pointer-events-none absolute bottom-0 inset-x-2.5 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#fae39c]/90 to-transparent"
                 />
               )}
             </button>
@@ -156,30 +156,24 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
         type="button"
         onClick={() => scrollStripBy(-220)}
         aria-label="خشاندن بۆ چەپ"
-        className="hidden sm:flex items-center justify-center w-7 h-8 rounded-lg text-[#f6e4b2]/70 hover:text-[#fff9e2] hover:bg-[#58d5b2]/10 transition-colors shrink-0 cursor-pointer"
+        className="hidden sm:flex items-center justify-center w-7 h-8 rounded-lg text-[#f6e4b2]/70 hover:text-[#fff9e2] hover:bg-[#58d5b2]/12 transition-colors shrink-0 cursor-pointer"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-
-      {/* Tapered Fading Ivory-Gold Bottom Hairline (Borderless Dock Signature) */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 inset-x-4 h-px bg-gradient-to-r from-transparent via-[#f6e4b2]/45 to-transparent"
-      />
     </div>
   );
 
   if (variant === 'hero-floating') {
     return (
-      <div className="sticky top-[calc(0.35rem+env(safe-area-inset-top))] z-30 flex justify-center px-2 sm:px-4">
+      <div className="sticky top-[calc(0.4rem+env(safe-area-inset-top))] z-30 flex justify-center px-2 sm:px-4">
         {navBar}
       </div>
     );
   }
 
   return (
-    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#04110e]/96">
-      <div className="max-w-5xl mx-auto px-2 sm:px-6 py-1 flex items-center justify-center">
+    <header className="sticky top-0 z-30 pt-[calc(0.35rem+env(safe-area-inset-top))] pb-1 bg-gradient-to-b from-[#03100c]/96 via-[#03100c]/88 to-transparent">
+      <div className="max-w-5xl mx-auto px-2 sm:px-6 flex items-center justify-center">
         {navBar}
       </div>
     </header>

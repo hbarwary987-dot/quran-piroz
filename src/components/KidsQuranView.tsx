@@ -55,6 +55,7 @@ import {
   getLetterAudioUrl,
 } from '../data/kidsAcademy';
 import { MUSHAF_BISMILLAH } from '../data/i18n';
+import { SectionEmblem } from './SectionEmblem';
 
 function toMadinahSukun(text: string): string {
   return text.replace(/\u0652/g, '\u06E1');
@@ -103,6 +104,7 @@ export interface KidsQuranViewProps {
   isAudioPlaying: boolean;
   onPlayQueue: (ayahs: AyahData[], startIndex: number) => void;
   onTogglePlayPause: () => void;
+  onBack?: () => void;
 }
 
 type AcademyTab = 'surahs' | 'alphabet' | 'qaida' | 'kids_duas' | 'quiz';
@@ -143,6 +145,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   isAudioPlaying,
   onPlayQueue,
   onTogglePlayPause,
+  onBack,
 }) => {
   const juzAmmaSurahs = useMemo(
     () => SURAHS.filter((s) => s.number >= 78 || s.number === 1),
@@ -987,7 +990,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-col sm:items-end gap-2 bg-[#071812]/85 border border-[#c8a951]/25 rounded-2xl p-3">
+            <div className="flex flex-col sm:items-end gap-2 bg-[#071f18]/86 border border-[#c8a951]/25 rounded-2xl p-3">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#efd077]">
                 <Repeat className="w-3.5 h-3.5" />
                 دوبارەکرنا ژبەرکرنێ
@@ -1143,7 +1146,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                           prev.includes(ayah.number) ? prev : [...prev, ayah.number]
                         )
                       }
-                      className="w-full py-6 rounded-2xl bg-[#071812] border border-dashed border-[#d7b264]/45 text-center space-y-1 cursor-pointer hover:border-[#efd077]"
+                      className="w-full py-6 rounded-2xl bg-[#071f18]/86 border border-dashed border-[#d7b264]/45 text-center space-y-1 cursor-pointer hover:border-[#efd077]"
                     >
                       <Eye className="w-5 h-5 text-[#efd077] mx-auto" />
                       <p className="text-xs font-bold text-[#fae7a5]">
@@ -1306,18 +1309,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#215946] to-[#0a231b] border border-[#f2d289]/55 flex items-center justify-center shrink-0 shadow-lg">
-              <svg viewBox="0 0 40 40" className="w-9 h-9" aria-hidden="true">
-                <path
-                  d="M23 7a11 11 0 1 0 10 15.6A9.5 9.5 0 0 1 23 7Z"
-                  fill="#f3d67d"
-                />
-                <polygon
-                  points="29,9 30.8,13 35,13.5 31.8,16.2 32.7,20.5 29,18.2 25.3,20.5 26.2,16.2 23,13.5 27.2,13"
-                  fill="#fae8ab"
-                />
-              </svg>
-            </div>
+            <SectionEmblem id="kids" sizeClassName="w-12 h-12 sm:w-14 sm:h-14" />
             <div>
               <h1 className="font-amiri text-2xl sm:text-3xl font-bold text-[#f4d787]">
                 ئەکادیمیا قورئانێ بۆ زارۆکان
@@ -1328,25 +1320,35 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-4 self-start sm:self-center">
-            <div className="text-center px-3">
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-center">
+            <div className="text-center px-2">
               <p className="text-[11px] text-[#9eb2a5]">سوورەتێن ژبەرکری</p>
               <p className="text-lg font-bold text-white tabular-nums">
                 {memorized.length} / {juzAmmaSurahs.length}
               </p>
             </div>
-            <div className="h-8 w-px bg-[#c8a951]/25" aria-hidden="true" />
+            <div className="h-8 w-px bg-[#fae39c]/25" aria-hidden="true" />
             <div className="px-4 py-2 rounded-2xl gold-cta text-center min-w-[96px]">
               <p className="text-[10px] text-[#1c1405]/85 font-bold">ئەستێرێن من</p>
               <p className="text-lg font-extrabold text-[#1c1405] tabular-nums">
                 ★ {totalStars}
               </p>
             </div>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-2 px-4 min-h-[42px] rounded-xl bg-[#071f18]/86 border border-[#fae39c]/35 text-xs sm:text-sm font-bold text-[#f2d289] hover:border-[#fae39c] hover:bg-[#0d2d23] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ArrowRight className="w-4 h-4" />
+                <span>سەرەکی</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Kids Level Progress & Achievement Medal Row */}
-        <div className="rounded-2xl bg-[#071812]/80 border border-[#c8a951]/25 p-4 space-y-3">
+        <div className="rounded-2xl bg-[#071f18]/84 border border-[#fae39c]/26 p-4 space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-[#efd077]">
               <Trophy className="w-4 h-4" />
@@ -1361,7 +1363,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             value={Math.min(100, Math.max(6, levelInfo.progress))}
             max={100}
             aria-label="پێشکەفتنا زارۆکان"
-            className="w-full h-2.5 rounded-full overflow-hidden appearance-none bg-[#04110d] [&::-webkit-progress-bar]:bg-[#04110d] [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fae6a2] [&::-webkit-progress-value]:to-[#c99230] [&::-moz-progress-bar]:bg-[#e4ba5a]"
+            className="liquid-gold-progress w-full h-2.5 rounded-full overflow-hidden appearance-none [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-gradient-to-l [&::-webkit-progress-value]:from-[#fbe6a2] [&::-webkit-progress-value]:to-[#c99230] [&::-moz-progress-bar]:bg-[#e4ba5a]"
           />
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
@@ -1416,7 +1418,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
       {academyTab === 'surahs' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-[#071812] border border-[#c8a951]/25">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/25">
               {(
                 [
                   { id: 'all', label: `هەمی (${juzAmmaSurahs.length})` },
@@ -1447,7 +1449,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 value={surahQuery}
                 onChange={(e) => setSurahQuery(e.target.value)}
                 placeholder="لێگەڕیان ب ناڤێ سوورەتێ..."
-                className="w-full pr-10 pl-3.5 py-2.5 rounded-2xl bg-[#071812] border border-[#c8a951]/30 text-xs text-white placeholder-[#7f9688] focus:outline-none focus:border-[#efd077]"
+                className="w-full pr-10 pl-3.5 py-2.5 rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/30 text-xs text-white placeholder-[#7f9688] focus:outline-none focus:border-[#efd077]"
               />
             </div>
           </div>
@@ -1520,7 +1522,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors border ${
                       active
                         ? 'gold-cta border-[#efd077]'
-                        : 'bg-[#071812] border-[#1d4534] text-[#c8d4cc] hover:border-[#efd077]/60 hover:text-white'
+                        : 'bg-[#071f18]/86 border-[#1d4534] text-[#c8d4cc] hover:border-[#efd077]/60 hover:text-white'
                     }`}
                   >
                     <SubIcon className="w-3.5 h-3.5 shrink-0" />
@@ -1535,9 +1537,9 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 فێربوویی: {toArabicIndicNumber(practicedLetters.length)} /{' '}
                 {toArabicIndicNumber(ARABIC_LETTERS.length)}
               </span>
-              <div className="w-24 h-2 rounded-full bg-[#04110d] overflow-hidden border border-[#1d4534]">
+              <div className="w-24 h-2 rounded-full bg-[#051812]/90 overflow-hidden border border-[#d7b264]/25">
                 <div
-                  className="h-full bg-gradient-to-l from-[#fae6a2] to-[#c99230] transition-all"
+                  className="h-full liquid-gold-progress transition-all"
                   style={{
                     width: `${Math.max(4, Math.round((practicedLetters.length / ARABIC_LETTERS.length) * 100))}%`,
                   }}
@@ -1561,7 +1563,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer whitespace-nowrap transition-all ${
                         active || isSeqNow
                           ? `${harakatColors[h.id].chip} ${isSeqNow ? 'ring-2 ring-[#fae39c] scale-[1.03]' : ''}`
-                          : 'bg-[#071812] border-[#1d4534] text-[#b4c6bc] hover:text-white'
+                          : 'bg-[#071f18]/86 border-[#1d4534] text-[#b4c6bc] hover:text-white'
                       }`}
                     >
                       {h.label}
@@ -1590,7 +1592,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         type="button"
                         onClick={() => stepSelectedLetter(-1)}
                         aria-label="پیتا بەری"
-                        className="w-10 h-10 rounded-xl bg-[#071812] border border-[#234f36] text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
+                        className="w-10 h-10 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -1598,7 +1600,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleLetterClick(selectedLetter)}
-                        className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-[#071812] border-2 border-[#efd077]/80 hover:border-[#fff3c4] flex flex-col items-center justify-center shadow-inner shrink-0 cursor-pointer group transition-transform active:scale-95"
+                        className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-[#071f18]/86 border-2 border-[#efd077]/80 hover:border-[#fff3c4] flex flex-col items-center justify-center shadow-inner shrink-0 cursor-pointer group transition-transform active:scale-95"
                         title="لێبدە بۆ گوهداریکرنێ"
                       >
                         <span
@@ -1616,7 +1618,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         type="button"
                         onClick={() => stepSelectedLetter(1)}
                         aria-label="پیتا بهێت"
-                        className="w-10 h-10 rounded-xl bg-[#071812] border border-[#234f36] text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
+                        className="w-10 h-10 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-[#efd077] hover:border-[#efd077] flex items-center justify-center cursor-pointer"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
@@ -1643,7 +1645,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="rounded-2xl bg-[#071812]/80 border border-[#d7b264]/25 p-3 space-y-1.5">
+                      <div className="rounded-2xl bg-[#071f18]/82 border border-[#d7b264]/25 p-3 space-y-1.5">
                         <p className="text-xs text-[#e5ded0]">
                           <span className="text-[#9eb2a5]">جهێ دەرکەفتنێ (مەخرەج): </span>
                           <strong className="text-[#efd077]">{selectedLetter.makhrajKu}</strong>
@@ -1670,7 +1672,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                           className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs cursor-pointer transition-colors ${
                             playingExample
                               ? 'gold-cta border-[#fff3c4]'
-                              : 'bg-[#071812] border-[#d7b264]/40 hover:border-[#efd077] text-[#efd077]'
+                              : 'bg-[#071f18]/86 border-[#d7b264]/40 hover:border-[#efd077] text-[#efd077]'
                           }`}
                         >
                           <Volume2 className="w-3.5 h-3.5 shrink-0" />
@@ -1699,7 +1701,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                             className={`py-2 px-1 rounded-2xl border text-center cursor-pointer transition-all ${
                               isActive
                                 ? `${harakatColors[m].chip} ${playingSeqMode === m ? 'ring-2 ring-[#fae39c] scale-[1.03]' : ''}`
-                                : 'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]'
+                                : 'bg-[#071f18]/86 border-[#234f36] text-white hover:border-[#efd077]'
                             }`}
                           >
                             <span dir="rtl" className="block font-quran font-normal text-xl sm:text-2xl leading-tight">
@@ -1726,7 +1728,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       <button
                         type="button"
                         onClick={() => playHarakatSequence(selectedLetter)}
-                        className="flex-1 px-3 py-2.5 rounded-xl bg-[#071812] border border-[#d7b264]/50 hover:border-[#fae7a5] text-xs font-bold text-[#fae7a5] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="flex-1 px-3 py-2.5 rounded-xl bg-[#071f18]/86 border border-[#d7b264]/50 hover:border-[#fae7a5] text-xs font-bold text-[#fae7a5] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                         title="گوهداریکرنا فەتحە و کەسرە و زەممە ب دویڤ ئێک دا"
                       >
                         <Play className="w-3.5 h-3.5" />
@@ -1756,7 +1758,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                       makhrajFilter === mf.id
                         ? 'gold-cta border-transparent'
-                        : 'bg-[#071812] border-[#1d4534] text-[#c8d4cc] hover:border-[#efd077]/50'
+                        : 'bg-[#071f18]/86 border-[#1d4534] text-[#c8d4cc] hover:border-[#efd077]/50'
                     }`}
                   >
                     {mf.label}
@@ -1831,7 +1833,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={() => stepSelectedLetter(-1)}
-                      className="w-9 h-9 rounded-xl bg-[#071812] border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
                       aria-label="پیتا بەری"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -1847,7 +1849,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={() => stepSelectedLetter(1)}
-                      className="w-9 h-9 rounded-xl bg-[#071812] border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
                       aria-label="پیتا بهێت"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -1859,7 +1861,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   {getLetterForms(selectedLetter).map((form) => (
                     <div
                       key={form.key}
-                      className="rounded-2xl bg-[#071812] border border-[#c8a951]/35 p-4 text-center space-y-2"
+                      className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/35 p-4 text-center space-y-2"
                     >
                       <p className="text-[11px] font-bold text-[#9eb2a5]">{form.label}</p>
                       <p className="font-quran font-normal text-5xl text-[#f2d289] py-2 leading-tight">
@@ -1886,7 +1888,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       className={`h-11 rounded-xl font-quran font-normal text-2xl leading-none border cursor-pointer transition-colors ${
                         isSelected
                           ? 'gold-cta border-[#efd077]'
-                          : 'bg-[#071812] border-[#1f4830] text-[#e7efe9] hover:border-[#efd077]/60'
+                          : 'bg-[#071f18]/86 border-[#1f4830] text-[#e7efe9] hover:border-[#efd077]/60'
                       }`}
                     >
                       {item.letter}
@@ -1915,7 +1917,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleLetterClick(selectedLetter)}
-                      className="px-3.5 py-2 rounded-xl bg-[#071812] border border-[#234f36] text-xs font-bold text-[#efd077] hover:border-[#efd077] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-xs font-bold text-[#efd077] hover:border-[#efd077] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                       <span>بێژە</span>
@@ -1923,7 +1925,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowTraceGuide((v) => !v)}
-                      className="px-3.5 py-2 rounded-xl bg-[#071812] border border-[#234f36] text-xs font-bold text-[#c8d4cc] hover:border-[#efd077] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-xs font-bold text-[#c8d4cc] hover:border-[#efd077] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       {showTraceGuide ? (
                         <Eye className="w-3.5 h-3.5 text-[#efd077]" />
@@ -1935,7 +1937,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={resetTraceCanvas}
-                      className="px-3.5 py-2 rounded-xl bg-[#071812] border border-[#234f36] text-xs font-bold text-[#c8d4cc] hover:border-[#efd077] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-xs font-bold text-[#c8d4cc] hover:border-[#efd077] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eraser className="w-3.5 h-3.5 text-rose-300" />
                       <span>پاقژکرن</span>
@@ -2021,7 +2023,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
                           traceLineWidth === sz
                             ? 'gold-cta border-[#efd077]'
-                            : 'bg-[#071812] border-[#234f36] text-[#c8d4cc]'
+                            : 'bg-[#071f18]/86 border-[#234f36] text-[#c8d4cc]'
                         }`}
                       >
                         {sz === 6 ? 'باریک' : sz === 10 ? 'ناڤنجی' : 'ستوور'}
@@ -2033,7 +2035,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={() => stepSelectedLetter(-1)}
-                      className="w-9 h-9 rounded-xl bg-[#071812] border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
                       aria-label="پیتا بەری"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -2054,7 +2056,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     <button
                       type="button"
                       onClick={() => stepSelectedLetter(1)}
-                      className="w-9 h-9 rounded-xl bg-[#071812] border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-[#efd077] flex items-center justify-center cursor-pointer"
                       aria-label="پیتا بهێت"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -2076,7 +2078,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       className={`relative h-11 rounded-xl font-quran font-normal text-2xl leading-none border cursor-pointer transition-colors ${
                         isSelected
                           ? 'gold-cta border-[#efd077]'
-                          : 'bg-[#071812] border-[#1f4830] text-[#e7efe9] hover:border-[#efd077]/60'
+                          : 'bg-[#071f18]/86 border-[#1f4830] text-[#e7efe9] hover:border-[#efd077]/60'
                       }`}
                     >
                       {item.letter}
@@ -2101,10 +2103,10 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   </h2>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
-                  <span className="px-3 py-1 rounded-xl bg-[#071812] border border-[#234f36] text-emerald-300">
+                  <span className="px-3 py-1 rounded-xl bg-[#071f18]/86 border border-[#234f36] text-emerald-300">
                     زنجیرە: {toArabicIndicNumber(gameStreak)} 🔥
                   </span>
-                  <span className="px-3 py-1 rounded-xl bg-[#071812] border border-[#c8a951]/40 text-[#efd077]">
+                  <span className="px-3 py-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/40 text-[#efd077]">
                     خاڵ: {toArabicIndicNumber(gameScore)} ★
                   </span>
                 </div>
@@ -2128,7 +2130,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                       gameModeType === gm.id
                         ? 'gold-cta border-transparent'
-                        : 'bg-[#071812] border-[#234f36] text-[#c8d4cc] hover:border-[#efd077]/60'
+                        : 'bg-[#071f18]/86 border-[#234f36] text-[#c8d4cc] hover:border-[#efd077]/60'
                     }`}
                   >
                     {gm.label}
@@ -2136,7 +2138,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                 ))}
               </div>
 
-              <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/30 p-5 text-center space-y-3">
+              <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/30 p-5 text-center space-y-3">
                 <p className="text-xs sm:text-sm text-[#c8d4cc]">
                   {gameModeType === 'harakat'
                     ? 'گوهێ خۆ بدە دەنگێ حەرەکەتێ و شێوەیێ دروست هەلبژێرە:'
@@ -2162,7 +2164,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     opt.mode === gameTarget.mode;
                   const isPicked = gamePickedIdx === idx;
                   let cardStyle =
-                    'bg-[#071812] border-[#234f36] text-white hover:border-[#efd077]/70';
+                    'bg-[#071f18]/86 border-[#234f36] text-white hover:border-[#efd077]/70';
                   if (gamePickedIdx !== null) {
                     if (isTarget) {
                       cardStyle = 'bg-emerald-600/25 border-emerald-400 text-emerald-200';
@@ -2195,7 +2197,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
               </div>
 
               {gamePickedIdx !== null && (
-                <div className="rounded-2xl bg-[#071812] border border-[#efd077]/45 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-2xl bg-[#071f18]/86 border border-[#efd077]/45 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs sm:text-sm text-[#e6e1d3]">
                     {gameOptions[gamePickedIdx].letterItem.letter ===
                       gameTarget.letterItem.letter &&
@@ -2313,7 +2315,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                           isBlendingThis
                             ? 'gold-cta'
-                            : 'bg-[#071812] border border-[#d7b264]/45 hover:border-[#fae7a5] text-[#fae7a5]'
+                            : 'bg-[#071f18]/86 border border-[#d7b264]/45 hover:border-[#fae7a5] text-[#fae7a5]'
                         }`}
                       >
                         <Play className="w-3.5 h-3.5" />
@@ -2326,7 +2328,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                         className={`px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
                           isMastered
                             ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/55'
-                            : 'bg-[#071812] text-[#9eb2a5] border border-[#234f36] hover:text-white'
+                            : 'bg-[#071f18]/86 text-[#9eb2a5] border border-[#234f36] hover:text-white'
                         }`}
                       >
                         <Star className="w-3 h-3" fill={isMastered ? 'currentColor' : 'none'} />
@@ -2351,7 +2353,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                           className={`min-w-[60px] px-3 py-2 rounded-2xl border text-center transition-all cursor-pointer active:scale-95 ${
                             highlighted
                               ? 'gold-cta border-[#fff3c4] scale-105 shadow-[0_0_16px_rgba(250,227,156,0.5)]'
-                              : 'bg-[#071812] border-[#234f36] hover:border-[#efd077] text-white'
+                              : 'bg-[#071f18]/86 border-[#234f36] hover:border-[#efd077] text-white'
                           }`}
                         >
                           <span className="block font-quran font-normal text-2xl sm:text-3xl leading-tight">
@@ -2406,7 +2408,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
                         isPlayingThisDua
                           ? 'gold-cta'
-                          : 'bg-[#071812] border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
+                          : 'bg-[#071f18]/86 border border-[#c8a951]/35 text-[#efd077] hover:border-[#efd077]'
                       }`}
                       title={isPlayingThisDua ? 'راوەستاندن' : 'گوهداریکرن'}
                     >
@@ -2424,11 +2426,13 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                     </button>
                   </div>
 
-                  <p dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl text-white leading-[2.1]">
-                    {toMadinahSukun(dua.arabic)}
-                  </p>
+                  <div className="ivory-reading-sheet rounded-2xl px-4 py-3 text-center">
+                    <p dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl text-[#0e2a20] leading-[2.05]">
+                      {toMadinahSukun(dua.arabic)}
+                    </p>
+                  </div>
 
-                  <p className="text-xs sm:text-sm text-[#c8d4cc] leading-relaxed">{dua.meaningKu}</p>
+                  <p className="text-xs sm:text-sm text-[#dce5df] leading-relaxed">{dua.meaningKu}</p>
                 </div>
 
                 <button
@@ -2437,7 +2441,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   className={`w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     done
                       ? 'gold-cta'
-                      : 'bg-[#071812] text-[#efd077] border border-[#234f36] hover:border-[#efd077]'
+                      : 'bg-[#071f18]/86 text-[#efd077] border border-[#234f36] hover:border-[#efd077]'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -2474,7 +2478,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
                     quizCategory === cat.id
                       ? 'gold-cta'
-                      : 'bg-[#071812] text-[#c8d4cc] border border-[#234f36] hover:border-[#efd077]/60'
+                      : 'bg-[#071f18]/86 text-[#c8d4cc] border border-[#234f36] hover:border-[#efd077]/60'
                   }`}
                 >
                   {cat.label}
@@ -2511,7 +2515,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </h2>
 
           {currentQuestion.arabicSnippet && (
-            <div className="rounded-2xl bg-[#071812] border border-[#c8a951]/35 p-4 text-center">
+            <div className="rounded-2xl bg-[#071f18]/86 border border-[#c8a951]/35 p-4 text-center">
               <p dir="rtl" className="font-quran font-normal text-2xl sm:text-3xl text-[#f4d787]">
                 ﴿ {toMadinahSukun(currentQuestion.arabicSnippet)} ﴾
               </p>
@@ -2522,7 +2526,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
             {currentQuestion.options.map((opt, idx) => {
               const isPicked = selectedOption === idx;
               const isCorrect = idx === currentQuestion.correctIndex;
-              let btnStyle = 'bg-[#071812] text-white border-[#234f36] hover:border-[#efd077]/60';
+              let btnStyle = 'bg-[#071f18]/86 text-white border-[#234f36] hover:border-[#efd077]/60';
               if (selectedOption !== null) {
                 if (isCorrect) btnStyle = 'bg-emerald-600/30 text-emerald-200 border-emerald-400';
                 else if (isPicked) btnStyle = 'bg-rose-600/30 text-rose-200 border-rose-400';
@@ -2553,7 +2557,7 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </div>
 
           {selectedOption !== null && (
-            <div className="rounded-2xl bg-[#071812] border border-[#efd077]/45 p-4 space-y-3">
+            <div className="rounded-2xl bg-[#071f18]/86 border border-[#efd077]/45 p-4 space-y-3">
               <p className="text-xs sm:text-sm text-[#e6e1d3] leading-relaxed">
                 {selectedOption === currentQuestion.correctIndex ? '★ ' : ''}
                 {renderWithMushafBismillah(currentQuestion.explanationKu)}
