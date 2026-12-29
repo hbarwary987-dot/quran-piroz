@@ -290,21 +290,17 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
         </div>
       )}
 
-      {/* Subtle Warm Vignette & Measured Horizon Melt */}
+      {/* Subtle Natural Bottom Horizon Fade into Deep Velvet Card Tray */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#051812] via-[#051812]/22 to-black/10"
+        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/14 to-transparent"
       />
 
-      {/* Specular Top Satin Sheen & Subtle Ignited Halo (Compositor-only opacity) */}
+      {/* Quiet Focus Highlight on Tap/Hover */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-30 shadow-[inset_0_1px_0_rgba(255,248,214,0.22)]"
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-30 shadow-[inset_0_1px_0_rgba(255,248,214,0.65),inset_0_0_24px_rgba(250,224,140,0.22)] transition-opacity duration-200 ${
-          ignited ? 'opacity-100' : 'opacity-0 group-hover:opacity-45'
+        className={`pointer-events-none absolute inset-0 z-30 bg-gradient-to-b from-[#fff6d6]/12 to-transparent transition-opacity duration-200 ${
+          ignited ? 'opacity-100' : 'opacity-0 group-hover:opacity-35'
         }`}
       />
     </div>

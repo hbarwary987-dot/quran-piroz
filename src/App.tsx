@@ -59,8 +59,6 @@ import {
 import { syncExistingWebPush } from './services/webPush';
 import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
-import { preloadSectionEmblems } from './components/SectionEmblem';
-import { preloadCardArtwork } from './components/SectionCardArt';
 import { HomeDashboard } from './components/HomeDashboard';
 import { QuranIndexView } from './components/QuranIndexView';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
@@ -1671,22 +1669,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Initialize native StatusBar, preload decoded emblem textures (0ms icons), and pause animations when hidden
+  // Initialize native StatusBar and pause ambient animations when tab is hidden.
+  // Skip duplicate eager new Image() preload bursts on mount to avoid proxy 429 rate limits in dev preview.
   useEffect(() => {
     initNativeChrome();
-    preloadSectionEmblems();
-
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    let idleId: number | null = null;
-    let timerId: number | null = null;
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(() => preloadCardArtwork(), { timeout: 1200 });
-    } else {
-      timerId = window.setTimeout(() => preloadCardArtwork(), 300);
-    }
 
     const syncVisibilityClass = () => {
       document.documentElement.classList.toggle('app-hidden', document.hidden);
@@ -1695,12 +1681,6 @@ export default function App() {
     document.addEventListener('visibilitychange', syncVisibilityClass);
 
     return () => {
-      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-      }
       document.removeEventListener('visibilitychange', syncVisibilityClass);
     };
   }, []);

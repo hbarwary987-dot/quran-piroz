@@ -53,6 +53,7 @@ import { ApkUpdateFooterAction } from './ApkUpdateBanner';
 import { SectionEmblem } from './SectionEmblem';
 import { PrayerIcon, PrayerIconKey } from './PrayerIcon';
 import { SectionCardArt } from './SectionCardArt';
+import { OrnateCardBorder } from './OrnateCardBorder';
 import { RamadanCompanionCard } from './RamadanCompanionCard';
 import { RealisticMoon, RealisticSun } from './RealisticSkyCelestials';
 import { KurdistanPrayerScene } from './KurdistanPrayerScene';
@@ -820,45 +821,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             ref={heroCardRef}
             onPointerMove={handleHeroPointerMove}
             onPointerLeave={handleHeroPointerLeave}
-            className={`hero-3d-card relative rounded-[28px] border ring-1 shadow-[0_32px_76px_-18px_rgba(0,0,0,0.96),inset_0_1px_0_rgba(255,248,214,0.34)] transition-colors duration-500 ${
-              activeHeroTheme === 'ramadan'
-                ? 'border-[#f5d57a]/58 ring-[#fff8dc]/18 bg-[#041611]'
-                : activeHeroTheme === 'eid'
-                ? 'border-[#ffe599]/68 ring-[#fff8dc]/28 bg-[#0c1a12]'
-                : 'border-[#fae39c]/52 ring-[#fff8dc]/14 bg-[#04130f]'
-            }`}
+            className="hero-3d-card ornate-gold-edge-featured relative rounded-[26px] transition-colors duration-500"
           >
-            {/* Subtle Sculpted Apex Crest Peak Sitting Above Top Border */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none flex absolute -top-[9px] left-1/2 -translate-x-1/2 z-30 items-center justify-center"
-            >
-              <svg width="68" height="12" viewBox="0 0 74 14" fill="none">
-                <path
-                  d="M2 14C14 14 25 8 37 1C49 8 60 14 72 14Z"
-                  fill={
-                    activeHeroTheme === 'ramadan'
-                      ? '#061a14'
-                      : activeHeroTheme === 'eid'
-                      ? '#0f2217'
-                      : '#061a14'
-                  }
-                  stroke={
-                    activeHeroTheme === 'ramadan'
-                      ? '#f5d57a'
-                      : activeHeroTheme === 'eid'
-                      ? '#ffe599'
-                      : '#fae39c'
-                  }
-                  strokeOpacity="0.72"
-                  strokeWidth="1.3"
-                />
-              </svg>
-            </div>
-
             {/* Clipped Architectural Portal Container */}
             <div
-              className={`relative rounded-[27px] overflow-hidden transition-colors duration-500 ${
+              className={`relative rounded-[25px] overflow-hidden transition-colors duration-500 ${
                 activeHeroTheme === 'ramadan'
                   ? 'bg-[#041611]'
                   : activeHeroTheme === 'eid'
@@ -1876,7 +1843,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         )}
 
         {/* 3. Dynamic 4-Phase Sky Mosque & Celestial Arc Prayer Times Card */}
-        <section className="relative rounded-[24px] overflow-hidden border border-[#fae39c]/42 ring-1 ring-[#fff8dc]/10 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,248,214,0.22)] bg-[#04120e]">
+        <section className="group ornate-gold-edge-featured relative rounded-[24px] overflow-hidden">
           {/* Crystal-Clear Continuous Astronomical Sky Horizon Artwork */}
           <div ref={prayerSceneWrapRef} className="relative aspect-[16/9] sm:aspect-auto sm:h-[268px] lg:h-[312px] w-full overflow-hidden">
             <div className="relative w-full h-full sm:absolute sm:inset-x-0 sm:top-[-12%] sm:aspect-[1376/768]">
@@ -2171,7 +2138,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </section>
 
         {/* 4. Compact Smoked Forest-Jade Daily Ayah & Zikr Tablet (Calm, Clutter-Free) */}
-        <section className="emerald-card-featured relative rounded-[22px] overflow-hidden px-4 sm:px-5 py-3.5 sm:py-4 space-y-2.5">
+        <section className="group ornate-gold-edge-featured relative rounded-[22px] overflow-hidden px-4 sm:px-5 py-3.5 sm:py-4 space-y-2.5">
           {/* Whisper-Soft Ambient Gold Crown Glow */}
           <div
             aria-hidden="true"
@@ -2203,6 +2170,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   id="quran"
                   ignited={dailyMode === 'ayah'}
                   sizeClassName="w-4.5 h-4.5"
+                  ornate={false}
                 />
                 <span>ئایەتا ڕۆژانە</span>
               </button>
@@ -2220,6 +2188,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   id="adhkar"
                   ignited={dailyMode === 'zikr'}
                   sizeClassName="w-4.5 h-4.5"
+                  ornate={false}
                 />
                 <span>زکرێ ڕۆژانە</span>
               </button>
@@ -2408,33 +2377,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         <div className="perf-defer-section space-y-7 pt-2">
           {sectionGroups.map((group) => (
             <section key={group.id} className="space-y-3.5">
-              {/* Architectural Section Heading with Faceted Octagram & Champagne Hairline */}
-              <div className="flex items-center gap-2.5 px-1">
-                <div className="w-6 h-6 rounded-lg bg-[#0b271f]/90 border border-[#fae39c]/38 flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,248,214,0.22),0_4px_12px_rgba(0,0,0,0.45)]">
-                  <svg
-                    aria-hidden="true"
-                    className="w-3.5 h-3.5 text-[#fae39c]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                  >
-                    <rect x="5" y="5" width="14" height="14" />
-                    <rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" />
-                    <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-                  </svg>
-                </div>
-                <h2 className="font-amiri text-[20px] sm:text-[23px] font-bold bg-gradient-to-b from-[#fffaf0] via-[#f4d78b] to-[#d49f3e] bg-clip-text text-transparent whitespace-nowrap">
+              {/* Pure Quiet-Luxury Section Heading — Zero Ornaments */}
+              <div className="flex items-center gap-4 px-1">
+                <h2 className="font-amiri text-[21px] sm:text-[24px] font-bold bg-gradient-to-b from-[#fffef9] via-[#f7e5b0] to-[#c99b44] bg-clip-text text-transparent whitespace-nowrap [filter:drop-shadow(0_2px_6px_rgba(0,0,0,0.72))]">
                   {group.heading}
                 </h2>
-                <div
+                <span
                   aria-hidden="true"
-                  className="h-px flex-1 bg-gradient-to-l from-transparent via-[#e8c16d]/48 to-[#e8c16d]/16"
+                  className="h-px flex-1 bg-gradient-to-l from-transparent via-[#edd18a]/42 to-[#edd18a]/14 min-w-4"
                 />
-                <span className="text-[11px] font-mono-num tabular-nums text-[#e6c984]/78 shrink-0">
+                <span className="text-[11px] font-medium font-mono-num tabular-nums text-[#d9c79b]/78 shrink-0">
                   {group.cards.length} بەش
                 </span>
-                <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[#fae39c]/65 shrink-0" />
               </div>
 
               <div className={group.gridClass}>
@@ -2448,14 +2402,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         type="button"
                         onClick={() => igniteAndNavigate(card.id, card.id)}
                         data-ignited={isIgnited ? 'true' : undefined}
-                        className={`group royal-medallion-btn royal-card-interactive royal-card-rim-glint col-span-full relative overflow-hidden rounded-[22px] flex flex-col sm:flex-row items-stretch text-start transition-[transform,border-color] duration-150 cursor-pointer border shadow-[inset_0_1px_0_rgba(255,250,224,0.28),0_18px_38px_-16px_rgba(0,0,0,0.86)] active:scale-[0.99] ${
-                          isIgnited
-                            ? 'bg-[#133b2f]/96 border-[#fff3c4]/85 shadow-[0_0_30px_rgba(255,243,196,0.42)]'
-                            : 'bg-gradient-to-l from-[#103329]/95 via-[#09211a]/97 to-[#051410]/98 border-[#fae39c]/36 hover:border-[#fff3c4]/72'
+                        className={`group royal-card-interactive col-span-full relative overflow-hidden rounded-[22px] flex flex-col sm:flex-row items-stretch text-start hover:-translate-y-[1.5px] active:scale-[0.99] cursor-pointer ${
+                          isIgnited ? 'ornate-gold-edge-ignited' : 'ornate-gold-edge-featured'
                         }`}
                       >
-                        {/* Topic Artwork Stage */}
-                        <div className="relative aspect-[16/9] sm:aspect-auto sm:w-56 md:w-64 shrink-0 overflow-hidden bg-[#04120e]">
+                        <OrnateCardBorder ignited={isIgnited} wide />
+                        {/* Unobstructed Full-Bleed Artwork */}
+                        <div className="relative aspect-[16/9] sm:aspect-auto sm:w-60 md:w-72 shrink-0 overflow-hidden bg-[#061813]">
                           <SectionCardArt
                             id={card.id}
                             title={card.title}
@@ -2464,49 +2417,40 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                           />
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#082019] via-transparent to-transparent sm:bg-gradient-to-r sm:from-[#082019] sm:via-[#082019]/15 sm:to-transparent"
+                            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/20 to-transparent sm:bg-gradient-to-r sm:from-[#061813] sm:via-[#061813]/22 sm:to-transparent"
                           />
                         </div>
 
-                        {/* Smoked Forest-Jade Content & Sculpted Medallion Panel */}
-                        <div className="relative flex-1 p-4 sm:p-5 flex items-center justify-between gap-3.5 min-w-0 bg-gradient-to-l from-[#0b271f]/95 via-[#071c16]/97 to-[#051410]/98">
+                        {/* Deep Velvet Silk-Damask Panel + Warm Jewel Backlight */}
+                        <div className="velvet-damask-panel relative flex-1 px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4 min-w-0">
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute -top-10 start-6 w-52 h-32 rounded-full opacity-35"
+                            className="pointer-events-none absolute -top-10 start-4 w-52 h-36 rounded-full opacity-55"
                             style={{
                               background:
-                                'radial-gradient(circle, rgba(250,224,140,0.36) 0%, transparent 70%)',
+                                'radial-gradient(circle, rgba(246,214,132,0.18) 0%, transparent 72%)',
                             }}
                           />
-
-                          <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
-                            <div className="royal-octagram-seal relative flex items-center justify-center shrink-0">
-                              {isIgnited && (
-                                <span
-                                  aria-hidden="true"
-                                  className="royal-burst-ring pointer-events-none absolute -inset-2 rounded-[28%] border border-[#d7b264]/45"
-                                />
-                              )}
-                              <SectionEmblem
-                                id={card.id}
-                                ignited={isIgnited}
-                                sizeClassName="w-12 h-12 sm:w-[52px] sm:h-[52px] shadow-[0_10px_22px_rgba(0,0,0,0.72)]"
-                              />
-                            </div>
+                          <div className="relative z-10 flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+                            <SectionEmblem
+                              id={card.id}
+                              ignited={isIgnited}
+                              sizeClassName="w-12 h-12 sm:w-[52px] sm:h-[52px]"
+                            />
 
                             <div className="min-w-0 flex-1">
-                              <p className="font-amiri text-lg sm:text-xl font-bold text-[#fff6da] leading-snug">
+                              <p className="font-amiri text-[19px] sm:text-[23px] font-bold bg-gradient-to-b from-[#fffef8] via-[#f9e5a8] to-[#d4a13f] bg-clip-text text-transparent leading-snug">
                                 {card.title}
                               </p>
-                              <p className="text-xs sm:text-[13px] text-[#dcd2be] mt-0.5 leading-snug">
+                              <p className="text-xs sm:text-[13px] text-[#b4c4bc] mt-0.5 leading-relaxed">
                                 {card.subtitle}
                               </p>
                             </div>
                           </div>
 
-                          <span className="relative z-10 inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#f5e7c8]/12 border border-[#fae39c]/36 group-hover:border-[#fff3c4]/75 group-hover:bg-[#fae39c]/22 text-xs font-bold text-[#fae7a5] transition-colors duration-150 whitespace-nowrap shrink-0">
+                          <span className="relative z-10 inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-gradient-to-b from-[#fae39c]/16 to-[#c99636]/07 border border-[#f2d382]/38 group-hover:border-[#fff2c2]/78 group-hover:from-[#fae39c]/24 text-xs font-semibold text-[#faebba] shadow-[inset_0_1px_0_rgba(255,252,236,0.22)] transition-colors duration-150 whitespace-nowrap shrink-0">
                             <span className="hidden sm:inline">ڤەکرن</span>
-                            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+                            <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5" />
                           </span>
                         </div>
                       </button>
@@ -2519,53 +2463,68 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       type="button"
                       onClick={() => igniteAndNavigate(card.id, card.id)}
                       data-ignited={isIgnited ? 'true' : undefined}
-                      className={`group royal-medallion-btn royal-card-interactive royal-card-rim-glint col-span-1 relative overflow-hidden rounded-[20px] flex flex-col text-start transition-[transform,border-color] duration-150 cursor-pointer border shadow-[inset_0_1px_0_rgba(255,250,224,0.22),0_14px_30px_-14px_rgba(0,0,0,0.82)] active:scale-[0.97] ${
+                      className={`group royal-card-interactive col-span-1 relative overflow-hidden rounded-[20px] flex flex-col text-start hover:-translate-y-[2px] active:scale-[0.985] cursor-pointer ${
                         isIgnited
-                          ? 'bg-[#133b2f]/96 border-[#fff3c4]/85 shadow-[0_0_28px_rgba(255,243,196,0.42)]'
+                          ? 'ornate-gold-edge-ignited'
                           : card.featuredGlow
-                          ? 'bg-[#09221b]/95 border-[#fae39c]/46 shadow-[inset_0_1px_0_rgba(255,250,224,0.3),0_14px_30px_-14px_rgba(0,0,0,0.82),0_0_18px_-10px_rgba(242,210,137,0.26)] hover:border-[#fff3c4]/78 hover:shadow-[0_16px_32px_-12px_rgba(242,210,137,0.34)]'
-                          : 'bg-[#081d17]/95 border-[#fae39c]/28 hover:border-[#fff3c4]/68 hover:shadow-[0_16px_32px_-12px_rgba(242,210,137,0.28)]'
+                          ? 'ornate-gold-edge-featured'
+                          : 'ornate-gold-edge'
                       }`}
                     >
-                      {/* Topic Artwork Scene */}
-                      <div className="relative w-full aspect-[16/9] overflow-hidden shrink-0 bg-[#04120e]">
+                      <OrnateCardBorder ignited={isIgnited} />
+                      {/* Unobstructed Full-Bleed Cinema Artwork */}
+                      <div className="relative w-full aspect-[16/10] overflow-hidden shrink-0 bg-[#061813]">
                         <SectionCardArt
                           id={card.id}
                           title={card.title}
                           ignited={isIgnited}
                           className="w-full h-full"
                         />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/72 to-transparent"
+                        />
+                      </div>
 
-                        {/* Illuminated Gold-Bezeled Picture Emblem Seal */}
-                        <div className="royal-octagram-seal absolute bottom-2 end-2 z-30 flex items-center justify-center">
-                          {isIgnited && (
-                            <span
-                              aria-hidden="true"
-                              className="royal-burst-ring pointer-events-none absolute -inset-1.5 rounded-[28%] border border-[#d7b264]/50"
-                            />
-                          )}
+                      {/* Deep Velvet Silk-Damask Caption Tray with Gold Thread & Jewel Glow */}
+                      <div className="velvet-damask-tray relative z-10 w-full flex-1 px-3.5 pb-4 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 flex flex-col justify-center">
+                        {/* Whisper-Thin Fading Silk-Gold Thread Separating Art & Caption */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-0 inset-x-5 h-px"
+                          style={{
+                            background:
+                              'linear-gradient(90deg, transparent 0%, rgba(244,212,130,0.42) 50%, transparent 100%)',
+                          }}
+                        />
+                        {/* Soft Warm Candlelight Behind the Jeweled Icon */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-2 start-2 w-20 h-20 rounded-full opacity-55"
+                          style={{
+                            background:
+                              'radial-gradient(circle, rgba(246,214,132,0.16) 0%, transparent 72%)',
+                          }}
+                        />
+                        <div className="relative z-10 flex items-center gap-3 w-full">
                           <SectionEmblem
                             id={card.id}
                             ignited={isIgnited}
-                            sizeClassName="w-10 h-10 sm:w-11 sm:h-11 shadow-[0_8px_18px_rgba(0,0,0,0.84)]"
+                            sizeClassName="w-10 h-10 sm:w-11 sm:h-11 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-amiri text-[15.5px] sm:text-[17px] font-bold bg-gradient-to-b from-[#fffef8] via-[#faebb8] to-[#d9aa4c] bg-clip-text text-transparent leading-snug truncate">
+                              {card.title}
+                            </p>
+                            <p className="text-[11px] sm:text-[11.5px] text-[#afc0b7] mt-0.5 leading-snug line-clamp-1 sm:line-clamp-2">
+                              {card.subtitle}
+                            </p>
+                          </div>
+                          <ArrowLeft
+                            aria-hidden="true"
+                            className="hidden sm:block w-3.5 h-3.5 text-[#f2d382]/0 group-hover:text-[#f2d382]/82 transition-[color,transform] duration-150 group-hover:-translate-x-0.5 shrink-0"
                           />
                         </div>
-                      </div>
-
-                      {/* Whisper-Thin Champagne Hairline Seam */}
-                      <div
-                        aria-hidden="true"
-                        className="h-px w-full bg-gradient-to-r from-transparent via-[#fae39c]/38 to-transparent shrink-0"
-                      />
-
-                      {/* Smoked Forest-Jade Glass Caption Tray */}
-                      <div className="relative z-10 w-full flex-1 px-3 py-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-center bg-gradient-to-b from-[#09211a]/92 to-[#051410]/96">
-                        <p className="text-[13px] sm:text-sm font-bold text-[#fbf7ed] leading-snug truncate">
-                          {card.title}
-                        </p>
-                        <p className="text-[11px] text-[#cfc6b4] mt-0.5 leading-snug line-clamp-1 sm:line-clamp-2">
-                          {card.subtitle}
-                        </p>
                       </div>
                     </button>
                   );
@@ -2575,15 +2534,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           ))}
         </div>
 
-        {/* Illuminated Royal Sanctuary Footer */}
+        {/* Quiet Editorial Sanctuary Footer */}
         <footer className="perf-defer-section pt-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-xs text-[#9eb3a6] space-y-2">
-          <div className="flex items-center justify-center gap-2.5 max-w-xs mx-auto opacity-75" aria-hidden="true">
-            <span className="h-px flex-1 bg-gradient-to-l from-[#d7b264]/55 to-transparent" />
-            <svg className="w-2.5 h-2.5 text-[#fae39c]" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 0L9.9 6.1L16 8L9.9 9.9L8 16L6.1 9.9L0 8L6.1 6.1Z" />
-            </svg>
-            <span className="h-px flex-1 bg-gradient-to-r from-[#d7b264]/55 to-transparent" />
-          </div>
+          <div className="max-w-xs mx-auto h-px bg-white/[0.08]" aria-hidden="true" />
           <p className="text-[#cfc9bc]">قورئانا پیرۆز و تەفسیرا بادینی (م. تەحسین دوسکی)</p>
           <p className="text-[#d7b264] font-semibold" dir="ltr">
             copyright © hejarhelweyi

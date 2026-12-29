@@ -79,7 +79,15 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
   };
 
   const navBar = (
-    <div className="relative flex items-center w-full max-w-5xl px-1.5 py-1 rounded-2xl bg-[#071f18]/86 backdrop-blur-md border border-[#fae39c]/24 shadow-[inset_0_1px_0_rgba(255,250,224,0.2),0_12px_28px_-12px_rgba(0,0,0,0.82)]">
+    <div className="relative flex items-center w-full max-w-5xl px-1.5 py-1 rounded-2xl bg-[#04140f]/88 backdrop-blur-xl border border-[#f2d896]/26 shadow-[inset_0_1px_0_rgba(255,254,246,0.32),0_18px_40px_-14px_rgba(0,0,0,0.88)]">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-10 top-0 h-px"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 0%, rgba(242,214,142,0.45) 20%, rgba(255,255,248,0.92) 50%, rgba(242,214,142,0.45) 80%, transparent 100%)',
+        }}
+      />
       {/* Subtle Desktop Scroll Arrow (Right in RTL = Start) */}
       <button
         type="button"
@@ -132,7 +140,7 @@ const TopHeaderBase: React.FC<TopHeaderProps> = ({
                 <SectionEmblem
                   id={item.id}
                   ignited={isBursting || isActive}
-                  sizeClassName="w-[26px] h-[26px] sm:w-[24px] sm:h-[24px]"
+                  sizeClassName="w-[29px] h-[29px] sm:w-[27px] sm:h-[27px]"
                 />
               </span>
 
