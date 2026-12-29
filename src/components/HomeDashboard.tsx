@@ -2403,32 +2403,33 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         onClick={() => igniteAndNavigate(card.id, card.id)}
                         data-ignited={isIgnited ? 'true' : undefined}
                         className={`group royal-card-interactive col-span-full relative overflow-hidden rounded-[22px] flex flex-col sm:flex-row items-stretch text-start hover:-translate-y-[1.5px] active:scale-[0.99] cursor-pointer ${
-                          isIgnited ? 'ornate-gold-edge-ignited' : 'ornate-gold-edge-featured'
+                          isIgnited ? 'sapphire-gold-card-ignited' : 'sapphire-gold-card-featured'
                         }`}
                       >
                         <OrnateCardBorder ignited={isIgnited} wide />
-                        {/* Unobstructed Full-Bleed Artwork */}
-                        <div className="relative aspect-[16/9] sm:aspect-auto sm:w-60 md:w-72 shrink-0 overflow-hidden bg-[#061813]">
+                        {/* Unobstructed Full-Bleed Artwork Melting into Midnight Sapphire */}
+                        <div className="relative aspect-[16/9] sm:aspect-auto sm:w-60 md:w-72 shrink-0 overflow-hidden bg-[#051126]">
                           <SectionCardArt
                             id={card.id}
                             title={card.title}
                             ignited={isIgnited}
+                            tone="sapphire"
                             className="w-full h-full"
                           />
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/20 to-transparent sm:bg-gradient-to-r sm:from-[#061813] sm:via-[#061813]/22 sm:to-transparent"
+                            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#051126] via-[#051126]/22 to-transparent sm:bg-gradient-to-r sm:from-[#051126] sm:via-[#051126]/24 sm:to-transparent"
                           />
                         </div>
 
-                        {/* Deep Velvet Silk-Damask Panel + Warm Jewel Backlight */}
-                        <div className="velvet-damask-panel relative flex-1 px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4 min-w-0">
+                        {/* Pure Midnight-Sapphire Piano Lacquer Panel + Warm Gold Backlight */}
+                        <div className="sapphire-lacquer-panel relative flex-1 px-4 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4 min-w-0">
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute -top-10 start-4 w-52 h-36 rounded-full opacity-55"
                             style={{
                               background:
-                                'radial-gradient(circle, rgba(246,214,132,0.18) 0%, transparent 72%)',
+                                'radial-gradient(circle, rgba(246,210,124,0.18) 0%, transparent 72%)',
                             }}
                           />
                           <div className="relative z-10 flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
@@ -2439,16 +2440,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             />
 
                             <div className="min-w-0 flex-1">
-                              <p className="font-amiri text-[19px] sm:text-[23px] font-bold bg-gradient-to-b from-[#fffef8] via-[#f9e5a8] to-[#d4a13f] bg-clip-text text-transparent leading-snug">
+                              <p className="font-amiri text-[19px] sm:text-[23px] font-bold bg-gradient-to-b from-[#fffef8] via-[#f9e3a2] to-[#d49e38] bg-clip-text text-transparent leading-snug">
                                 {card.title}
                               </p>
-                              <p className="text-xs sm:text-[13px] text-[#b4c4bc] mt-0.5 leading-relaxed">
+                              <p className="text-xs sm:text-[13px] text-[#b7c8e2] mt-0.5 leading-relaxed">
                                 {card.subtitle}
                               </p>
                             </div>
                           </div>
 
-                          <span className="relative z-10 inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-gradient-to-b from-[#fae39c]/16 to-[#c99636]/07 border border-[#f2d382]/38 group-hover:border-[#fff2c2]/78 group-hover:from-[#fae39c]/24 text-xs font-semibold text-[#faebba] shadow-[inset_0_1px_0_rgba(255,252,236,0.22)] transition-colors duration-150 whitespace-nowrap shrink-0">
+                          <span className="relative z-10 inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-xl bg-gradient-to-b from-[#fae298]/16 to-[#c9922c]/08 border border-[#f2d07e]/42 group-hover:border-[#fff0be]/82 group-hover:from-[#fae298]/26 text-xs font-semibold text-[#faebba] shadow-[inset_0_1px_0_rgba(255,252,236,0.24)] transition-colors duration-150 whitespace-nowrap shrink-0">
                             <span className="hidden sm:inline">ڤەکرن</span>
                             <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-150 group-hover:-translate-x-0.5" />
                           </span>
@@ -2465,45 +2466,46 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                       data-ignited={isIgnited ? 'true' : undefined}
                       className={`group royal-card-interactive col-span-1 relative overflow-hidden rounded-[20px] flex flex-col text-start hover:-translate-y-[2px] active:scale-[0.985] cursor-pointer ${
                         isIgnited
-                          ? 'ornate-gold-edge-ignited'
+                          ? 'sapphire-gold-card-ignited'
                           : card.featuredGlow
-                          ? 'ornate-gold-edge-featured'
-                          : 'ornate-gold-edge'
+                          ? 'sapphire-gold-card-featured'
+                          : 'sapphire-gold-card'
                       }`}
                     >
                       <OrnateCardBorder ignited={isIgnited} />
-                      {/* Unobstructed Full-Bleed Cinema Artwork */}
-                      <div className="relative w-full aspect-[16/10] overflow-hidden shrink-0 bg-[#061813]">
+                      {/* Unobstructed Full-Bleed Cinema Artwork Melting into Midnight Sapphire */}
+                      <div className="relative w-full aspect-[16/10] overflow-hidden shrink-0 bg-[#051126]">
                         <SectionCardArt
                           id={card.id}
                           title={card.title}
                           ignited={isIgnited}
+                          tone="sapphire"
                           className="w-full h-full"
                         />
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/72 to-transparent"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-20 bg-gradient-to-t from-[#051126] via-[#051126]/74 to-transparent"
                         />
                       </div>
 
-                      {/* Deep Velvet Silk-Damask Caption Tray with Gold Thread & Jewel Glow */}
-                      <div className="velvet-damask-tray relative z-10 w-full flex-1 px-3.5 pb-4 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 flex flex-col justify-center">
-                        {/* Whisper-Thin Fading Silk-Gold Thread Separating Art & Caption */}
+                      {/* Pure Midnight-Sapphire Piano Lacquer Tray with Hairline Gold Seam & Warm Backlight */}
+                      <div className="sapphire-lacquer-tray relative z-10 w-full flex-1 px-3.5 pb-4 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3 flex flex-col justify-center">
+                        {/* Whisper-Thin Fading Warm-Gold Seam Separating Photo & Tray */}
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute top-0 inset-x-5 h-px"
                           style={{
                             background:
-                              'linear-gradient(90deg, transparent 0%, rgba(244,212,130,0.42) 50%, transparent 100%)',
+                              'linear-gradient(90deg, transparent 0%, rgba(246,212,126,0.46) 50%, transparent 100%)',
                           }}
                         />
-                        {/* Soft Warm Candlelight Behind the Jeweled Icon */}
+                        {/* Soft Warm Candlelight Behind the Solid-Gold Icon */}
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute -top-2 start-2 w-20 h-20 rounded-full opacity-55"
                           style={{
                             background:
-                              'radial-gradient(circle, rgba(246,214,132,0.16) 0%, transparent 72%)',
+                              'radial-gradient(circle, rgba(246,210,124,0.16) 0%, transparent 72%)',
                           }}
                         />
                         <div className="relative z-10 flex items-center gap-3 w-full">
@@ -2513,16 +2515,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                             sizeClassName="w-10 h-10 sm:w-11 sm:h-11 shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="font-amiri text-[15.5px] sm:text-[17px] font-bold bg-gradient-to-b from-[#fffef8] via-[#faebb8] to-[#d9aa4c] bg-clip-text text-transparent leading-snug truncate">
+                            <p className="font-amiri text-[15.5px] sm:text-[17px] font-bold bg-gradient-to-b from-[#fffef8] via-[#fae6aa] to-[#d6a240] bg-clip-text text-transparent leading-snug truncate">
                               {card.title}
                             </p>
-                            <p className="text-[11px] sm:text-[11.5px] text-[#afc0b7] mt-0.5 leading-snug line-clamp-1 sm:line-clamp-2">
+                            <p className="text-[11px] sm:text-[11.5px] text-[#b7c8e2] mt-0.5 leading-snug line-clamp-1 sm:line-clamp-2">
                               {card.subtitle}
                             </p>
                           </div>
                           <ArrowLeft
                             aria-hidden="true"
-                            className="hidden sm:block w-3.5 h-3.5 text-[#f2d382]/0 group-hover:text-[#f2d382]/82 transition-[color,transform] duration-150 group-hover:-translate-x-0.5 shrink-0"
+                            className="hidden sm:block w-3.5 h-3.5 text-[#f4d17a]/0 group-hover:text-[#f4d17a]/85 transition-[color,transform] duration-150 group-hover:-translate-x-0.5 shrink-0"
                           />
                         </div>
                       </div>

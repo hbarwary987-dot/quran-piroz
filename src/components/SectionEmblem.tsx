@@ -90,10 +90,10 @@ const SectionEmblemBase: React.FC<SectionEmblemProps> = ({
     return (
       <span
         aria-hidden="true"
-        className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden ${radiusClass} bg-[#051611] ring-1 transition-transform duration-150 select-none ${sizeClassName} ${
+        className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden ${radiusClass} bg-[#051228] ring-1 transition-transform duration-150 select-none ${sizeClassName} ${
           ignited
-            ? 'royal-icon-ignited ring-[#fff2c6]/90 shadow-[0_0_12px_rgba(246,218,142,0.44)]'
-            : 'ring-[#ebd18c]/45 shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
+            ? 'royal-icon-ignited ring-[#fff2c2]/92 shadow-[0_0_12px_rgba(246,214,126,0.48)]'
+            : 'ring-[#f0ce7e]/48 shadow-[0_2px_8px_rgba(0,4,16,0.58)]'
         }`}
       >
         <img
@@ -111,19 +111,19 @@ const SectionEmblemBase: React.FC<SectionEmblemProps> = ({
   }
 
   const outerBezelClass = ignited
-    ? 'royal-icon-ignited bg-[conic-gradient(from_210deg,#fffffa_0%,#fce6a2_18%,#a87624_36%,#fff6d2_54%,#7c5514_72%,#f7db8a_88%,#fffffa_100%)] shadow-[0_0_26px_rgba(250,226,150,0.68),0_10px_24px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,252,0.85)] scale-[1.045]'
-    : 'bg-[conic-gradient(from_210deg,#fffef6_0%,#f0d48e_16%,#7a561e_34%,#fff2c8_52%,#563b10_70%,#eac878_86%,#fffef6_100%)] shadow-[0_10px_24px_-4px_rgba(0,0,0,0.9),0_0_0_0.6px_rgba(255,253,240,0.58),inset_0_1px_0_rgba(255,255,252,0.82)] group-hover:scale-[1.045] group-hover:shadow-[0_12px_28px_-4px_rgba(0,0,0,0.94),0_0_22px_-4px_rgba(250,224,148,0.54)]';
+    ? 'royal-icon-ignited bg-[conic-gradient(from_210deg,#fffffa_0%,#fce396_18%,#a8721e_36%,#fff5cc_54%,#7a4f10_72%,#f7d67c_88%,#fffffa_100%)] shadow-[0_0_26px_rgba(250,220,136,0.7),0_10px_24px_rgba(0,4,16,0.88),inset_0_1px_0_rgba(255,255,252,0.86)] scale-[1.045]'
+    : 'bg-[conic-gradient(from_210deg,#fffef6_0%,#f2cf7c_16%,#7a5014_34%,#fff0be_52%,#54360a_70%,#eac264_86%,#fffef6_100%)] shadow-[0_10px_24px_-4px_rgba(0,4,16,0.92),0_0_0_0.6px_rgba(255,252,236,0.6),inset_0_1px_0_rgba(255,255,252,0.84)] group-hover:scale-[1.045] group-hover:shadow-[0_12px_28px_-4px_rgba(0,4,16,0.96),0_0_22px_-4px_rgba(250,220,136,0.58)]';
 
   return (
     <span
       aria-hidden="true"
       className={`relative inline-flex items-center justify-center shrink-0 ${outerRadius} p-[2.5px] transition-[transform,box-shadow] duration-200 select-none ${sizeClassName} ${outerBezelClass}`}
     >
-      {/* Recessed Mirror-Smooth Deep Obsidian Seat with Crisp Champagne Inner Lip */}
+      {/* Recessed Mirror-Smooth Midnight-Sapphire Seat with Crisp Warm-Gold Inner Lip */}
       <span
-        className={`relative w-full h-full ${channelRadius} bg-[#020c09] p-[1.5px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.96),0_0_0_0.5px_rgba(255,244,200,0.28)]`}
+        className={`relative w-full h-full ${channelRadius} bg-[#030b1a] p-[1.5px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.96),0_0_0_0.5px_rgba(255,242,196,0.3)]`}
       >
-        <span className={`relative block w-full h-full ${innerRadius} overflow-hidden bg-[#051812]`}>
+        <span className={`relative block w-full h-full ${innerRadius} overflow-hidden bg-[#06152e]`}>
           <img
             src={src}
             alt=""
@@ -136,14 +136,14 @@ const SectionEmblemBase: React.FC<SectionEmblemProps> = ({
               isCircle ? 'scale-[1.06]' : 'scale-[1.04]'
             }`}
           />
-          {/* Domed Sapphire Crystal Specular Lens & Soft Bottom Bounce */}
+          {/* Domed Sapphire Crystal Specular Lens & Warm Gold Bottom Bounce */}
           <span
             className={`pointer-events-none absolute inset-0 ${innerRadius}`}
             style={{
               background:
-                'linear-gradient(142deg, rgba(255,255,250,0.34) 0%, rgba(255,254,248,0.08) 26%, transparent 48%, rgba(255,238,186,0.12) 100%)',
+                'linear-gradient(142deg, rgba(255,255,250,0.34) 0%, rgba(255,254,248,0.08) 26%, transparent 48%, rgba(255,234,174,0.14) 100%)',
               boxShadow:
-                'inset 0 1px 0.5px rgba(255,255,250,0.58), inset 0 -1px 2.5px rgba(0,0,0,0.44)',
+                'inset 0 1px 0.5px rgba(255,255,250,0.58), inset 0 -1px 2.5px rgba(0,0,0,0.46)',
             }}
           />
         </span>

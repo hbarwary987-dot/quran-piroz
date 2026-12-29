@@ -40,6 +40,7 @@ interface SectionCardArtProps {
   title: string;
   ignited?: boolean;
   className?: string;
+  tone?: 'emerald' | 'sapphire';
 }
 
 const ScenicVectorArt: React.FC<{ id: AppTab }> = ({ id }) => {
@@ -257,13 +258,17 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
   title,
   ignited = false,
   className = '',
+  tone = 'emerald',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const imgSrc = CARD_IMAGE_MAP[id];
   const showImage = Boolean(imgSrc && !imgFailed);
+  const isSapphire = tone === 'sapphire';
 
   return (
-    <div className={`relative overflow-hidden bg-[#04130f] ${className}`}>
+    <div
+      className={`relative overflow-hidden ${isSapphire ? 'bg-[#051126]' : 'bg-[#04130f]'} ${className}`}
+    >
       {/* Render emblem fallback only when no image is available or image failed */}
       {!showImage && (
         <div
@@ -290,10 +295,14 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
         </div>
       )}
 
-      {/* Subtle Natural Bottom Horizon Fade into Deep Velvet Card Tray */}
+      {/* Subtle Natural Bottom Horizon Fade into Deep Lacquer Card Tray */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#061813] via-[#061813]/14 to-transparent"
+        className={`pointer-events-none absolute inset-0 z-20 ${
+          isSapphire
+            ? 'bg-gradient-to-t from-[#051126] via-[#051126]/16 to-transparent'
+            : 'bg-gradient-to-t from-[#061813] via-[#061813]/14 to-transparent'
+        }`}
       />
 
       {/* Quiet Focus Highlight on Tap/Hover */}
