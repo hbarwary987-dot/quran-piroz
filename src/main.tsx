@@ -3,9 +3,18 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { initLiquidGoldRipple } from './services/liquidGoldRipple';
+import { reloadOnceForStaleChunk } from './utils/lazyWithRetry';
 import './index.css';
 
 initLiquidGoldRipple();
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    if (reloadOnceForStaleChunk()) {
+      event.preventDefault();
+    }
+  });
+}
 
 if (import.meta.env.PROD) {
   registerSW({ immediate: true });

@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Bell, BellRing, Square, Volume2, X } from 'lucide-react';
 import { SectionErrorBoundary } from './components/SectionErrorBoundary';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import {
   AppTab,
   AyahData,
@@ -61,64 +62,64 @@ import { syncExistingWebPush } from './services/webPush';
 import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
 import { HomeDashboard } from './components/HomeDashboard';
-const QuranIndexView = lazy(() =>
+const QuranIndexView = lazyWithRetry(() =>
   import('./components/QuranIndexView').then((m) => ({ default: m.QuranIndexView }))
 );
-const AudioPlayerBar = lazy(() =>
+const AudioPlayerBar = lazyWithRetry(() =>
   import('./components/AudioPlayerBar').then((m) => ({ default: m.AudioPlayerBar }))
 );
-const SurahReader = lazy(() =>
+const SurahReader = lazyWithRetry(() =>
   import('./components/SurahReader').then((m) => ({ default: m.SurahReader }))
 );
-const KidsQuranView = lazy(() =>
+const KidsQuranView = lazyWithRetry(() =>
   import('./components/KidsQuranView').then((m) => ({ default: m.KidsQuranView }))
 );
-const SearchView = lazy(() =>
+const SearchView = lazyWithRetry(() =>
   import('./components/SearchView').then((m) => ({ default: m.SearchView }))
 );
-const KhatmaBookmarksView = lazy(() =>
+const KhatmaBookmarksView = lazyWithRetry(() =>
   import('./components/KhatmaBookmarksView').then((m) => ({ default: m.KhatmaBookmarksView }))
 );
-const PrayerQiblaView = lazy(() =>
+const PrayerQiblaView = lazyWithRetry(() =>
   import('./components/PrayerQiblaView').then((m) => ({ default: m.PrayerQiblaView }))
 );
-const AdhkarTasbihView = lazy(() =>
+const AdhkarTasbihView = lazyWithRetry(() =>
   import('./components/AdhkarTasbihView').then((m) => ({ default: m.AdhkarTasbihView }))
 );
-const DuasRuqyahView = lazy(() =>
+const DuasRuqyahView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.DuasRuqyahView }))
 );
-const HadithView = lazy(() =>
+const HadithView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.HadithView }))
 );
-const HijriCalendarView = lazy(() =>
+const HijriCalendarView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.HijriCalendarView }))
 );
-const ScholarDoskiView = lazy(() =>
+const ScholarDoskiView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.ScholarDoskiView }))
 );
-const SeerahNamesView = lazy(() =>
+const SeerahNamesView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.SeerahNamesView }))
 );
-const TajweedView = lazy(() =>
+const TajweedView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.TajweedView }))
 );
-const ZakatView = lazy(() =>
+const ZakatView = lazyWithRetry(() =>
   import('./components/IslamicSectionsViews').then((m) => ({ default: m.ZakatView }))
 );
-const ReciterPickerModal = lazy(() =>
+const ReciterPickerModal = lazyWithRetry(() =>
   import('./components/ReciterPickerModal').then((m) => ({ default: m.ReciterPickerModal }))
 );
-const OfflineManagerModal = lazy(() =>
+const OfflineManagerModal = lazyWithRetry(() =>
   import('./components/OfflineManagerModal').then((m) => ({ default: m.OfflineManagerModal }))
 );
-const AdultQuizView = lazy(() =>
+const AdultQuizView = lazyWithRetry(() =>
   import('./components/ExtendedIslamicViews').then((m) => ({ default: m.AdultQuizView }))
 );
-const FiqhQAView = lazy(() =>
+const FiqhQAView = lazyWithRetry(() =>
   import('./components/ExtendedIslamicViews').then((m) => ({ default: m.FiqhQAView }))
 );
-const WuduPrayerGuideView = lazy(() =>
+const WuduPrayerGuideView = lazyWithRetry(() =>
   import('./components/ExtendedIslamicViews').then((m) => ({ default: m.WuduPrayerGuideView }))
 );
 import { OfflineIndicator } from './components/PWAInstallButton';

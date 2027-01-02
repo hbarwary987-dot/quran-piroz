@@ -32,9 +32,10 @@ export const RealisticMoon: React.FC<RealisticMoonProps> = ({
   const isFullDisc = moon.illumination >= 0.985;
   const isCrescent = moon.illumination < 0.44;
 
-  // Natural astronomical sky tilt (crescent tilts gracefully upward, full moon sits level)
+  // Natural astronomical sky tilt: sunlit belly faces downward toward the horizon sun
+  // (waxing crescent bows down-right like 'ر'; waning crescent bows down-left toward dawn)
   const tiltFactor = Math.max(0, 1 - moon.illumination * 0.92);
-  const tiltDeg = moon.isWaxing ? -24 * tiltFactor : 24 * tiltFactor;
+  const tiltDeg = moon.isWaxing ? 24 * tiltFactor : -24 * tiltFactor;
 
   // Exact SVG terminator path (Y down: right side lit when waxing, left side lit when waning)
   let litPath = '';

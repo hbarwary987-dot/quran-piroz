@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
@@ -57,7 +58,7 @@ import { SectionCardArt } from './SectionCardArt';
 import { OrnateCardBorder } from './OrnateCardBorder';
 import { HeroOrnateBorder } from './HeroOrnateBorder';
 import type { SanctuaryTabId } from './RamadanSanctuaryModal';
-const RamadanSanctuaryModal = lazy(() =>
+const RamadanSanctuaryModal = lazyWithRetry(() =>
   import('./RamadanSanctuaryModal').then((m) => ({ default: m.RamadanSanctuaryModal }))
 );
 import {
@@ -67,7 +68,7 @@ import {
 } from '../services/ramadanStore';
 import { RealisticMoon, RealisticSun } from './RealisticSkyCelestials';
 import { KurdistanPrayerScene } from './KurdistanPrayerScene';
-const SeasonalMihrabHero = lazy(() =>
+const SeasonalMihrabHero = lazyWithRetry(() =>
   import('./SeasonalMihrabHero').then((m) => ({ default: m.SeasonalMihrabHero }))
 );
 import { LiveCountdown } from './LiveCountdown';
@@ -77,7 +78,7 @@ import { JUZ_LIST, SURAHS } from '../data/surahs';
 import { RAMADAN_HERO_STORAGE_KEY, RAMADAN_HERO_THEMES } from '../data/ramadanHeroes';
 import { RamadanHeroScene } from './RamadanHeroScene';
 
-const RamadanBalconyHeroScene = lazy(() =>
+const RamadanBalconyHeroScene = lazyWithRetry(() =>
   import('./RamadanBalconyHeroScene').then((m) => ({ default: m.RamadanBalconyHeroScene }))
 );
 

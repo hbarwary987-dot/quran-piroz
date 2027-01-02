@@ -1,5 +1,6 @@
 import React from 'react';
 import { RotateCcw, Home } from 'lucide-react';
+import { isChunkLoadError } from '../utils/lazyWithRetry';
 
 interface SectionErrorBoundaryProps {
   children: React.ReactNode;
@@ -9,6 +10,7 @@ interface SectionErrorBoundaryProps {
 
 interface SectionErrorBoundaryState {
   hasError: boolean;
+  chunkError: boolean;
 }
 
 /**
@@ -19,15 +21,15 @@ export class SectionErrorBoundary extends React.Component<
   SectionErrorBoundaryProps,
   SectionErrorBoundaryState
 > {
-  state: SectionErrorBoundaryState = { hasError: false };
+  state: SectionErrorBoundaryState = { hasError: false, chunkError: false };
 
-  static getDerivedStateFromError(): SectionErrorBoundaryState {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error): SectionErrorBoundaryState {
+    return { hasError: true, chunkError: isChunkLoadError(error) };
   }
 
   componentDidUpdate(prevProps: SectionErrorBoundaryProps): void {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false });
+      this.setState({ hasError: false, chunkError: false });
     }
   }
 
@@ -54,7 +56,13 @@ export class SectionErrorBoundary extends React.Component<
         <div className="mt-5 flex items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => this.setState({ hasError: false })}
+            onClick={() => {
+              if (this.state.chunkError && typeof window !== 'undefined') {
+                window.location.reload();
+                return;
+              }
+              this.setState({ hasError: false, chunkError: false });
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#e3ba66] px-4 py-2 text-xs font-bold text-[#171003] cursor-pointer hover:brightness-105 active:scale-[0.98]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
