@@ -32,6 +32,7 @@ import {
   Sun,
   Youtube,
 } from 'lucide-react';
+import { RamadanFitrCalculatorCard } from './RamadanExtrasPanels';
 import {
   HIJRI_MONTHS_AND_OCCASIONS,
   ISLAMIC_BLESSED_OCCASIONS,
@@ -65,6 +66,12 @@ import {
   getTodayHijriSync,
   setHijriDayOffset,
 } from '../services/prayerApi';
+import {
+  RAMADAN_TEST_EVENT,
+  RamadanTestModeKind,
+  getRamadanTestState,
+  setRamadanTestState,
+} from '../services/ramadanStore';
 
 type HeaderTone = 'gold' | 'amber' | 'teal' | 'sky' | 'rose' | 'emerald';
 
@@ -175,6 +182,7 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [currency, setCurrency] = useState<'USD' | 'IQD'>('USD');
   const [nisabBase, setNisabBase] = useState<'gold' | 'silver'>('gold');
   const [copied, setCopied] = useState(false);
+  const [zakatTab, setZakatTab] = useState<'wealth' | 'fitr'>('wealth');
 
   const calc = useMemo(() => {
     const c = Math.max(0, Number(cash) || 0);
@@ -224,6 +232,32 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         tone="amber"
       />
 
+      {/* Wealth Zakat vs Ramadan Zakat al-Fitr & Fidya Switch */}
+      <div className="inline-flex gap-1.5 p-1 rounded-2xl bg-[#041812] border border-[#c8a951]/30">
+        <button
+          type="button"
+          onClick={() => setZakatTab('wealth')}
+          className={`px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+            zakatTab === 'wealth' ? 'gold-cta' : 'text-[#d2dfd6] hover:text-white'
+          }`}
+        >
+          زەکاتا سامانی (٢.٥٪)
+        </button>
+        <button
+          type="button"
+          onClick={() => setZakatTab('fitr')}
+          className={`px-4 min-h-[40px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+            zakatTab === 'fitr' ? 'gold-cta' : 'text-[#d2dfd6] hover:text-white'
+          }`}
+        >
+          زەکاتا فترێ و فدیە
+        </button>
+      </div>
+
+      {zakatTab === 'fitr' ? (
+        <RamadanFitrCalculatorCard />
+      ) : (
+        <>
       {/* Quick Treasury Controls Bar */}
       <div className="emerald-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 border-amber-400/25">
         <div className="inline-flex gap-1 p-1 rounded-xl bg-[#071f18]/86 border border-[#c8a951]/30">
@@ -427,6 +461,8 @@ export const ZakatView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };
@@ -2022,6 +2058,7 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
     String(initialHijri.month <= 9 ? initialHijri.year : initialHijri.year + 1)
   );
   const [hijriConverted, setHijriConverted] = useState('');
+  const [ramadanTest, setRamadanTest] = useState(() => getRamadanTestState());
 
   const handleChangeOffset = (next: number) => {
     const clamped = Math.max(-2, Math.min(2, next));
@@ -2029,12 +2066,29 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
     setHijriDayOffset(clamped);
   };
 
+  const handleSelectRamadanPreview = (mode: RamadanTestModeKind) => {
+    if (mode === 'auto') {
+      setRamadanTest(setRamadanTestState(false, 1, 'auto', 15));
+    } else if (mode === 'countdown') {
+      setRamadanTest(setRamadanTestState(true, 1, 'countdown', 15));
+    } else {
+      setRamadanTest(setRamadanTestState(true, 1, 'active', 15));
+    }
+  };
+
   useEffect(() => {
     const onExternalOffset = () => {
       setDayOffset(getHijriDayOffset());
     };
+    const onRamadanTest = () => {
+      setRamadanTest(getRamadanTestState());
+    };
     window.addEventListener(HIJRI_OFFSET_EVENT, onExternalOffset);
-    return () => window.removeEventListener(HIJRI_OFFSET_EVENT, onExternalOffset);
+    window.addEventListener(RAMADAN_TEST_EVENT, onRamadanTest);
+    return () => {
+      window.removeEventListener(HIJRI_OFFSET_EVENT, onExternalOffset);
+      window.removeEventListener(RAMADAN_TEST_EVENT, onRamadanTest);
+    };
   }, []);
 
   useEffect(() => {
@@ -2235,6 +2289,58 @@ export const HijriCalendarView: React.FC<{ onBack: () => void }> = ({ onBack }) 
           >
             ڤەگەڕە سەر ئەڤرۆ
           </button>
+        </div>
+      </div>
+
+      {/* Discreet Ramadan Hero Preview Control (for testing without cluttering the Home header) */}
+      <div className="emerald-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[#e4ba5a]/28">
+        <div className="space-y-0.5 min-w-0">
+          <p className="text-xs sm:text-sm font-bold text-[#fae7a5]">
+            تاقیکرنا هیرۆ کاردا ڕەمەزانێ
+          </p>
+          <p className="text-[11px] text-[#c8d4cc]">
+            دۆخێ ئاسایی ل ١ی شەعبانێ ب ئۆتۆماتیکی دەست پێ دکەت
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#04140f] border border-[#c8a951]/25">
+            {(
+              [
+                { id: 'auto', label: 'ئۆتۆ' },
+                { id: 'countdown', label: '١ هەیڤ' },
+                { id: 'active', label: 'ڕەمەزان' },
+              ] as const
+            ).map((opt) => {
+              const active =
+                opt.id === 'auto'
+                  ? !ramadanTest.enabled
+                  : ramadanTest.enabled && ramadanTest.mode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectRamadanPreview(opt.id)}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    active
+                      ? 'gold-cta text-[#171003]'
+                      : 'text-[#d6e0d9] hover:text-[#fae7a5]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          {ramadanTest.enabled && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 min-h-[38px] px-3.5 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-xs font-bold text-emerald-100 hover:border-emerald-300 whitespace-nowrap cursor-pointer"
+            >
+              <span>دیتن ل سەرەکی</span>
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

@@ -1,62 +1,55 @@
 import React from 'react';
 import { AppTab } from '../types/quran';
-import iconHome from '../assets/icons/home.webp';
-import iconQuran from '../assets/icons/quran.webp';
-import iconKids from '../assets/icons/kids.webp';
-import iconPrayer from '../assets/icons/prayer.webp';
-import iconKhatma from '../assets/icons/khatma.webp';
-import iconAdhkar from '../assets/icons/adhkar.webp';
-import iconDuas from '../assets/icons/duas.webp';
-import iconScholar from '../assets/icons/scholar.webp';
-import iconTajweed from '../assets/icons/tajweed.webp';
-import iconHadith from '../assets/icons/hadith.webp';
-import iconWuduPrayer from '../assets/icons/wudu_prayer.webp';
-import iconFiqhQa from '../assets/icons/fiqh_qa.webp';
-import iconQuiz from '../assets/icons/quiz.webp';
-import iconSeerah from '../assets/icons/seerah.webp';
-import iconZakat from '../assets/icons/zakat.webp';
-import iconCalendar from '../assets/icons/calendar.webp';
-import iconSearch from '../assets/icons/search.webp';
+const medallionFrameImg = '/app-assets/images/emerald_medallion_frame.webp';
+const pavilionFrameImg = '/app-assets/images/emerald_pavilion_frame.webp';
+
+export type EmblemId = AppTab | 'ramadan' | 'shaban';
 
 interface SectionEmblemProps {
-  id: AppTab;
+  id: EmblemId;
   ignited?: boolean;
   sizeClassName?: string;
   shape?: 'squircle' | 'circle';
   ornate?: boolean;
+  variant?: 'star' | 'pavilion';
 }
 
-const ICON_ASSET_MAP: Record<AppTab, string> = {
-  home: iconHome,
-  quran: iconQuran,
-  kids: iconKids,
-  prayer: iconPrayer,
-  khatma: iconKhatma,
-  adhkar: iconAdhkar,
-  duas: iconDuas,
-  scholar: iconScholar,
-  tajweed: iconTajweed,
-  hadith: iconHadith,
-  wudu_prayer: iconWuduPrayer,
-  fiqh_qa: iconFiqhQa,
-  quiz: iconQuiz,
-  seerah: iconSeerah,
-  zakat: iconZakat,
-  calendar: iconCalendar,
-  search: iconSearch,
+const ICON_ASSET_MAP: Record<EmblemId, string> = {
+  home: '/app-assets/icons/home.webp',
+  quran: '/app-assets/icons/quran.webp',
+  kids: '/app-assets/icons/kids.webp',
+  prayer: '/app-assets/icons/prayer.webp',
+  khatma: '/app-assets/icons/khatma.webp',
+  adhkar: '/app-assets/icons/adhkar.webp',
+  duas: '/app-assets/icons/duas.webp',
+  scholar: '/app-assets/icons/scholar.webp',
+  tajweed: '/app-assets/icons/tajweed.webp',
+  hadith: '/app-assets/icons/hadith.webp',
+  wudu_prayer: '/app-assets/icons/wudu_prayer.webp',
+  fiqh_qa: '/app-assets/icons/fiqh_qa.webp',
+  quiz: '/app-assets/icons/quiz.webp',
+  seerah: '/app-assets/icons/seerah.webp',
+  zakat: '/app-assets/icons/zakat.webp',
+  calendar: '/app-assets/icons/calendar.webp',
+  search: '/app-assets/icons/search.webp',
+  ramadan: '/app-assets/icons/ramadan.webp',
+  shaban: '/app-assets/icons/shaban.webp',
 };
+
+const PAVILION_CLIP =
+  'polygon(50% 0%, 86% 14%, 100% 50%, 86% 86%, 50% 100%, 14% 86%, 0% 50%, 14% 14%)';
 
 const decodedEmblemCache: HTMLImageElement[] = [];
 let emblemsPreloaded = false;
 
 /**
- * Eagerly fetches and decodes all 17 tiny section WebP icons once so every tab
- * transition, header scroll, and card mount paints icons in 0ms without pop-in.
+ * Eagerly fetches and decodes both shared emerald-diamond frames plus all 17
+ * tiny section WebP icons once so every transition paints in 0ms.
  */
 export function preloadSectionEmblems(): void {
   if (emblemsPreloaded || typeof Image === 'undefined') return;
   emblemsPreloaded = true;
-  for (const src of Object.values(ICON_ASSET_MAP)) {
+  for (const src of [medallionFrameImg, pavilionFrameImg, ...Object.values(ICON_ASSET_MAP)]) {
     const img = new Image();
     img.decoding = 'sync';
     img.src = src;
@@ -68,32 +61,31 @@ export function preloadSectionEmblems(): void {
 }
 
 /**
- * Pure CNC-Milled Brushed 24K Champagne-Gold Watch Bezel (All 17 Original Icons).
- * Zero engraving, zero dots, zero filigree — pure precious metal, recessed deep
- * obsidian seat, and crystal-clear sapphire lens sheen over uncropped original icons.
+ * Dual Luxury Photorealistic Emerald Crystal, 24K Gold & Diamond Icon Frames:
+ * - 'star' (default): 12-pointed emerald-diamond star medallion (top nav & headers)
+ * - 'pavilion': architectural octagonal pavilion with emerald-cut cardinal gems
+ *   and baguette diamonds (bottom section cards)
  */
 const SectionEmblemBase: React.FC<SectionEmblemProps> = ({
   id,
   ignited = false,
-  sizeClassName = 'w-7 h-7 sm:w-8 sm:h-8',
-  shape = 'squircle',
+  sizeClassName = 'w-10 h-10 sm:w-11 sm:h-11',
+  shape = 'circle',
   ornate = true,
+  variant = 'star',
 }) => {
-  const src = ICON_ASSET_MAP[id] || iconHome;
-  const isCircle = shape === 'circle';
-  const outerRadius = isCircle ? 'rounded-full' : 'rounded-[26%]';
-  const channelRadius = isCircle ? 'rounded-full' : 'rounded-[21%]';
-  const innerRadius = isCircle ? 'rounded-full' : 'rounded-[17%]';
+  const src = ICON_ASSET_MAP[id] || ICON_ASSET_MAP.home;
 
+  // Ultra-small inline toggle chips keep a crisp circular gold hairline for legibility
   if (!ornate) {
-    const radiusClass = isCircle ? 'rounded-full' : 'rounded-[24%]';
+    const radiusClass = shape === 'circle' ? 'rounded-full' : 'rounded-[24%]';
     return (
       <span
         aria-hidden="true"
-        className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden ${radiusClass} bg-[#051228] ring-1 transition-transform duration-150 select-none ${sizeClassName} ${
+        className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden ${radiusClass} bg-[#041d15] ring-1 transition-transform duration-150 select-none ${sizeClassName} ${
           ignited
             ? 'royal-icon-ignited ring-[#fff2c2]/92 shadow-[0_0_12px_rgba(246,214,126,0.48)]'
-            : 'ring-[#f0ce7e]/48 shadow-[0_2px_8px_rgba(0,4,16,0.58)]'
+            : 'ring-[#f0ce7e]/52 shadow-[0_2px_8px_rgba(0,4,16,0.58)]'
         }`}
       >
         <img
@@ -104,50 +96,66 @@ const SectionEmblemBase: React.FC<SectionEmblemProps> = ({
           loading="eager"
           decoding="sync"
           draggable={false}
-          className="w-full h-full object-cover scale-[1.045] pointer-events-none select-none"
+          className="w-full h-full object-cover scale-[1.08] pointer-events-none select-none"
         />
       </span>
     );
   }
 
-  const outerBezelClass = ignited
-    ? 'royal-icon-ignited bg-[conic-gradient(from_210deg,#fffffa_0%,#fce396_18%,#a8721e_36%,#fff5cc_54%,#7a4f10_72%,#f7d67c_88%,#fffffa_100%)] shadow-[0_0_26px_rgba(250,220,136,0.7),0_10px_24px_rgba(0,4,16,0.88),inset_0_1px_0_rgba(255,255,252,0.86)] scale-[1.045]'
-    : 'bg-[conic-gradient(from_210deg,#fffef6_0%,#f2cf7c_16%,#7a5014_34%,#fff0be_52%,#54360a_70%,#eac264_86%,#fffef6_100%)] shadow-[0_10px_24px_-4px_rgba(0,4,16,0.92),0_0_0_0.6px_rgba(255,252,236,0.6),inset_0_1px_0_rgba(255,255,252,0.84)] group-hover:scale-[1.045] group-hover:shadow-[0_12px_28px_-4px_rgba(0,4,16,0.96),0_0_22px_-4px_rgba(250,220,136,0.58)]';
+  const isPavilion = variant === 'pavilion';
+  const frameSrc = isPavilion ? pavilionFrameImg : medallionFrameImg;
+  const seatStyle: React.CSSProperties = isPavilion
+    ? { width: '56%', height: '56%', clipPath: PAVILION_CLIP }
+    : { width: '52%', height: '50%' };
+
+  const filterClass = ignited
+    ? 'royal-icon-ignited scale-[1.06] [filter:drop-shadow(0_0_12px_rgba(250,224,136,0.68))_drop-shadow(0_4px_10px_rgba(0,4,16,0.85))]'
+    : '[filter:drop-shadow(0_6px_12px_rgba(0,4,16,0.78))_drop-shadow(0_1px_4px_rgba(16,185,129,0.22))] group-hover:scale-[1.05] group-hover:[filter:drop-shadow(0_0_12px_rgba(250,224,136,0.46))_drop-shadow(0_7px_14px_rgba(0,4,16,0.85))]';
 
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-flex items-center justify-center shrink-0 ${outerRadius} p-[2.5px] transition-[transform,box-shadow] duration-200 select-none ${sizeClassName} ${outerBezelClass}`}
+      className={`relative inline-flex items-center justify-center shrink-0 aspect-square transition-[transform,filter] duration-200 select-none ${sizeClassName} ${filterClass}`}
     >
-      {/* Recessed Mirror-Smooth Midnight-Sapphire Seat with Crisp Warm-Gold Inner Lip */}
+      {/* Recessed inner seat housing the original icon seamlessly beneath the 24K gold bezel */}
       <span
-        className={`relative w-full h-full ${channelRadius} bg-[#030b1a] p-[1.5px] shadow-[inset_0_1.5px_3px_rgba(0,0,0,0.96),0_0_0_0.5px_rgba(255,242,196,0.3)]`}
+        className={`absolute overflow-hidden bg-[#06241b] ${isPavilion ? '' : 'rounded-full'}`}
+        style={seatStyle}
       >
-        <span className={`relative block w-full h-full ${innerRadius} overflow-hidden bg-[#06152e]`}>
-          <img
-            src={src}
-            alt=""
-            width={48}
-            height={48}
-            loading="eager"
-            decoding="sync"
-            draggable={false}
-            className={`w-full h-full object-cover pointer-events-none select-none ${
-              isCircle ? 'scale-[1.06]' : 'scale-[1.04]'
-            }`}
-          />
-          {/* Domed Sapphire Crystal Specular Lens & Warm Gold Bottom Bounce */}
-          <span
-            className={`pointer-events-none absolute inset-0 ${innerRadius}`}
-            style={{
-              background:
-                'linear-gradient(142deg, rgba(255,255,250,0.34) 0%, rgba(255,254,248,0.08) 26%, transparent 48%, rgba(255,234,174,0.14) 100%)',
-              boxShadow:
-                'inset 0 1px 0.5px rgba(255,255,250,0.58), inset 0 -1px 2.5px rgba(0,0,0,0.46)',
-            }}
-          />
-        </span>
+        <img
+          src={src}
+          alt=""
+          width={64}
+          height={64}
+          loading="eager"
+          decoding="sync"
+          draggable={false}
+          className={`w-full h-full object-cover pointer-events-none select-none brightness-[1.16] contrast-[1.1] saturate-[1.14] ${
+            isPavilion ? 'scale-[1.08]' : 'scale-[1.06]'
+          }`}
+        />
+        {/* Subtle domed crystal specular gleam over the central icon */}
+        <span
+          className={`pointer-events-none absolute inset-0 ${isPavilion ? '' : 'rounded-full'}`}
+          style={{
+            background:
+              'linear-gradient(142deg, rgba(255,255,250,0.24) 0%, rgba(255,255,250,0.03) 28%, transparent 54%, rgba(16,185,129,0.08) 100%)',
+            boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.26), inset 0 -1px 2.5px rgba(0,0,0,0.34)',
+          }}
+        />
       </span>
+
+      {/* Photorealistic emerald crystal, 24K gold & diamond frame */}
+      <img
+        src={frameSrc}
+        alt=""
+        width={120}
+        height={120}
+        loading="eager"
+        decoding="sync"
+        draggable={false}
+        className="relative z-10 w-full h-full object-contain pointer-events-none select-none"
+      />
     </span>
   );
 };

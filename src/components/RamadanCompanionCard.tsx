@@ -6,10 +6,11 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  HandHeart,
   Loader2,
   MoonStar,
-  Sunrise,
-  Sunset,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { CityPreset, KhatmaState } from '../types/quran';
 import { JUZ_LIST } from '../data/surahs';
@@ -24,6 +25,29 @@ import {
   getRamadanStatus,
 } from '../services/prayerApi';
 
+import {
+  RAMADAN_DUAS,
+  RAMADAN_TEST_EVENT,
+  getRamadanTestState,
+  setRamadanTestState,
+} from '../services/ramadanStore';
+import {
+  LaylatAlQadrPanel,
+  RamadanFastingRulingsPanel,
+  RamadanTaraweehWitrPanel,
+  RamadanWorshipTrackerPanel,
+} from './RamadanExtrasPanels';
+import { PrayerIcon, PrayerIconKey } from './PrayerIcon';
+
+export type RamadanTab =
+  | 'today'
+  | 'imsakiyah'
+  | 'taraweeh'
+  | 'rulings'
+  | 'worship'
+  | 'qadr'
+  | 'dua_khatma';
+
 interface RamadanCompanionCardProps {
   selectedCity: CityPreset;
   khatma?: KhatmaState;
@@ -31,14 +55,19 @@ interface RamadanCompanionCardProps {
   onOpenMushafPage?: (pageNumber: number) => void;
   onOpenHijriCalendar?: () => void;
   compact?: boolean;
+  initialSubTab?: RamadanTab;
+  hideTabBar?: boolean;
+  mode?: 'sanctuary-today' | 'sanctuary-schedule' | 'prayer-summary' | 'full';
 }
 
-type RamadanTab = 'today' | 'imsakiyah' | 'dua_khatma';
+const IFTAR_DUA_AR = RAMADAN_DUAS.iftarAr;
+const IFTAR_DUA_KU = RAMADAN_DUAS.iftarKu;
 
-const IFTAR_DUA_AR =
-  'ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ';
-const IFTAR_DUA_KU =
-  'تێهنیاتی چوو و دەمار تەر بوون، و پاداشت ب ئانەهیا خودێ جێگیر بوو.';
+function compactTime12h(hhmm: string): string {
+  return formatTime12h(hhmm)
+    .replace(/[\u2066\u2069]/g, '')
+    .replace(/\s?(AM|PM)$/i, '');
+}
 
 function timeToSeconds(hhmm: string): number {
   const [hStr, mStr] = hhmm.split(':');
@@ -97,6 +126,9 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
   onOpenMushafPage,
   onOpenHijriCalendar,
   compact = false,
+  initialSubTab = 'today',
+  hideTabBar = false,
+  mode = 'full',
 }) => {
   const [dayOffset, setDayOffset] = useState<number>(() => getHijriDayOffset());
   const [now, setNow] = useState<Date>(() => new Date());
@@ -104,12 +136,17 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
     getPrayerOffsets(selectedCity.id)
   );
   const [calcTick, setCalcTick] = useState(0);
-  const [activeTab, setActiveTab] = useState<RamadanTab>('today');
+  const [activeTab, setActiveTab] = useState<RamadanTab>(initialSubTab);
+
+  useEffect(() => {
+    setActiveTab(initialSubTab);
+  }, [initialSubTab]);
   const [countdownTableOpen, setCountdownTableOpen] = useState(false);
   const [imsakiyah, setImsakiyah] = useState<ImsakiyahDay[]>([]);
   const [loadingImsakiyah, setLoadingImsakiyah] = useState(false);
   const [copiedDua, setCopiedDua] = useState(false);
   const [storedKhatma, setStoredKhatma] = useState<KhatmaState>(() => readStoredKhatma());
+  const [testState, setTestState] = useState(() => getRamadanTestState());
 
   const effectiveOffsets = offsets ?? localOffsets;
   const effectiveKhatma = khatma ?? storedKhatma;
@@ -120,20 +157,27 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
       setDayOffset(getHijriDayOffset());
       setNow(new Date());
     };
+    const onTestChange = () => {
+      setTestState(getRamadanTestState());
+      setNow(new Date());
+    };
     const onOffsetsChange = () => setLocalOffsets(getPrayerOffsets(selectedCity.id));
     const onCalcChange = () => setCalcTick((t) => t + 1);
     const onStorage = () => {
       setDayOffset(getHijriDayOffset());
+      setTestState(getRamadanTestState());
       setLocalOffsets(getPrayerOffsets(selectedCity.id));
       setStoredKhatma(readStoredKhatma());
     };
 
     window.addEventListener(HIJRI_OFFSET_EVENT, onHijriChange);
+    window.addEventListener(RAMADAN_TEST_EVENT, onTestChange);
     window.addEventListener('prayer-offsets-updated', onOffsetsChange);
     window.addEventListener('prayer-calc-updated', onCalcChange);
     window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener(HIJRI_OFFSET_EVENT, onHijriChange);
+      window.removeEventListener(RAMADAN_TEST_EVENT, onTestChange);
       window.removeEventListener('prayer-offsets-updated', onOffsetsChange);
       window.removeEventListener('prayer-calc-updated', onCalcChange);
       window.removeEventListener('storage', onStorage);
@@ -142,9 +186,9 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
 
   const status = useMemo(
     () => getRamadanStatus(now, dayOffset),
-    // Re-evaluate only when local calendar day or sighting offset changes
+    // Re-evaluate only when local calendar day, sighting offset, or test mode changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [now.getFullYear(), now.getMonth(), now.getDate(), dayOffset]
+    [now.getFullYear(), now.getMonth(), now.getDate(), dayOffset, testState.enabled, testState.day]
   );
 
   // Tick every second while Ramadan is active; every minute otherwise for midnight rollover
@@ -213,7 +257,7 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
 
     if (nowSec < imsakSec) {
       return {
-        label: 'ئیمساک (پاشێڤ)',
+        label: 'پاشێڤ (بەسکرنا خوارنێ)',
         targetTime: todayRow.imsak,
         remainingSec: imsakSec - nowSec,
         kind: 'suhoor' as const,
@@ -233,7 +277,7 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
       const total = Math.max(1, maghribSec - fajrSec);
       const progress = Math.min(100, Math.max(0, ((nowSec - fajrSec) / total) * 100));
       return {
-        label: 'فتار (مەغرەب)',
+        label: 'فتارە (مەغرەب)',
         targetTime: todayRow.maghrib,
         remainingSec: maghribSec - nowSec,
         kind: 'iftar' as const,
@@ -243,7 +287,7 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
     const nextImsakTime = tomorrowRow ? tomorrowRow.imsak : todayRow.imsak;
     const nextImsakSec = timeToSeconds(nextImsakTime);
     return {
-      label: tomorrowRow ? 'ئیمساکا سبەهی' : 'ئیمساک',
+      label: tomorrowRow ? 'پاشێڤا سبەهی' : 'پاشێڤ',
       targetTime: nextImsakTime,
       remainingSec: 86400 - nowSec + nextImsakSec,
       kind: 'suhoor' as const,
@@ -300,80 +344,199 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
       return (
         <div className="flex items-center justify-center gap-2 py-8 text-xs text-[#c8d4cc]">
           <Loader2 className="w-4 h-4 animate-spin text-[#efd077]" />
-          <span>ئامادەکرنا ئیمساکییا ڕەمەزانێ...</span>
+          <span>ئامادەکرنا خشتێ ڕەمەزانا پیرۆز...</span>
         </div>
       );
     }
     if (imsakiyah.length === 0) {
       return (
         <div className="py-6 text-center text-xs text-[#c8d4cc]">
-          دەمێن ئیمساکیێ نەهاتنە ئامادەکرن.
+          دەمێن خشتێ ڕەمەزانا پیرۆز نەهاتنە ئامادەکرن.
         </div>
       );
     }
     return (
-      <div className="overflow-x-auto rounded-2xl border border-[#c8a951]/25 bg-[#04110e]/85">
-        <table className="w-full min-w-[600px] text-center text-[11px] sm:text-xs">
-          <thead>
-            <tr className="border-b border-[#c8a951]/25 bg-[#071812] text-[#efd077] font-bold">
-              <th className="sticky right-0 z-10 bg-[#071812] py-2.5 px-2.5 text-right whitespace-nowrap">
-                ڕۆژ
-              </th>
-              <th className="py-2.5 px-2 whitespace-nowrap">بەروار</th>
-              <th className="py-2.5 px-2 whitespace-nowrap text-[#f9e29c]">ئیمساک</th>
-              <th className="py-2.5 px-2 whitespace-nowrap">سپێدە</th>
-              <th className="py-2.5 px-2 whitespace-nowrap">نیڤرۆ</th>
-              <th className="py-2.5 px-2 whitespace-nowrap">ئێڤار</th>
-              <th className="py-2.5 px-2 whitespace-nowrap text-[#f9e29c]">فتار</th>
-              <th className="py-2.5 px-2 whitespace-nowrap">عەیشا</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#c8a951]/12 text-[#e8e4d8]">
-            {imsakiyah.map((row) => (
-              <tr
-                key={row.isoDate}
-                className={
-                  row.isToday
-                    ? 'bg-[#c8a951]/18 text-[#fff8dc] font-bold'
-                    : 'hover:bg-[#0b231c]/70 transition-colors'
-                }
+      <div className="space-y-3">
+        {/* Clean City & Hijri Header Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11.5px] text-[#d2dfd6]">
+          <span className="font-bold text-[#fae39c]">
+            خشتێ ڕەمەزانا پیرۆز
+            <span className="mx-1.5 text-[#c8a951]/55" aria-hidden="true">·</span>
+            {selectedCity.nameKu}
+          </span>
+          <span className="font-mono-num tabular-nums text-[#c8d4cc]">
+            {status.hijriYear} هـ · {status.monthLength} ڕۆژ
+          </span>
+        </div>
+
+        {/* Today's Key Fasting Highlights Strip (only when not inside sanctuary-schedule to avoid duplicating Today & Iftar) */}
+        {todayRow && mode !== 'sanctuary-schedule' && (
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                {
+                  key: 'imsak',
+                  label: 'پاشێڤا ئەڤرۆ',
+                  time: todayRow.imsak,
+                  icon: 'Imsak' as PrayerIconKey,
+                  featured: false,
+                },
+                {
+                  key: 'fajr',
+                  label: 'سپێدەیا ئەڤرۆ',
+                  time: todayRow.fajr,
+                  icon: 'Fajr' as PrayerIconKey,
+                  featured: false,
+                },
+                {
+                  key: 'maghrib',
+                  label: 'فتارا ئەڤرۆ',
+                  time: todayRow.maghrib,
+                  icon: 'Maghrib' as PrayerIconKey,
+                  featured: true,
+                },
+              ] as const
+            ).map((card) => (
+              <div
+                key={card.key}
+                className={`rounded-2xl px-2 py-2.5 text-center flex flex-col items-center justify-between gap-1.5 ${
+                  card.featured
+                    ? 'sapphire-gold-card-featured'
+                    : 'sapphire-gold-card'
+                }`}
               >
-                <td
-                  className={`sticky right-0 z-10 py-2 px-2.5 text-right whitespace-nowrap ${
-                    row.isToday ? 'bg-[#1c2c1b] text-[#fae39c]' : 'bg-[#04110e]'
-                  }`}
-                >
-                  <span className="tabular-nums">{row.hijriDay}</span>
-                  <span className="mx-1 text-[#c8a951]/50">·</span>
-                  <span className="text-[10px] sm:text-[11px] font-normal text-[#c8d4cc]">
-                    {row.weekdayKu}
-                  </span>
-                </td>
-                <td className="py-2 px-2 tabular-nums text-[#c8d4cc] whitespace-nowrap">
-                  {row.gregorianLabel}
-                </td>
-                <td className="py-2 px-2 tabular-nums font-bold text-[#efd077] whitespace-nowrap">
-                  {formatTime12h(row.imsak)}
-                </td>
-                <td className="py-2 px-2 tabular-nums whitespace-nowrap">
-                  {formatTime12h(row.fajr)}
-                </td>
-                <td className="py-2 px-2 tabular-nums whitespace-nowrap text-[#c8d4cc]">
-                  {formatTime12h(row.dhuhr)}
-                </td>
-                <td className="py-2 px-2 tabular-nums whitespace-nowrap text-[#c8d4cc]">
-                  {formatTime12h(row.asr)}
-                </td>
-                <td className="py-2 px-2 tabular-nums font-bold text-[#efd077] whitespace-nowrap">
-                  {formatTime12h(row.maghrib)}
-                </td>
-                <td className="py-2 px-2 tabular-nums whitespace-nowrap text-[#c8d4cc]">
-                  {formatTime12h(row.isha)}
-                </td>
-              </tr>
+                <div className="space-y-0.5">
+                  <div className="text-[10.5px] sm:text-[11px] font-bold text-[#fae39c]">
+                    {card.label}
+                  </div>
+                  <div
+                    dir="ltr"
+                    className="font-mono-num tabular-nums text-xs sm:text-base font-extrabold text-[#fff8dc]"
+                  >
+                    {formatTime12h(card.time)}
+                  </div>
+                </div>
+                <div className="w-full pt-1.5 flex flex-col items-center">
+                  <span
+                    aria-hidden="true"
+                    className="w-10 h-px mb-1.5"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent 0%, rgba(246,212,126,0.45) 50%, transparent 100%)',
+                    }}
+                  />
+                  <PrayerIcon
+                    prayer={card.icon}
+                    active={card.featured}
+                    className="w-5 h-5 sm:w-6 sm:h-6"
+                  />
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+        )}
+
+        {/* Full-Width All-Visible 7-Column Ramadan Imsakiyah Table */}
+        <div className="rounded-2xl border border-[#c8a951]/32 bg-[#04110e]/95 overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+          <div className="overflow-x-auto">
+            <table className="w-full table-fixed sm:table-auto text-center border-collapse">
+              <thead className="sticky top-0 z-20 bg-[#071f17] border-b border-[#c8a951]/32">
+                <tr className="text-[#fae39c] font-bold text-[10px] sm:text-xs">
+                  <th className="w-[22%] sm:w-auto py-2.5 pr-2 pl-1 sm:px-3 text-right whitespace-nowrap">
+                    ڕۆژ
+                  </th>
+                  <th className="w-[13%] sm:w-auto py-2.5 px-0.5 sm:px-2.5 bg-[#c8a951]/[0.08] whitespace-nowrap">
+                    پاشێڤ
+                  </th>
+                  <th className="w-[13%] sm:w-auto py-2.5 px-0.5 sm:px-2.5 whitespace-nowrap">
+                    سپێدە
+                  </th>
+                  <th className="w-[13%] sm:w-auto py-2.5 px-0.5 sm:px-2.5 text-[#d7dfd9] whitespace-nowrap">
+                    نیڤرۆ
+                  </th>
+                  <th className="w-[13%] sm:w-auto py-2.5 px-0.5 sm:px-2.5 text-[#d7dfd9] whitespace-nowrap">
+                    ئێڤار
+                  </th>
+                  <th className="w-[13%] sm:w-auto py-2.5 px-0.5 sm:px-2.5 bg-emerald-500/[0.1] text-[#9efbd2] whitespace-nowrap">
+                    فتارە
+                  </th>
+                  <th className="w-[13%] sm:w-auto py-2.5 px-0.5 sm:px-2.5 text-[#d7dfd9] whitespace-nowrap">
+                    عەیشا
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#c8a951]/14 text-[#ede9dc] text-[10.5px] sm:text-xs">
+                {imsakiyah.map((row) => (
+                  <tr
+                    key={row.isoDate}
+                    className={
+                      row.isToday
+                        ? 'bg-gradient-to-l from-[#154533] via-[#0f3425] to-[#082118] text-[#fff8dc] font-bold'
+                        : 'odd:bg-[#04140f]/60 even:bg-[#030e0b]/80 hover:bg-[#0b231c]/75 transition-colors'
+                    }
+                  >
+                    <td
+                      className={`py-2 pr-2 pl-1 sm:px-3 text-right align-middle ${
+                        row.isToday ? 'text-[#fae39c]' : 'text-[#e8e4d8]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1 leading-tight whitespace-nowrap">
+                        <span className="font-mono-num tabular-nums font-bold text-[11px] sm:text-xs">
+                          {row.hijriDay}
+                        </span>
+                        <span className="text-[9.5px] sm:text-[11px] font-medium text-[#d2dfd6] truncate">
+                          {row.weekdayKu}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-mono-num tabular-nums text-[#a9bdb0] mt-0.5 whitespace-nowrap">
+                        <span>{row.gregorianLabel}</span>
+                        {row.isToday && (
+                          <span className="font-sans font-bold text-[#9efbd2]">· ئەڤرۆ</span>
+                        )}
+                      </div>
+                    </td>
+                    <td
+                      dir="ltr"
+                      className="py-2 px-0.5 sm:px-2.5 font-mono-num tabular-nums font-bold text-[#fae39c] bg-[#c8a951]/[0.05] whitespace-nowrap"
+                    >
+                      {compactTime12h(row.imsak)}
+                    </td>
+                    <td
+                      dir="ltr"
+                      className="py-2 px-0.5 sm:px-2.5 font-mono-num tabular-nums font-semibold whitespace-nowrap"
+                    >
+                      {compactTime12h(row.fajr)}
+                    </td>
+                    <td
+                      dir="ltr"
+                      className="py-2 px-0.5 sm:px-2.5 font-mono-num tabular-nums text-[#c8d4cc] whitespace-nowrap"
+                    >
+                      {compactTime12h(row.dhuhr)}
+                    </td>
+                    <td
+                      dir="ltr"
+                      className="py-2 px-0.5 sm:px-2.5 font-mono-num tabular-nums text-[#c8d4cc] whitespace-nowrap"
+                    >
+                      {compactTime12h(row.asr)}
+                    </td>
+                    <td
+                      dir="ltr"
+                      className="py-2 px-0.5 sm:px-2.5 font-mono-num tabular-nums font-bold text-[#9efbd2] bg-emerald-500/[0.06] whitespace-nowrap"
+                    >
+                      {compactTime12h(row.maghrib)}
+                    </td>
+                    <td
+                      dir="ltr"
+                      className="py-2 px-0.5 sm:px-2.5 font-mono-num tabular-nums text-[#c8d4cc] whitespace-nowrap"
+                    >
+                      {compactTime12h(row.isha)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     );
   };
@@ -425,7 +588,7 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
             className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl gold-cta text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             <CalendarDays className="w-4 h-4" />
-            <span>ئیمساکیە ({status.monthLength} ڕۆژ)</span>
+            <span>خشتێ ڕەمەزانا پیرۆز ({status.monthLength} ڕۆژ)</span>
             {countdownTableOpen ? (
               <ChevronUp className="w-4 h-4" />
             ) : (
@@ -448,7 +611,7 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
           <div className="space-y-2 pt-1">
             {renderImsakiyahTable()}
             <p className="text-[11px] text-[#c8d4cc]/80 text-center">
-              ئیمساک ١٠ خولەک بەری بانگێ سپێدێ یە · هەموو دەم ب پێوانا ئوم ئولقورا ({dayOffset >= 0 ? `+${dayOffset}` : dayOffset} ڕۆژ)
+              پاشێڤ (بەسکرنا خوارنێ) ١٠ خولەک بەری بانگێ سپێدێ یە · هەموو دەم ب پێوانا ئوم ئولقورا ({dayOffset >= 0 ? `+${dayOffset}` : dayOffset} ڕۆژ)
             </p>
           </div>
         )}
@@ -460,108 +623,286 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
   return (
     <section
       dir="rtl"
-      className={`relative rounded-[24px] border border-[#c8a951]/40 bg-gradient-to-br from-[#071f17] via-[#051611] to-[#04110e] ${
-        compact ? 'p-4' : 'p-4 sm:p-6'
-      } space-y-4`}
+      className={
+        compact
+          ? 'space-y-4'
+          : 'relative rounded-[24px] border border-[#c8a951]/40 bg-gradient-to-br from-[#071f17] via-[#051611] to-[#04110e] p-4 sm:p-6 space-y-4'
+      }
     >
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl border border-[#c8a951]/40 bg-[#0b281e] flex items-center justify-center shrink-0 text-[#efd077]">
-            <MoonStar className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[#f4d787]">
-              ڕەمەزانا پیرۆز · {status.hijriYear} هـ
-            </h2>
-            <p className="text-xs text-[#c8d4cc]">
-              ڕۆژا <span className="tabular-nums font-semibold text-[#fae39c]">{status.currentDay}</span> ژ{' '}
-              <span className="tabular-nums">{status.monthLength}</span>
-              <span className="mx-1.5 text-[#c8a951]/55">·</span>
-              {selectedCity.nameKu}
-            </p>
-          </div>
-        </div>
-
-        {milestone && (
-          <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 border-[#c8a951]/20 pt-2 sm:pt-0">
-            <div className="text-right sm:text-left">
-              <div className="text-[11px] text-[#c8d4cc]">
-                مایە بۆ {milestone.label}
-              </div>
-              <div className="font-mono-num tabular-nums text-xl sm:text-2xl font-bold text-[#fae39c] tracking-wide">
-                {formatCountdownHMS(milestone.remainingSec)}
-              </div>
+      {/* Top Header (Full view shows MoonStar badge; Compact Sanctuary view keeps flat live milestone strip cleanly without redundant borders) */}
+      {compact ? (
+        milestone && (
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#c8a951]/20">
+            <div className="text-xs text-[#d2dfd6]">
+              <span>مایە بۆ </span>
+              <strong className="text-[#fae39c]">{milestone.label}</strong>
+            </div>
+            <div className="font-mono-num tabular-nums text-lg sm:text-xl font-bold text-[#fae39c] tracking-wide">
+              {formatCountdownHMS(milestone.remainingSec)}
             </div>
           </div>
-        )}
-      </div>
+        )
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl border border-[#c8a951]/40 bg-[#0b281e] flex items-center justify-center shrink-0 text-[#efd077]">
+              <MoonStar className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-amiri text-xl sm:text-2xl font-bold text-[#f4d787]">
+                ڕەمەزانا پیرۆز · {status.hijriYear} هـ
+              </h2>
+              <p className="text-xs text-[#c8d4cc]">
+                ڕۆژا <span className="tabular-nums font-semibold text-[#fae39c]">{status.currentDay}</span> ژ{' '}
+                <span className="tabular-nums">{status.monthLength}</span>
+                <span className="mx-1.5 text-[#c8a951]/55">·</span>
+                {selectedCity.nameKu}
+              </p>
+            </div>
+          </div>
 
-      {/* Segmented Single-Line Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl border border-[#c8a951]/25 bg-[#04110e]">
-        {(
-          [
-            { id: 'today', label: 'ئەڤرۆ' },
-            { id: 'imsakiyah', label: `ئیمساکیە (${status.monthLength})` },
-            { id: 'dua_khatma', label: 'دوعا و خەتمە' },
-          ] as { id: RamadanTab; label: string }[]
-        ).map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[42px] px-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                active
-                  ? 'gold-cta'
-                  : 'text-[#d9d5c8] hover:bg-[#0b231c]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+          {milestone && (
+            <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 border-[#c8a951]/20 pt-2 sm:pt-0">
+              <div className="text-right sm:text-left">
+                <div className="text-[11px] text-[#c8d4cc]">
+                  مایە بۆ {milestone.label}
+                </div>
+                <div className="font-mono-num tabular-nums text-xl sm:text-2xl font-bold text-[#fae39c] tracking-wide">
+                  {formatCountdownHMS(milestone.remainingSec)}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* Tab 1: Today's Suhoor, Imsak & Iftar */}
+      {/* Compact Day Switcher when Previewing Ramadan outside Sanctuary Modal */}
+      {!compact && testState.enabled && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c8a951]/30 bg-[#071f18]/90 px-3 py-2 text-[11px] text-[#fff8dc]">
+          <span className="font-bold text-[#fae39c]">دیتنا ڕۆژێن ڕەمەزانێ · ڕۆژا {testState.day}</span>
+          <div className="flex flex-wrap items-center gap-1">
+            {[1, 15, 21, 27, 29].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setRamadanTestState(true, d)}
+                className={`min-w-[28px] h-7 px-2 rounded-lg font-mono-num tabular-nums font-bold cursor-pointer transition-colors ${
+                  testState.day === d
+                    ? 'gold-cta'
+                    : 'bg-[#04140f] border border-[#c8a951]/30 text-[#fae39c] hover:border-[#fae39c]/60'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Segmented Navigation Bar (hidden in sanctuary-schedule; focused without duplicates in sanctuary-today & prayer-summary) */}
+      {!hideTabBar && (
+        <div className="flex items-center gap-1 p-1 rounded-2xl border border-[#c8a951]/25 bg-[#04110e] overflow-x-auto no-scrollbar">
+          {(mode === 'sanctuary-today'
+            ? [
+                { id: 'today' as RamadanTab, label: 'ئەڤرۆ و فتارە', Icon: MoonStar },
+                { id: 'worship' as RamadanTab, label: 'پەرستنا ئەڤرۆ', Icon: Check },
+              ]
+            : mode === 'prayer-summary'
+            ? [
+                { id: 'today' as RamadanTab, label: 'ئەڤرۆ و فتارە', Icon: MoonStar },
+                { id: 'imsakiyah' as RamadanTab, label: 'خشتێ ڕەمەزانا پیرۆز', Icon: CalendarDays },
+              ]
+            : [
+                { id: 'today' as RamadanTab, label: 'ئەڤرۆ', Icon: MoonStar },
+                { id: 'imsakiyah' as RamadanTab, label: 'خشتێ ڕەمەزانا پیرۆز', Icon: CalendarDays },
+                { id: 'taraweeh' as RamadanTab, label: 'تەراویح و قونوت', Icon: Sparkles },
+                { id: 'rulings' as RamadanTab, label: 'ئەحکامێن ڕۆژییێ', Icon: ShieldCheck },
+                { id: 'worship' as RamadanTab, label: 'پەرستن', Icon: Check },
+                { id: 'qadr' as RamadanTab, label: 'شەڤا قەدری', Icon: MoonStar },
+                { id: 'dua_khatma' as RamadanTab, label: 'دوعا و خەتمە', Icon: HandHeart },
+              ]
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            const IconComp = tab.Icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[42px] px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 flex-1 flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  active ? 'gold-cta' : 'text-[#d9d5c8] hover:bg-[#0b231c]'
+                }`}
+              >
+                <IconComp className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Tab: Taraweeh, Tahajjud, Witr & Qunut */}
+      {activeTab === 'taraweeh' && <RamadanTaraweehWitrPanel />}
+
+      {/* Tab: Authentic Fasting Rulings */}
+      {activeTab === 'rulings' && <RamadanFastingRulingsPanel />}
+
+      {/* Tab: Daily Worship Tracker */}
+      {activeTab === 'worship' && (
+        <RamadanWorshipTrackerPanel
+          hijriYear={status.hijriYear}
+          currentDay={status.currentDay || 1}
+          monthLength={status.monthLength}
+        />
+      )}
+
+      {/* Tab: Last 10 Nights & Laylat al-Qadr */}
+      {activeTab === 'qadr' && (
+        <LaylatAlQadrPanel
+          hijriYear={status.hijriYear}
+          currentDay={status.currentDay || 21}
+        />
+      )}
+
+      {/* Tab 1: Today's Suhoor, Iftar & All Daily Prayers (Unified Luxury Cards with Bottom Icons) */}
       {activeTab === 'today' && (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {todayRow ? (
             <>
+              {/* Primary Fasting Milestones: Suhoor, Fajr, Iftar — Icon Anchored at Bottom */}
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="rounded-2xl border border-[#c8a951]/28 bg-[#071812] p-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1 text-[11px] text-[#efd077] font-semibold">
-                    <MoonStar className="w-3.5 h-3.5" />
-                    <span>ئیمساک</span>
-                  </div>
-                  <div className="font-mono-num tabular-nums text-sm sm:text-lg font-bold text-[#f5f1e8]">
-                    {formatTime12h(todayRow.imsak)}
-                  </div>
-                  <div className="text-[10px] text-[#c8d4cc]/80">بەسکرنا خوارنێ</div>
-                </div>
+                {(
+                  [
+                    {
+                      key: 'imsak',
+                      title: 'پاشێڤ',
+                      subtitle: 'بەسکرنا خوارنێ',
+                      time: todayRow.imsak,
+                      prayerKey: 'Imsak' as PrayerIconKey,
+                      featured: false,
+                    },
+                    {
+                      key: 'fajr',
+                      title: 'سپێدە',
+                      subtitle: 'دەستپێکا ڕۆژییێ',
+                      time: todayRow.fajr,
+                      prayerKey: 'Fajr' as PrayerIconKey,
+                      featured: false,
+                    },
+                    {
+                      key: 'maghrib',
+                      title: 'فتارە (مەغرەب)',
+                      subtitle: 'شکاندنا ڕۆژییێ',
+                      time: todayRow.maghrib,
+                      prayerKey: 'Maghrib' as PrayerIconKey,
+                      featured: true,
+                    },
+                  ] as const
+                ).map((item) => (
+                  <div
+                    key={item.key}
+                    className={`relative overflow-hidden rounded-[20px] flex flex-col items-center justify-between text-center px-2 pt-3 pb-2.5 sm:px-3.5 sm:pt-4 sm:pb-3 ${
+                      item.featured
+                        ? 'sapphire-gold-card-featured'
+                        : 'sapphire-gold-card'
+                    }`}
+                  >
+                    <div className="space-y-1 w-full">
+                      <div
+                        className={`text-[11px] sm:text-xs font-bold leading-tight ${
+                          item.featured ? 'text-[#fae39c]' : 'text-[#efd077]'
+                        }`}
+                      >
+                        {item.title}
+                      </div>
+                      <div
+                        dir="ltr"
+                        className={`font-mono-num tabular-nums text-[13.5px] sm:text-lg font-extrabold tracking-tight ${
+                          item.featured ? 'text-[#fff8dc]' : 'text-[#f5f1e8]'
+                        }`}
+                      >
+                        {formatTime12h(item.time)}
+                      </div>
+                      <div
+                        className={`text-[9.5px] sm:text-[10.5px] leading-tight ${
+                          item.featured ? 'text-[#efd077]/90' : 'text-[#c8d4cc]/80'
+                        }`}
+                      >
+                        {item.subtitle}
+                      </div>
+                    </div>
 
-                <div className="rounded-2xl border border-[#c8a951]/28 bg-[#071812] p-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1 text-[11px] text-[#efd077] font-semibold">
-                    <Sunrise className="w-3.5 h-3.5" />
-                    <span>سپێدە (پاشێڤ)</span>
+                    {/* Lower Emerald-Gold Tray + Centered Bottom Icon (ئایکۆن ل خوارێ) */}
+                    <div className="w-full pt-2 mt-2 flex flex-col items-center relative">
+                      <span
+                        aria-hidden="true"
+                        className="w-4/5 h-px mb-2"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(246,212,126,0.48) 50%, transparent 100%)',
+                        }}
+                      />
+                      <PrayerIcon
+                        prayer={item.prayerKey}
+                        active={item.featured}
+                        className="w-7 h-7 sm:w-8 sm:h-8 drop-shadow-[0_2px_8px_rgba(250,224,136,0.28)]"
+                      />
+                    </div>
                   </div>
-                  <div className="font-mono-num tabular-nums text-sm sm:text-lg font-bold text-[#f5f1e8]">
-                    {formatTime12h(todayRow.fajr)}
-                  </div>
-                  <div className="text-[10px] text-[#c8d4cc]/80">دەستپێکا ڕۆژییێ</div>
-                </div>
+                ))}
+              </div>
 
-                <div className="rounded-2xl border border-[#c8a951]/45 bg-[#0e261d] p-3 text-center space-y-1">
-                  <div className="flex items-center justify-center gap-1 text-[11px] text-[#fae39c] font-semibold">
-                    <Sunset className="w-3.5 h-3.5" />
-                    <span>فتار (مەغرەب)</span>
+              {/* Complementary Daytime & Night Prayers of Today (Same Bottom-Icon Card Language) */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                {(
+                  [
+                    {
+                      key: 'dhuhr',
+                      title: 'نیڤرۆ',
+                      time: todayRow.dhuhr,
+                      prayerKey: 'Dhuhr' as PrayerIconKey,
+                    },
+                    {
+                      key: 'asr',
+                      title: 'ئێڤار',
+                      time: todayRow.asr,
+                      prayerKey: 'Asr' as PrayerIconKey,
+                    },
+                    {
+                      key: 'isha',
+                      title: 'عەیشا',
+                      time: todayRow.isha,
+                      prayerKey: 'Isha' as PrayerIconKey,
+                    },
+                  ] as const
+                ).map((item) => (
+                  <div
+                    key={item.key}
+                    className="sapphire-gold-card relative overflow-hidden rounded-[18px] flex flex-col items-center justify-between text-center px-2 pt-2.5 pb-2 sm:px-3 sm:pt-3 sm:pb-2.5"
+                  >
+                    <div className="space-y-0.5 w-full">
+                      <div className="text-[11px] font-bold text-[#d2dfd6]">{item.title}</div>
+                      <div
+                        dir="ltr"
+                        className="font-mono-num tabular-nums text-xs sm:text-sm font-bold text-[#f5f1e8]"
+                      >
+                        {formatTime12h(item.time)}
+                      </div>
+                    </div>
+
+                    <div className="w-full pt-1.5 mt-1.5 flex flex-col items-center">
+                      <span
+                        aria-hidden="true"
+                        className="w-3/4 h-px mb-1.5"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(246,212,126,0.34) 50%, transparent 100%)',
+                        }}
+                      />
+                      <PrayerIcon prayer={item.prayerKey} className="w-6 h-6 sm:w-7 sm:h-7" />
+                    </div>
                   </div>
-                  <div className="font-mono-num tabular-nums text-sm sm:text-lg font-bold text-[#fff8dc]">
-                    {formatTime12h(todayRow.maghrib)}
-                  </div>
-                  <div className="text-[10px] text-[#efd077]/90">شکاندنا ڕۆژییێ</div>
-                </div>
+                ))}
               </div>
 
               {milestone && milestone.kind === 'iftar' && (
@@ -621,23 +962,23 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
         </div>
       )}
 
-      {/* Tab 2: 29/30-Day Imsakiyah Table */}
+      {/* Tab 2: 29/30-Day Ramadan Schedule Table */}
       {activeTab === 'imsakiyah' && (
         <div className="space-y-2">
           {renderImsakiyahTable()}
           <p className="text-[11px] text-[#c8d4cc]/80 text-center">
-            ئیمساک ١٠ خولەک بەری بانگێ سپێدێ یە · ئوم ئولقورا ({dayOffset >= 0 ? `+${dayOffset}` : dayOffset} ڕۆژ)
+            پاشێڤ (بەسکرنا خوارنێ) ١٠ خولەک بەری بانگێ سپێدێ یە · ئوم ئولقورا ({dayOffset >= 0 ? `+${dayOffset}` : dayOffset} ڕۆژ)
           </p>
         </div>
       )}
 
-      {/* Tab 3: Authentic Iftar Dua + Ramadan Khatma Progress */}
+      {/* Tab 3: Authentic Suhoor & Iftar Duas + Ramadan Khatma Progress */}
       {activeTab === 'dua_khatma' && (
         <div className="space-y-3.5">
           {/* Iftar Dua Card */}
           <div className="rounded-2xl border border-[#c8a951]/30 bg-[#071812] p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#efd077]">دوعایا شکاندنا ڕۆژییێ (فتار)</span>
+              <span className="text-xs font-bold text-[#efd077]">دوعایا شکاندنا ڕۆژییێ (فتارە)</span>
               <button
                 type="button"
                 onClick={handleCopyDua}
@@ -661,6 +1002,17 @@ export const RamadanCompanionCard: React.FC<RamadanCompanionCardProps> = ({
             </p>
             <p className="text-xs sm:text-sm text-center text-[#c8d4cc] leading-relaxed">
               {IFTAR_DUA_KU}
+            </p>
+          </div>
+
+          {/* Suhoor Intention Dua Card */}
+          <div className="rounded-2xl border border-[#c8a951]/25 bg-[#051510] p-4 space-y-2 text-center">
+            <span className="block text-xs font-bold text-[#efd077]">دوعایا نییەتا پاشێڤێ</span>
+            <p className="font-amiri text-lg sm:text-xl leading-loose text-[#fff8dc]">
+              {RAMADAN_DUAS.suhoorAr}
+            </p>
+            <p className="text-xs text-[#c8d4cc] leading-relaxed">
+              {RAMADAN_DUAS.suhoorKu}
             </p>
           </div>
 

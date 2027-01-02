@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bell, BellRing, Square, Volume2, X } from 'lucide-react';
+import { SectionErrorBoundary } from './components/SectionErrorBoundary';
 import {
   AppTab,
   AyahData,
@@ -60,8 +61,12 @@ import { syncExistingWebPush } from './services/webPush';
 import { SectionTransitionShell } from './components/SectionTransitionShell';
 import { TopHeader } from './components/TopHeader';
 import { HomeDashboard } from './components/HomeDashboard';
-import { QuranIndexView } from './components/QuranIndexView';
-import { AudioPlayerBar } from './components/AudioPlayerBar';
+const QuranIndexView = lazy(() =>
+  import('./components/QuranIndexView').then((m) => ({ default: m.QuranIndexView }))
+);
+const AudioPlayerBar = lazy(() =>
+  import('./components/AudioPlayerBar').then((m) => ({ default: m.AudioPlayerBar }))
+);
 const SurahReader = lazy(() =>
   import('./components/SurahReader').then((m) => ({ default: m.SurahReader }))
 );
@@ -1967,6 +1972,10 @@ export default function App() {
           }
           activeTab={activeTab}
         >
+        <SectionErrorBoundary
+          resetKey={`${activeTab}-${indexOpen ? 'idx' : 'view'}`}
+          onGoHome={() => navigateTab('home')}
+        >
         <Suspense fallback={null}>
         {activeTab === 'home' && (
           <HomeDashboard
@@ -2232,50 +2241,55 @@ export default function App() {
 
         {activeTab === 'quiz' && <AdultQuizView onBack={() => navigateTab('home')} />}
         </Suspense>
+        </SectionErrorBoundary>
         </SectionTransitionShell>
       </main>
 
-      <AudioPlayerBar
-        currentAyah={currentPlayingAyah}
-        isPlaying={isPlaying}
-        reciterId={reciterId}
-        playbackRate={playbackRate}
-        repeatCount={repeatCount}
-        repeatRemaining={repeatRemaining}
-        progressPercent={audioProgress}
-        lang={lang}
-        t={t}
-        onTogglePlay={() => setIsPlaying((p) => !p)}
-        onNextAyah={() => {
-          if (queueIndex + 1 < audioQueue.length) {
-            setRepeatRemaining(repeatCount);
-            setQueueIndex((i) => i + 1);
-            setIsPlaying(true);
-          } else {
-            advanceNextPageOrSurah();
-          }
-        }}
-        onPrevAyah={() => {
-          if (queueIndex > 0) {
-            setRepeatRemaining(repeatCount);
-            setQueueIndex((i) => i - 1);
-            setIsPlaying(true);
-          }
-        }}
-        onChangeSpeed={handleCycleSpeed}
-        onCycleRepeat={handleCycleRepeat}
-        onOpenReciterList={() => setReciterPickerOpen(true)}
-        onJumpToPlaying={() => {
-          if (currentPlayingAyah) {
-            handleOpenPage(currentPlayingAyah.page);
-          }
-        }}
-        onClose={() => {
-          audioRef.current?.pause();
-          setIsPlaying(false);
-          setAudioQueue([]);
-        }}
-      />
+      {currentPlayingAyah && (
+        <Suspense fallback={null}>
+          <AudioPlayerBar
+            currentAyah={currentPlayingAyah}
+            isPlaying={isPlaying}
+            reciterId={reciterId}
+            playbackRate={playbackRate}
+            repeatCount={repeatCount}
+            repeatRemaining={repeatRemaining}
+            progressPercent={audioProgress}
+            lang={lang}
+            t={t}
+            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onNextAyah={() => {
+              if (queueIndex + 1 < audioQueue.length) {
+                setRepeatRemaining(repeatCount);
+                setQueueIndex((i) => i + 1);
+                setIsPlaying(true);
+              } else {
+                advanceNextPageOrSurah();
+              }
+            }}
+            onPrevAyah={() => {
+              if (queueIndex > 0) {
+                setRepeatRemaining(repeatCount);
+                setQueueIndex((i) => i - 1);
+                setIsPlaying(true);
+              }
+            }}
+            onChangeSpeed={handleCycleSpeed}
+            onCycleRepeat={handleCycleRepeat}
+            onOpenReciterList={() => setReciterPickerOpen(true)}
+            onJumpToPlaying={() => {
+              if (currentPlayingAyah) {
+                handleOpenPage(currentPlayingAyah.page);
+              }
+            }}
+            onClose={() => {
+              audioRef.current?.pause();
+              setIsPlaying(false);
+              setAudioQueue([]);
+            }}
+          />
+        </Suspense>
+      )}
 
       <Suspense fallback={null}>
         {reciterPickerOpen && (

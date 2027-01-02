@@ -1272,6 +1272,7 @@ export interface RamadanStatus {
   daysUntilStart: number;
   currentDay: number;
   monthLength: number;
+  shabanLength?: number;
   startGregorianISO: string;
   endGregorianISO: string;
   todayISO: string;
@@ -1323,6 +1324,84 @@ export function getRamadanStatus(
   const todayISO = formatUtcISO(todayUtc);
   const todayHijri = getLocalHijriParts(now, dayOffset);
 
+  // Ramadan Work / Preview Mode override (only honored after v4 auto-mode migration has run)
+  try {
+    if (
+      typeof localStorage !== 'undefined' &&
+      localStorage.getItem('quran_ramadan_auto_mode_v4') === '1'
+    ) {
+      const rawTest = localStorage.getItem('quran_ramadan_test_mode');
+      const parsed = rawTest
+        ? (JSON.parse(rawTest) as {
+            enabled?: boolean;
+            mode?: 'auto' | 'countdown' | 'active';
+            day?: number;
+            daysUntil?: number;
+          })
+        : { enabled: false, mode: 'auto' as const, day: 1, daysUntil: 15 };
+
+      if (parsed.enabled) {
+        const targetYear = todayHijri.month <= 9 ? todayHijri.year : todayHijri.year + 1;
+        const days = buildOfflineHijriMonth(9, targetYear, dayOffset).map((d) => ({
+          ...d,
+          hijriDay: d.hijriDay,
+        }));
+        const first = days[0];
+        const last = days[days.length - 1];
+        const startISO = first
+          ? formatUtcISO(new Date(Date.UTC(first.gregorianYear, first.gregorianMonth - 1, first.gregorianDay)))
+          : todayISO;
+        const endISO = last
+          ? formatUtcISO(new Date(Date.UTC(last.gregorianYear, last.gregorianMonth - 1, last.gregorianDay)))
+          : todayISO;
+
+        if (parsed.mode === 'countdown') {
+          const simDaysUntil =
+            typeof parsed.daysUntil === 'number' && parsed.daysUntil >= 1 && parsed.daysUntil <= 30
+              ? Math.round(parsed.daysUntil)
+              : 15;
+          return {
+            phase: 'countdown',
+            hijriYear: targetYear,
+            daysUntilStart: simDaysUntil,
+            currentDay: 0,
+            monthLength: days.length || 30,
+            startGregorianISO: startISO,
+            endGregorianISO: endISO,
+            todayISO,
+            days,
+          };
+        }
+
+        const simDay =
+          typeof parsed.day === 'number' && parsed.day >= 1 && parsed.day <= 30
+            ? Math.round(parsed.day)
+            : 21;
+        const simDayRow = days[simDay - 1];
+        const simISO = simDayRow
+          ? formatUtcISO(
+              new Date(
+                Date.UTC(simDayRow.gregorianYear, simDayRow.gregorianMonth - 1, simDayRow.gregorianDay)
+              )
+            )
+          : todayISO;
+        return {
+          phase: 'active',
+          hijriYear: targetYear,
+          daysUntilStart: 0,
+          currentDay: simDay,
+          monthLength: days.length || 30,
+          startGregorianISO: startISO,
+          endGregorianISO: endISO,
+          todayISO: simISO,
+          days,
+        };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
   if (todayHijri.month === 9) {
     const days = buildOfflineHijriMonth(9, todayHijri.year, dayOffset);
     const first = days[0];
@@ -1346,19 +1425,23 @@ export function getRamadanStatus(
 
   const targetYear = todayHijri.month < 9 ? todayHijri.year : todayHijri.year + 1;
   const days = buildOfflineHijriMonth(9, targetYear, dayOffset);
+  const shabanDays = buildOfflineHijriMonth(8, targetYear, dayOffset);
   const first = days[0];
   const last = days[days.length - 1];
   const startUtcMs = first
     ? Date.UTC(first.gregorianYear, first.gregorianMonth - 1, first.gregorianDay)
     : todayUtc.getTime();
   const daysUntilStart = Math.round((startUtcMs - todayUtc.getTime()) / 86400000);
+  // Start strictly on 1 Sha'ban (exactly 1 Islamic month before 1 Ramadan)
+  const isCountdownMonth = todayHijri.month === 8 && daysUntilStart >= 1;
 
   return {
-    phase: daysUntilStart >= 1 && daysUntilStart <= 30 ? 'countdown' : 'hidden',
+    phase: isCountdownMonth ? 'countdown' : 'hidden',
     hijriYear: targetYear,
     daysUntilStart: Math.max(0, daysUntilStart),
     currentDay: 0,
     monthLength: days.length || 30,
+    shabanLength: shabanDays.length || 30,
     startGregorianISO: first
       ? formatUtcISO(new Date(Date.UTC(first.gregorianYear, first.gregorianMonth - 1, first.gregorianDay)))
       : todayISO,
@@ -1481,7 +1564,7 @@ export function getActiveHeroTheme(
   if (hijri.month === 10 && hijri.day >= 1 && hijri.day <= 3) return 'eid';
   if (hijri.month === 12 && hijri.day >= 10 && hijri.day <= 13) return 'eid';
   const ramadan = getRamadanStatus(now, dayOffset);
-  if (ramadan.phase !== 'hidden') return 'ramadan';
+  if (ramadan.phase === 'active') return 'ramadan';
   return 'normal';
 }
 
@@ -1524,8 +1607,8 @@ export function getPrayerSkyPhase(
   const isha = hhmmToMinutes(timings?.Isha, 18 * 60 + 30);
 
   if (mins >= fajr - 45 && mins < sunrise + 30) return 'fajr';
-  if (mins >= sunrise + 30 && mins < maghrib - 40) return 'day';
-  if (mins >= maghrib - 40 && mins < isha) return 'maghrib';
+  if (mins >= sunrise + 30 && mins < maghrib - 55) return 'day';
+  if (mins >= maghrib - 55 && mins < isha) return 'maghrib';
   return 'night';
 }
 
@@ -1676,14 +1759,14 @@ export function getRealisticSkyState(
   if (override === 'sunrise') {
     return {
       stage: 'sunrise',
-      dayOpacity: 0.56,
-      sunriseGlow: 0.92,
+      dayOpacity: 0.72,
+      sunriseGlow: 0.94,
       sunsetGlow: 0,
-      starOpacity: 0.14,
-      lanternOpacity: 0.52,
+      starOpacity: 0.08,
+      lanternOpacity: 0,
       sunOpacity: 0.94,
-      sunX: 13.5,
-      sunY: 30,
+      sunX: 16.5,
+      sunY: 46,
       moonSkyOpacity: 0,
       stageLabelKu: 'ڕۆژهەڵات',
     };
@@ -1695,10 +1778,10 @@ export function getRealisticSkyState(
       sunriseGlow: 0,
       sunsetGlow: 0,
       starOpacity: 0,
-      lanternOpacity: 0.14,
+      lanternOpacity: 0,
       sunOpacity: 0.95,
-      sunX: 51.5,
-      sunY: 11.4,
+      sunX: 50,
+      sunY: 16,
       moonSkyOpacity: 0,
       stageLabelKu: 'ڕۆژ',
     };
@@ -1706,14 +1789,14 @@ export function getRealisticSkyState(
   if (override === 'sunset') {
     return {
       stage: 'sunset',
-      dayOpacity: 0.34,
+      dayOpacity: 0.42,
       sunriseGlow: 0,
-      sunsetGlow: 0.96,
-      starOpacity: 0.3,
-      lanternOpacity: 0.78,
-      sunOpacity: 0.88,
-      sunX: 90.2,
-      sunY: 34.8,
+      sunsetGlow: 0.98,
+      starOpacity: 0.2,
+      lanternOpacity: 0,
+      sunOpacity: 0.92,
+      sunX: 83.5,
+      sunY: 47.5,
       moonSkyOpacity: 0,
       stageLabelKu: 'ڕۆژئاڤا',
     };
@@ -1728,7 +1811,7 @@ export function getRealisticSkyState(
       lanternOpacity: 1,
       sunOpacity: 0,
       sunX: 50,
-      sunY: 60,
+      sunY: 62,
       moonSkyOpacity: 1,
       stageLabelKu: 'شەڤ',
     };
@@ -1740,8 +1823,8 @@ export function getRealisticSkyState(
   const maghrib = hhmmToMinutes(timings?.Maghrib, 17 * 60);
   const isha = hhmmToMinutes(timings?.Isha, 18 * 60 + 30);
 
-  // Realistic solar arc from left horizon (Sunrise) high over Al-Masjid an-Nabawi
-  // down to the right-side palm tree horizon (Sunset) where the sun disappears behind the palm.
+  // Realistic solar arc from the very bottom left sky horizon (Sunrise)
+  // over midday zenith down to the very bottom right sky horizon (Sunset).
   const sunStart = sunrise - 12;
   const sunEnd = maghrib + 8;
   const daySpan = Math.max(1, sunEnd - sunStart);
@@ -1753,66 +1836,77 @@ export function getRealisticSkyState(
     3 * invT * sunT * sunT * 76 +
     sunT * sunT * sunT * 92.5;
   const sunY =
-    invT * invT * invT * 36 +
-    3 * invT * invT * sunT * 7 +
+    invT * invT * invT * 52 +
+    3 * invT * invT * sunT * 8 +
     3 * invT * sunT * sunT * 8 +
-    sunT * sunT * sunT * 40;
+    sunT * sunT * sunT * 53;
 
   let stage: RealisticSkyState['stage'] = 'night';
   let dayOpacity = 0;
   let sunriseGlow = 0;
   let sunsetGlow = 0;
   let sunOpacity = 0;
+  let lanternOpacity = 1;
   let moonSkyOpacity = 1;
   let stageLabelKu = 'شەڤ';
 
   if (mins >= fajr - 35 && mins < sunrise - 12) {
-    // Pre-dawn twilight: moon fades out smoothly BEFORE sunrise; sun stays below left horizon
+    // Pre-dawn twilight: lights stay gently on until sunrise approaches, then fade cleanly off
     const t = (mins - (fajr - 35)) / Math.max(1, sunrise - 12 - (fajr - 35));
     stage = 'dawn';
-    dayOpacity = lerp(0, 0.34, t);
-    sunriseGlow = lerp(0.15, 0.72, t);
+    dayOpacity = lerp(0, 0.42, t);
+    sunriseGlow = lerp(0.18, 0.78, t);
     sunOpacity = 0;
+    lanternOpacity = lerp(1, 0, clamp01(t * 1.15));
     moonSkyOpacity = clamp01(1 - t * 1.35);
     stageLabelKu = 'سپێدە';
   } else if (mins >= sunrise - 12 && mins < sunrise + 48) {
-    // Golden sunrise rising on the left behind the left palm horizon (Moon completely gone)
+    // Golden sunrise emerging directly from the bottom left horizon — ALL mosque & street lights OFF
     const t = (mins - (sunrise - 12)) / 60;
     stage = 'sunrise';
-    dayOpacity = lerp(0.34, 1, t);
-    sunriseGlow = t < 0.35 ? lerp(0.72, 0.96, t / 0.35) : lerp(0.96, 0, (t - 0.35) / 0.65);
-    sunOpacity = lerp(0.12, 0.96, clamp01(t * 1.4));
+    dayOpacity = lerp(0.42, 1, t);
+    sunriseGlow = t < 0.35 ? lerp(0.78, 0.96, t / 0.35) : lerp(0.96, 0, (t - 0.35) / 0.65);
+    sunOpacity = lerp(0.28, 0.96, clamp01(t * 1.6));
+    lanternOpacity = 0;
     moonSkyOpacity = 0;
     stageLabelKu = 'ڕۆژهەڵات';
-  } else if (mins >= sunrise + 48 && mins < maghrib - 48) {
-    // Full sunlit daytime (Moon completely hidden)
+  } else if (mins >= sunrise + 48 && mins < maghrib - 65) {
+    // Full sunlit daytime — ALL mosque & street lights completely OFF
     stage = 'day';
     dayOpacity = 1;
-    sunOpacity = 0.92;
+    sunOpacity = 0.94;
+    lanternOpacity = 0;
     moonSkyOpacity = 0;
     stageLabelKu = 'ڕۆژ';
-  } else if (mins >= maghrib - 48 && mins < maghrib + 8) {
-    // Warm amber-crimson sunset gliding right to sink behind the right palm tree (Moon stays hidden)
-    const t = (mins - (maghrib - 48)) / 56;
+  } else if (mins >= maghrib - 65 && mins < maghrib + 8) {
+    // Warm amber-crimson sunset gliding all the way to the bottom horizon; sun vanishes at Maghrib and lights turn ON strictly after
+    const t = (mins - (maghrib - 65)) / 73;
+    const preMaghribT = clamp01((mins - (maghrib - 65)) / 65);
     stage = 'sunset';
-    dayOpacity = lerp(1, 0.18, t);
-    sunsetGlow = t < 0.55 ? lerp(0.15, 0.98, t / 0.55) : lerp(0.98, 0.52, (t - 0.55) / 0.45);
-    sunOpacity = t < 0.65 ? lerp(0.95, 0.78, t / 0.65) : lerp(0.78, 0, (t - 0.65) / 0.35);
+    dayOpacity = lerp(1, 0.24, t);
+    sunsetGlow = t < 0.55 ? lerp(0.16, 0.98, t / 0.55) : lerp(0.98, 0.56, (t - 0.55) / 0.45);
+    sunOpacity =
+      mins >= maghrib
+        ? 0
+        : preMaghribT < 0.72
+        ? lerp(0.95, 0.86, preMaghribT / 0.72)
+        : lerp(0.86, 0, (preMaghribT - 0.72) / 0.28);
+    lanternOpacity = mins >= maghrib ? clamp01((mins - maghrib) / 8) * 0.82 : 0;
     moonSkyOpacity = 0;
     stageLabelKu = 'ڕۆژئاڤا';
   } else if (mins >= maghrib + 8 && mins < isha) {
-    // Dusk embers fading after sunset; Moon gently emerges only once sun is completely gone
+    // After Maghrib: mosque & street lights illuminate smoothly up to full night glow
     const t = (mins - (maghrib + 8)) / Math.max(1, isha - (maghrib + 8));
     stage = 'dusk';
-    dayOpacity = lerp(0.18, 0, t);
-    sunsetGlow = lerp(0.52, 0, t);
+    dayOpacity = lerp(0.24, 0, t);
+    sunsetGlow = lerp(0.56, 0, t);
     sunOpacity = 0;
+    lanternOpacity = lerp(0.78, 1, t);
     moonSkyOpacity = clamp01((t - 0.14) / 0.65);
     stageLabelKu = 'مەغرەب';
   }
 
   const starOpacity = clamp01(1 - dayOpacity * 1.45);
-  const lanternOpacity = lerp(1, 0.14, dayOpacity);
 
   return {
     stage,

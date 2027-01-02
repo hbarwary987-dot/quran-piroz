@@ -44,6 +44,11 @@ import {
 import { formatTime12h } from '../data/muezzins';
 import { showAppNotification } from '../services/notifications';
 import {
+  RamadanAlertPrefs,
+  loadRamadanAlertPrefs,
+  saveRamadanAlertPrefs,
+} from '../services/ramadanStore';
+import {
   NativeNotificationDiagnostics,
   getNativeNotificationDiagnostics,
   requestNativeNotificationAndExactAlarmPermissions,
@@ -666,6 +671,19 @@ export const NotificationsSettingsView: React.FC<{
   );
   const [nativeDiag, setNativeDiag] = useState<NativeNotificationDiagnostics | null>(null);
   const [savedToast, setSavedToast] = useState(false);
+  const [ramadanAlerts, setRamadanAlerts] = useState<RamadanAlertPrefs>(() =>
+    loadRamadanAlertPrefs()
+  );
+
+  const updateRamadanAlerts = (patch: Partial<RamadanAlertPrefs>) => {
+    setRamadanAlerts((prev) => {
+      const next = { ...prev, ...patch };
+      saveRamadanAlertPrefs(next);
+      setSavedToast(true);
+      setTimeout(() => setSavedToast(false), 1400);
+      return next;
+    });
+  };
 
   useEffect(() => {
     const refreshDiag = () => {
@@ -1102,6 +1120,71 @@ export const NotificationsSettingsView: React.FC<{
               >
                 {settings.fridayKahfEnabled ? 'چالاکە' : 'گرتی یە'}
               </button>
+            </div>
+          </div>
+
+          {/* Ramadan Suhoor & Iftar Optional Reminders */}
+          <div className="p-4 rounded-2xl bg-[#071f18]/86 border border-[#fae39c]/28 space-y-3">
+            <div className="text-xs sm:text-sm font-bold text-[#fae39c]">
+              ئاگەهدارییێن هێمنێن ڕەمەزانێ (پاشێڤ و فتارە)
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+              <span>ئاگەهدارییا پاشێڤێ ({ramadanAlerts.suhoorMinutesBefore} خولەک بەری سپێدێ)</span>
+              <div className="flex items-center gap-2">
+                <select
+                  value={ramadanAlerts.suhoorMinutesBefore}
+                  onChange={(e) =>
+                    updateRamadanAlerts({ suhoorMinutesBefore: Number(e.target.value) || 30 })
+                  }
+                  className="px-2 min-h-[34px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white"
+                >
+                  {[15, 30, 45].map((m) => (
+                    <option key={m} value={m}>
+                      {m} خولەک
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateRamadanAlerts({ suhoorEnabled: !ramadanAlerts.suhoorEnabled })
+                  }
+                  className={`px-3.5 min-h-[34px] rounded-xl text-xs font-bold cursor-pointer ${
+                    ramadanAlerts.suhoorEnabled ? 'gold-cta' : 'bg-white/10 text-[#c8d4cc]'
+                  }`}
+                >
+                  {ramadanAlerts.suhoorEnabled ? 'چالاکە' : 'گرتی یە'}
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+              <span>ئاگەهدارییا فتارێ ({ramadanAlerts.iftarMinutesBefore} خولەک بەری مەغرەبێ)</span>
+              <div className="flex items-center gap-2">
+                <select
+                  value={ramadanAlerts.iftarMinutesBefore}
+                  onChange={(e) =>
+                    updateRamadanAlerts({ iftarMinutesBefore: Number(e.target.value) || 15 })
+                  }
+                  className="px-2 min-h-[34px] rounded-lg bg-[#0e261e] border border-[#c8a951]/30 text-xs text-white"
+                >
+                  {[10, 15, 30].map((m) => (
+                    <option key={m} value={m}>
+                      {m} خولەک
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateRamadanAlerts({ iftarEnabled: !ramadanAlerts.iftarEnabled })
+                  }
+                  className={`px-3.5 min-h-[34px] rounded-xl text-xs font-bold cursor-pointer ${
+                    ramadanAlerts.iftarEnabled ? 'gold-cta' : 'bg-white/10 text-[#c8d4cc]'
+                  }`}
+                >
+                  {ramadanAlerts.iftarEnabled ? 'چالاکە' : 'گرتی یە'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

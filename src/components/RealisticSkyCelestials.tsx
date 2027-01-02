@@ -51,10 +51,10 @@ export const RealisticMoon: React.FC<RealisticMoonProps> = ({
     }
   }
 
-  // Halo centered softly toward the lit limb so thin crescents never glow on the empty dark side
-  const haloOffsetPct = isFullDisc ? 50 : moon.isWaxing ? 64 : 36;
-  const haloSize = isCrescent ? 56 : Math.round(62 + moon.illumination * 34);
-  const haloAlpha = Math.min(1, skyOpacity * (isCrescent ? 0.42 : 0.3 + moon.illumination * 0.56));
+  // Subtle silver-blue atmospheric glow centered softly on the lit lunar limb
+  const haloOffsetPct = isFullDisc ? 50 : moon.isWaxing ? 58 : 42;
+  const haloSize = isCrescent ? 46 : Math.round(52 + moon.illumination * 18);
+  const haloAlpha = Math.min(0.45, skyOpacity * (isCrescent ? 0.28 : 0.2 + moon.illumination * 0.26));
 
   // Gradient center nudged slightly toward the lit limb for convincing spherical falloff
   const gradCx = isFullDisc ? '44%' : moon.isWaxing ? '78%' : '22%';
@@ -69,10 +69,10 @@ export const RealisticMoon: React.FC<RealisticMoonProps> = ({
         transform: `rotate(${tiltDeg.toFixed(1)}deg)`,
       }}
     >
-      {/* Atmospheric moonlight corona biased toward the illuminated limb only */}
+      {/* Atmospheric moonlight corona centered strictly on the moon (never displaced by animation transforms) */}
       {!isDaytime && (
         <span
-          className="royal-emblem-pulse absolute rounded-full"
+          className="pointer-events-none absolute rounded-full"
           style={{
             left: `${haloOffsetPct}%`,
             top: '50%',
@@ -81,7 +81,7 @@ export const RealisticMoon: React.FC<RealisticMoonProps> = ({
             transform: 'translate(-50%, -50%)',
             opacity: haloAlpha,
             background:
-              'radial-gradient(circle, rgba(255,250,228,0.68) 0%, rgba(196,220,250,0.22) 44%, transparent 74%)',
+              'radial-gradient(circle, rgba(235,244,255,0.52) 0%, rgba(186,214,248,0.16) 44%, transparent 72%)',
           }}
         />
       )}
@@ -193,6 +193,7 @@ interface RealisticSunProps {
   opacity: number;
   x: number;
   y: number;
+  className?: string;
 }
 
 /**
@@ -204,6 +205,7 @@ export const RealisticSun: React.FC<RealisticSunProps> = React.memo(({
   opacity,
   x,
   y,
+  className = '',
 }) => {
   if (opacity <= 0.02) return null;
 
@@ -211,16 +213,16 @@ export const RealisticSun: React.FC<RealisticSunProps> = React.memo(({
   const isSunset = stage === 'sunset';
 
   const coreColor = isSunset
-    ? 'radial-gradient(circle, #fff8dc 0%, #ffd27a 44%, #f97316 86%, transparent 100%)'
+    ? 'radial-gradient(circle, #fff8de 0%, #ffc968 42%, #ea580c 84%, transparent 100%)'
     : isHorizon
-    ? 'radial-gradient(circle, #fffef0 0%, #ffe6a3 48%, #f59e0b 88%, transparent 100%)'
+    ? 'radial-gradient(circle, #fffef0 0%, #ffe6a3 46%, #f59e0b 86%, transparent 100%)'
     : 'radial-gradient(circle, #ffffff 0%, #fffbe6 52%, #fde68a 82%, transparent 100%)';
 
   const haloColor = isSunset
-    ? 'radial-gradient(circle, rgba(251,146,60,0.62) 0%, rgba(234,88,12,0.22) 44%, transparent 74%)'
+    ? 'radial-gradient(circle, rgba(251,146,60,0.68) 0%, rgba(220,38,38,0.22) 44%, transparent 74%)'
     : isHorizon
-    ? 'radial-gradient(circle, rgba(253,210,120,0.62) 0%, rgba(245,158,11,0.2) 46%, transparent 74%)'
-    : 'radial-gradient(circle, rgba(255,252,230,0.52) 0%, rgba(253,230,138,0.16) 48%, transparent 74%)';
+    ? 'radial-gradient(circle, rgba(253,210,120,0.66) 0%, rgba(245,158,11,0.22) 46%, transparent 74%)'
+    : 'radial-gradient(circle, rgba(255,252,230,0.5) 0%, rgba(253,230,138,0.14) 48%, transparent 74%)';
 
   return (
     <div
@@ -230,15 +232,29 @@ export const RealisticSun: React.FC<RealisticSunProps> = React.memo(({
         top: `${y.toFixed(2)}%`,
         opacity,
       }}
-      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-700"
+      className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-700 ${className}`}
     >
+      {/* Wide atmospheric horizontal scatter band when sun sits near the distant skyline horizon */}
+      {isHorizon && (
+        <span
+          className="absolute w-56 h-10 sm:w-64 sm:h-12 rounded-full blur-[2px]"
+          style={{
+            background: isSunset
+              ? 'radial-gradient(ellipse, rgba(255,190,104,0.44) 0%, rgba(234,88,12,0.2) 46%, transparent 78%)'
+              : 'radial-gradient(ellipse, rgba(255,222,148,0.42) 0%, rgba(245,158,11,0.18) 46%, transparent 78%)',
+          }}
+        />
+      )}
       <span
         className={`rounded-full ${isHorizon ? 'w-36 h-36 sm:w-44 sm:h-44' : 'w-28 h-28 sm:w-32 sm:h-32'}`}
         style={{ background: haloColor }}
       />
       <span
-        className={`absolute rounded-full ${isHorizon ? 'w-11 h-11 sm:w-12 sm:h-12' : 'w-8 h-8 sm:w-9 sm:h-9'} shadow-[0_0_24px_rgba(255,244,196,0.9)]`}
-        style={{ background: coreColor }}
+        className={`absolute rounded-full ${isHorizon ? 'w-11 h-11 sm:w-12 sm:h-12' : 'w-8 h-8 sm:w-9 sm:h-9'} shadow-[0_0_26px_rgba(255,238,176,0.92)]`}
+        style={{
+          background: coreColor,
+          transform: isHorizon ? 'scale(1.08, 0.92)' : undefined,
+        }}
       />
     </div>
   );

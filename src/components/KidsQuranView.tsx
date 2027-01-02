@@ -37,6 +37,9 @@ import {
   toArabicIndicNumber,
 } from '../services/quranApi';
 import { resolvePlayableAudioUrl } from '../services/offlineStorage';
+import { KidsRamadanCorner } from './RamadanExtrasPanels';
+import { RAMADAN_TEST_EVENT } from '../services/ramadanStore';
+import { getRamadanStatus } from '../services/prayerApi';
 import {
   ARABIC_LETTERS,
   ArabicLetterItem,
@@ -165,6 +168,24 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
   // Kids Surah Hifz hide/reveal mode
   const [surahHifzHide, setSurahHifzHide] = useState(false);
   const [revealedKidsAyahs, setRevealedKidsAyahs] = useState<number[]>([]);
+  const [kidsRamadanInfo, setKidsRamadanInfo] = useState(() => getRamadanStatus());
+  const [showKidsRamadan, setShowKidsRamadan] = useState(
+    () => getRamadanStatus().phase === 'active'
+  );
+
+  useEffect(() => {
+    const sync = () => {
+      const next = getRamadanStatus();
+      setKidsRamadanInfo(next);
+      if (next.phase === 'active') setShowKidsRamadan(true);
+    };
+    window.addEventListener(RAMADAN_TEST_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(RAMADAN_TEST_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   // Hifz repeat playback state inside selected surah
   const [repeatTarget, setRepeatTarget] = useState<1 | 3 | 5>(3);
@@ -1384,6 +1405,19 @@ export const KidsQuranView: React.FC<KidsQuranViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Kids Ramadan Star Tracker & Short Stories */}
+      {showKidsRamadan || kidsRamadanInfo.phase === 'active' ? (
+        <KidsRamadanCorner hijriYear={kidsRamadanInfo.hijriYear} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowKidsRamadan(true)}
+          className="w-full py-3 px-4 rounded-2xl border border-[#c8a951]/30 bg-[#041812] text-xs font-bold text-[#fae39c] hover:border-[#fae39c]/65 cursor-pointer"
+        >
+          ڤەکرنا دارا ستێرەیێن ڕەمەزانێ و چیرۆکێن زارۆکان
+        </button>
+      )}
 
       {/* 5 Kids Sanctuary Subject Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">

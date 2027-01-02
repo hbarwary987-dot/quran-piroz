@@ -1,49 +1,36 @@
 import React, { useId, useState } from 'react';
 import { AppTab } from '../types/quran';
 import { SectionEmblem } from './SectionEmblem';
-import mushafBannerImg from '../assets/images/mushaf_banner_scene_1796815682395.jpg';
-import prayerHorizonImg from '../assets/images/prayer_twilight_horizon_1796818937193.jpg';
-import mihrabHallImg from '../assets/images/mihrab_hero_backdrop_1796815682170.jpg';
-import tajweedScriptImg from '../assets/images/quran_manuscript_hero_1796425006565.jpg';
-import masjidCourtyardImg from '../assets/images/masjid_arch_banner_1796425006399.jpg';
-import quranRaysImg from '../assets/images/quran_base_zakhrafa_rays_1796815335080.jpg';
-import cardAdhkarImg from '../assets/images/card_adhkar_tasbih_1797418564686.jpg';
-import cardScholarImg from '../assets/images/card_scholar_tafsir_1797418565096.jpg';
-import cardHadithImg from '../assets/images/card_hadith_scroll_1797418565385.jpg';
-import cardKidsImg from '../assets/images/card_kids_academy_1797418565988.jpg';
-import cardSeerahImg from '../assets/images/card_seerah_nabawi_1797418566357.jpg';
-import cardFiqhImg from '../assets/images/card_fiqh_jurisprudence_1797418566859.jpg';
-import cardQuizImg from '../assets/images/card_quiz_knowledge_1797857330365.jpg';
-import cardZakatImg from '../assets/images/card_zakat_charity_1797857331821.jpg';
-import cardCalendarImg from '../assets/images/card_hijri_calendar_1797857331957.jpg';
+export type CardArtId = AppTab | 'ramadan';
 
-export const CARD_IMAGE_MAP: Partial<Record<AppTab, string>> = {
-  khatma: mushafBannerImg,
-  prayer: prayerHorizonImg,
-  adhkar: cardAdhkarImg,
-  duas: mihrabHallImg,
-  scholar: cardScholarImg,
-  hadith: cardHadithImg,
-  tajweed: tajweedScriptImg,
-  wudu_prayer: masjidCourtyardImg,
-  fiqh_qa: cardFiqhImg,
-  kids: cardKidsImg,
-  seerah: cardSeerahImg,
-  search: quranRaysImg,
-  quiz: cardQuizImg,
-  zakat: cardZakatImg,
-  calendar: cardCalendarImg,
+export const CARD_IMAGE_MAP: Partial<Record<CardArtId, string>> = {
+  khatma: '/app-assets/images/mushaf_banner_scene_1796815682395.jpg',
+  prayer: '/app-assets/images/prayer_twilight_horizon_1796818937193.jpg',
+  adhkar: '/app-assets/images/card_adhkar_tasbih_1797418564686.jpg',
+  duas: '/app-assets/images/mihrab_hero_backdrop_1796815682170.jpg',
+  scholar: '/app-assets/images/card_scholar_tafsir_1797418565096.jpg',
+  hadith: '/app-assets/images/card_hadith_scroll_1797418565385.jpg',
+  tajweed: '/app-assets/images/quran_manuscript_hero_1796425006565.jpg',
+  wudu_prayer: '/app-assets/images/masjid_arch_banner_1796425006399.jpg',
+  fiqh_qa: '/app-assets/images/card_fiqh_jurisprudence_1797418566859.jpg',
+  kids: '/app-assets/images/card_kids_academy_1797418565988.jpg',
+  seerah: '/app-assets/images/card_seerah_nabawi_1797418566357.jpg',
+  search: '/app-assets/images/quran_base_zakhrafa_rays_1796815335080.jpg',
+  quiz: '/app-assets/images/card_quiz_knowledge_1797857330365.jpg',
+  zakat: '/app-assets/images/card_zakat_charity_1797857331821.jpg',
+  calendar: '/app-assets/images/card_hijri_calendar_1797857331957.jpg',
+  ramadan: '/app-assets/images/hero_ramadan_v2_night_1798544172417.jpg',
 };
 
 interface SectionCardArtProps {
-  id: AppTab;
+  id: CardArtId;
   title: string;
   ignited?: boolean;
   className?: string;
   tone?: 'emerald' | 'sapphire';
 }
 
-const ScenicVectorArt: React.FC<{ id: AppTab }> = ({ id }) => {
+const ScenicVectorArt: React.FC<{ id: CardArtId }> = ({ id }) => {
   const uid = useId().replace(/:/g, '');
   const gBg = `bg-${uid}`;
   const gGlow = `glow-${uid}`;
@@ -283,7 +270,7 @@ export const SectionCardArt: React.FC<SectionCardArtProps> = React.memo(({
         <img
           src={imgSrc}
           alt={title}
-          loading="eager"
+          loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}

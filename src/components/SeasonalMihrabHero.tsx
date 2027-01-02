@@ -2,7 +2,7 @@ import React from 'react';
 import { MoonPhaseInfo, RealisticSkyState } from '../services/prayerApi';
 import { RealisticMoon, RealisticSun } from './RealisticSkyCelestials';
 
-import eidMihrabImg from '../assets/images/hero_eid_mihrab_1798288495080.jpg';
+const eidMihrabImg = '/app-assets/images/hero_eid_mihrab_1798288495080.jpg';
 
 const RAMADAN_MIHRAB_IMG = '/assets/aistudio/1797693397800_98880ae6.jpg';
 
@@ -303,37 +303,38 @@ export const SeasonalMihrabHero: React.FC<SeasonalMihrabHeroProps> = React.memo(
           />
         )}
 
-        {/* 3 Hanging Brass Lanterns Glowing Smoothly From Calm Day Shimmer -> Luminous Night */}
-        {hangingLanterns.map((lantern, idx) => (
-          <div
-            key={idx}
-            aria-hidden="true"
-            style={{
-              left: lantern.left,
-              top: lantern.top,
-              opacity: Math.max(0.22, realisticSky.lanternOpacity),
-            }}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-1000"
-          >
+        {/* 3 Hanging Brass Lanterns With Subtle Natural Glass-Chamber Shimmer (Strictly Off in Daylight) */}
+        {realisticSky.lanternOpacity > 0.04 &&
+          hangingLanterns.map((lantern, idx) => (
             <div
+              key={idx}
+              aria-hidden="true"
               style={{
-                animationDelay: lantern.delay,
-                background: isRamadan
-                  ? 'radial-gradient(circle, rgba(255,224,132,0.74) 0%, rgba(245,158,11,0.34) 44%, transparent 76%)'
-                  : 'radial-gradient(circle, rgba(255,238,164,0.8) 0%, rgba(245,180,58,0.36) 44%, transparent 76%)',
+                left: lantern.left,
+                top: lantern.top,
+                opacity: realisticSky.lanternOpacity * 0.56,
               }}
-              className={`royal-lantern-light rounded-full ${lantern.halo}`}
-            />
-            <div
-              style={{
-                animationDelay: lantern.delay,
-                background:
-                  'radial-gradient(circle, rgba(255,253,235,0.96) 0%, rgba(253,212,78,0.58) 50%, transparent 80%)',
-              }}
-              className={`royal-candle-core absolute rounded-full ${lantern.core}`}
-            />
-          </div>
-        ))}
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-1000"
+            >
+              <div
+                style={{
+                  animationDelay: lantern.delay,
+                  background: isRamadan
+                    ? 'radial-gradient(circle, rgba(255,220,132,0.34) 0%, rgba(245,158,11,0.12) 48%, transparent 74%)'
+                    : 'radial-gradient(circle, rgba(255,232,154,0.36) 0%, rgba(245,180,58,0.14) 48%, transparent 74%)',
+                }}
+                className={`royal-lantern-light rounded-full ${lantern.halo}`}
+              />
+              <div
+                style={{
+                  animationDelay: lantern.delay,
+                  background:
+                    'radial-gradient(circle, rgba(255,246,205,0.42) 0%, rgba(251,191,36,0.16) 52%, transparent 78%)',
+                }}
+                className={`royal-candle-core absolute rounded-full ${lantern.core}`}
+              />
+            </div>
+          ))}
 
         {/* Warm Reverent Aura Illuminating the Open Quran on the Carved Wooden Rehal */}
         <div

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import compression from 'compression';
 import express from 'express';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -786,7 +787,50 @@ async function startServer(): Promise<void> {
   setTimeout(runSchedulerTick, 3000);
 
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+
+  // Iframe-safe HTTP security headers (deliberately omits X-Frame-Options for preview embeds)
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), payment=(), usb=()');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    next();
+  });
+
+  // Memory-bounded IP sliding-window rate limiter for API routes
+  const apiHits = new Map<string, { count: number; resetAt: number }>();
+  const RATE_WINDOW_MS = 60_000;
+  const cleanupTimer = setInterval(() => {
+    const nowMs = Date.now();
+    for (const [key, bucket] of apiHits) {
+      if (bucket.resetAt <= nowMs) apiHits.delete(key);
+    }
+  }, 5 * 60_000);
+  cleanupTimer.unref?.();
+
+  app.use('/api', (req, res, next) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const isMutation = req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE';
+    const limit = isMutation ? 30 : 120;
+    const key = `${ip}:${isMutation ? 'm' : 'r'}`;
+    const nowMs = Date.now();
+    let bucket = apiHits.get(key);
+    if (!bucket || bucket.resetAt <= nowMs) {
+      if (apiHits.size > 5000) apiHits.clear();
+      bucket = { count: 0, resetAt: nowMs + RATE_WINDOW_MS };
+      apiHits.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > limit) {
+      res.status(429).json({ ok: false, error: 'Too many requests' });
+      return;
+    }
+    next();
+  });
+
+  app.use(compression());
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/push/public-key', (_req, res) => {
@@ -851,6 +895,14 @@ async function startServer(): Promise<void> {
 
   if (isDev) {
     const publicDir = path.resolve(process.cwd(), 'public');
+    app.use(
+      '/app-assets',
+      express.static(path.join(publicDir, 'app-assets'), { maxAge: '1d' })
+    );
+    app.use(
+      '/fonts',
+      express.static(path.join(publicDir, 'fonts'), { maxAge: '7d' })
+    );
     app.use((req, res, next) => {
       if (req.path.startsWith('/assets/aistudio/') || req.path.toLowerCase().endsWith('.pdf')) {
         const cleanRel = req.path.replace(/^\/+/, '');

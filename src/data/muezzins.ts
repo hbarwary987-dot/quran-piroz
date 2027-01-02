@@ -288,5 +288,5 @@ export function formatTime12h(hhmm: string): string {
   if (Number.isNaN(h)) return hhmm;
   const suffix = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${mStr} ${suffix}`;
+  return `\u2066${h12}:${mStr} ${suffix}\u2069`;
 }

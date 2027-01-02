@@ -8,11 +8,16 @@
       name="description"
       content="قورئانا پیرۆز ب ٦٠٤ پەڕان، قەلەمێ خاندنێ، تەفسیرا بادینی (م. تەحسین دوسکی)، دەمێن بانگان، خەتمە، قورئان بۆ زارۆکان، هژمارتنا زەکاتێ، تەجوید و فەرموودە."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="قورئانا پیرۆز · تەفسیرا بادینی" />
     <meta property="og:title" content="قورئانا پیرۆز · تەفسیرا بادینی" />
     <meta
       property="og:description"
-      content="Complete Badini Kurdish Quran with interactive Reading Pen, Tafsir by M. Tahsin Doski, Prayer Times, Kids Juz Amma, Zakat Calculator, Tajweed, and Hadith."
+      content="قورئانا پیرۆز ب ٦٠٤ پەڕان، قەلەمێ خاندنێ، تەفسیرا بادینی، دەمێن بانگان، خەتمە، قورئان بۆ زارۆکان، زەکات، تەجوید و فەرموودە — بێ ئینتەرنێت کار دکەت."
     />
+    <meta property="og:image" content="/pwa-512x512.png" />
+    <meta property="og:image:alt" content="قورئانا پیرۆز · تەفسیرا بادینی" />
+    <meta property="og:locale" content="ku_IQ" />
     <meta name="author" content="hejarhelweyi" />
     <meta name="copyright" content="copyright © hejarhelweyi" />
     <meta name="robots" content="noarchive" />
@@ -25,8 +30,29 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
-    <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="قورئانا پیرۆز · تەفسیرا بادینی" />
+    <meta
+      name="twitter:description"
+      content="قورئانا پیرۆز ب ٦٠٤ پەڕان، قەلەمێ خاندنێ، تەفسیرا بادینی، دەمێن بانگان، خەتمە، قورئان بۆ زارۆکان و زەکات."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "قورئانا پیرۆز · تەفسیرا بادینی",
+        "applicationCategory": "LifestyleApplication",
+        "operatingSystem": "All",
+        "inLanguage": "ku",
+        "description": "قورئانا پیرۆز ب ٦٠٤ پەڕان، قەلەمێ خاندنێ، تەفسیرا بادینی (م. تەحسین دوسکی)، دەمێن بانگان، خەتمە، قورئان بۆ زارۆکان، هژمارتنا زەکاتێ، تەجوید و فەرموودە.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
     <style>
       html, body { background-color: #04110e; color: #f5f1e8; margin: 0; }
       html.light, html.light body { background-color: #f6f4ee; color: #1c1917; }
@@ -34,11 +60,63 @@
   </head>
   <body>
     <div id="root">
-      <div style="min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#04110e;color:#fae6a2;font-family:Amiri,serif;text-align:center;padding:24px;">
+      <div id="app-initial-splash" style="min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#04110e;color:#fae6a2;font-family:Amiri,serif;text-align:center;padding:24px;">
         <div style="font-size:24px;font-weight:700;letter-spacing:0.5px;">قورئانا پیرۆز · تەفسیرا بادینی</div>
-        <div style="font-size:13px;color:#c8d4cc;font-family:Vazirmatn,system-ui,sans-serif;">چاڤەڕێ بە، ب ڕێکا نەرم ڤەدبیت...</div>
+        <div id="app-splash-sub" style="font-size:13px;color:#c8d4cc;font-family:Vazirmatn,system-ui,sans-serif;">چاڤەڕێ بە، ب ڕێکا نەرم ڤەدبیت...</div>
+        <button
+          id="app-splash-retry"
+          type="button"
+          onclick="window.location.replace(window.location.pathname + '?_r=' + Date.now())"
+          style="display:none;margin-top:8px;padding:10px 22px;border-radius:12px;background:#e3ba66;color:#171003;border:none;font-family:Vazirmatn,system-ui,sans-serif;font-weight:700;font-size:13px;cursor:pointer;"
+        >
+          دووبارە ڤەکەڤە
+        </button>
       </div>
     </div>
+    <script>
+      (function () {
+        if (window.location.hostname.indexOf('ais-dev-') === 0) {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (r) { r.unregister().catch(function () {}); });
+            }).catch(function () {});
+          }
+          if (window.caches && typeof window.caches.keys === 'function') {
+            window.caches.keys().then(function (keys) {
+              keys.forEach(function (k) { window.caches.delete(k).catch(function () {}); });
+            }).catch(function () {});
+          }
+        }
+        function showSplashError(detail) {
+          var splash = document.getElementById('app-initial-splash');
+          if (!splash) return;
+          clearTimeout(timer);
+          var btn = document.getElementById('app-splash-retry');
+          var sub = document.getElementById('app-splash-sub');
+          if (sub) {
+            sub.textContent = detail
+              ? 'بارکرن نیڤچۆ بوو (' + String(detail).slice(0, 90) + ')'
+              : 'بارکرن نیڤچۆ بوو — دوگمەیا ل خوارێ بدە';
+          }
+          if (btn) btn.style.display = 'inline-block';
+        }
+        var timer = setTimeout(function () {
+          var splash = document.getElementById('app-initial-splash');
+          if (!splash) return;
+          var btn = document.getElementById('app-splash-retry');
+          var sub = document.getElementById('app-splash-sub');
+          if (sub) sub.textContent = 'خەتێ ئینتەرنێتێ هێدی یە — دوگمەیا ل خوارێ بدە';
+          if (btn) btn.style.display = 'inline-block';
+        }, 18000);
+        window.addEventListener('error', function (ev) {
+          showSplashError(ev && (ev.message || (ev.target && ev.target.src)));
+        }, true);
+        window.addEventListener('unhandledrejection', function (ev) {
+          var r = ev && ev.reason;
+          showSplashError(r && (r.message || String(r)));
+        }, { once: true });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

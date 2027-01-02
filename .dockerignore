@@ -1,0 +1,9 @@
+node_modules
+.aistudio
+.git
+.data
+coverage
+*.log
+*.map
+src/assets/images
+public/assets/aistudio/Screenshot_*

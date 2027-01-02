@@ -1464,6 +1464,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         onOpenMushafPage={onOpenMushafPage}
         onOpenHijriCalendar={onOpenHijriCalendar}
         compact
+        mode="prayer-summary"
       />
 
       {/* Header Observatory Bar + Location Controls */}
@@ -1662,14 +1663,16 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
         <div className="lg:col-span-7 emerald-card rounded-3xl overflow-hidden flex flex-col">
           {/* Unobstructed Living Kurdistan Mountain Mosque & Celestial Sky Viewport */}
           <div className="relative aspect-[16/9] sm:aspect-auto sm:h-[300px] lg:h-[335px] w-full bg-[#051711] overflow-hidden">
-            <KurdistanPrayerScene
-              timings={adjustedTimings}
-              now={now}
-              skyPhase={skyPhase}
-              alt={skyPhaseMeta[skyPhase].alt}
-              hasError={bannerError}
-              onImageError={() => setBannerError(true)}
-            />
+            <div className="relative w-full h-full sm:absolute sm:inset-x-0 sm:top-[-10%] sm:aspect-[1376/768]">
+              <KurdistanPrayerScene
+                timings={adjustedTimings}
+                now={now}
+                skyPhase={skyPhase}
+                alt={skyPhaseMeta[skyPhase].alt}
+                hasError={bannerError}
+                onImageError={() => setBannerError(true)}
+              />
+            </div>
 
             {/* Soft Top Scrim for Unboxed Sky Observatory Telemetry */}
             <div
@@ -2002,7 +2005,7 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                               )}
                               {isRamadanMaghrib && (
                                 <span className="text-[11px] font-semibold text-[#fae39c] whitespace-nowrap">
-                                  فتار
+                                  فتارە
                                 </span>
                               )}
                               {offsetVal !== 0 && (
@@ -2734,25 +2737,25 @@ export const PrayerQiblaView: React.FC<PrayerQiblaViewProps> = ({
                                     </span>
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums text-sky-300/90 whitespace-nowrap">
-                                    {formatTime12h(imsakDay).replace(' AM', '')}
+                                    {formatTime12h(imsakDay).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
-                                    {formatTime12h(adj.Fajr).replace(' AM', '')}
+                                    {formatTime12h(adj.Fajr).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums text-[#9eb2a5] whitespace-nowrap">
-                                    {formatTime12h(adj.Sunrise).replace(' AM', '')}
+                                    {formatTime12h(adj.Sunrise).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
-                                    {formatTime12h(adj.Dhuhr).replace(' AM', '').replace(' PM', '')}
+                                    {formatTime12h(adj.Dhuhr).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
-                                    {formatTime12h(adj.Asr).replace(' PM', '')}
+                                    {formatTime12h(adj.Asr).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
-                                    {formatTime12h(adj.Maghrib).replace(' PM', '')}
+                                    {formatTime12h(adj.Maghrib).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                   <td dir="ltr" className="py-2.5 px-2 text-center font-mono-num tabular-nums whitespace-nowrap">
-                                    {formatTime12h(adj.Isha).replace(' PM', '')}
+                                    {formatTime12h(adj.Isha).replace(/[\u2066\u2069]/g, '').replace(/\s?(AM|PM)/gi, '')}
                                   </td>
                                 </tr>
                               );

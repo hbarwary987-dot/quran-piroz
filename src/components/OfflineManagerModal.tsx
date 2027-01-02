@@ -4,15 +4,18 @@ import {
   BookOpen,
   CheckCircle2,
   CloudDownload,
+  Download,
   HardDrive,
   Search,
   Sparkles,
   Trash2,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
 import { RECITERS, SURAHS } from '../data/surahs';
 import { toArabicIndicNumber } from '../services/quranApi';
+import { exportAppBackup, importAppBackupFile } from '../services/backupService';
 import {
   clearAllOfflineAudio,
   deleteSurahAudioOffline,
@@ -67,7 +70,33 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
   const [includeWordPen, setIncludeWordPen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [backupNotice, setBackupNotice] = useState('');
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
   const surahAbortRef = useRef<AbortController | null>(null);
+
+  const handleExportBackup = () => {
+    try {
+      const res = exportAppBackup();
+      setBackupNotice(`بیکئەپ ھاتە پاشەکەفت کرن (${res.count} بڕگە) ✓`);
+      window.setTimeout(() => setBackupNotice(''), 4000);
+    } catch {
+      setBackupNotice('نەشیا بیکئەپ بھێتە دروست کرن');
+    }
+  };
+
+  const handleImportBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const res = await importAppBackupFile(file);
+      setBackupNotice(`${res.restored} بڕگە ھاتنە ڤەگەڕاندن — لاپەڕێ نوو بکەڤە ✓`);
+      onOfflineStateChanged?.();
+      window.setTimeout(() => window.location.reload(), 1200);
+    } catch {
+      setBackupNotice('فایلا بیکئەپێ نەدروستە');
+    }
+  };
 
   const refreshStats = async () => {
     const stats = await getCachedMushafStats();
@@ -662,16 +691,48 @@ export const OfflineManagerModal: React.FC<OfflineManagerModalProps> = ({
           </section>
         </div>
 
-        {/* Footer Storage Info */}
+        {/* Footer Storage & Portable Backup */}
         <div className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-[#c8a951]/25 bg-[#07140d]/95 flex flex-wrap items-center justify-between gap-2 text-xs text-[#b9c5bd]">
-          <div className="flex items-center gap-2">
-            <HardDrive className="w-4 h-4 text-[#efd077]" />
-            <span>
-              قەبارێ خەزنکری:{' '}
-              <strong className="text-white tabular-nums">
-                {storageUsedMB !== null ? `${storageUsedMB} MB` : 'چالاکە'}
-              </strong>
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <HardDrive className="w-4 h-4 text-[#efd077]" />
+              <span>
+                قەبارێ خەزنکری:{' '}
+                <strong className="text-white tabular-nums">
+                  {storageUsedMB !== null ? `${storageUsedMB} MB` : 'چالاکە'}
+                </strong>
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleExportBackup}
+                title="داگرتنا بیکئەپا خەتمە و نیشانان"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#102619] border border-[#c8a951]/35 text-[11px] font-semibold text-[#fae6a2] hover:bg-[#173825] cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                <span>بیکئەپ</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => backupInputRef.current?.click()}
+                title="ڤەگەڕاندنا بیکئەپێ"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#102619] border border-[#c8a951]/35 text-[11px] font-semibold text-[#dce5df] hover:bg-[#173825] cursor-pointer"
+              >
+                <Upload className="w-3 h-3" />
+                <span>ڤەگەڕاندن</span>
+              </button>
+              <input
+                ref={backupInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportBackup}
+                className="hidden"
+              />
+            </div>
+            {backupNotice && (
+              <span className="text-[11px] text-emerald-300 font-medium">{backupNotice}</span>
+            )}
           </div>
 
           {confirmClear ? (

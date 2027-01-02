@@ -12,6 +12,9 @@ import {
   Upload,
 } from 'lucide-react';
 import { SectionEmblem } from './SectionEmblem';
+import { RamadanFivePrayerKhatmaCard } from './RamadanExtrasPanels';
+import { RAMADAN_TEST_EVENT } from '../services/ramadanStore';
+import { getRamadanStatus } from '../services/prayerApi';
 import { BookmarkItem, KhatmaState, UILanguage } from '../types/quran';
 import { Translations } from '../data/i18n';
 import { JUZ_LIST, SURAHS } from '../data/surahs';
@@ -53,6 +56,24 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [ramadanInfo, setRamadanInfo] = React.useState(() => getRamadanStatus());
+  const [showRamadanPlan, setShowRamadanPlan] = useState(
+    () => getRamadanStatus().phase === 'active'
+  );
+
+  React.useEffect(() => {
+    const sync = () => {
+      const next = getRamadanStatus();
+      setRamadanInfo(next);
+      if (next.phase === 'active') setShowRamadanPlan(true);
+    };
+    window.addEventListener(RAMADAN_TEST_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(RAMADAN_TEST_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -171,6 +192,31 @@ export const KhatmaBookmarksView: React.FC<KhatmaBookmarksViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Ramadan 5-Prayer Khatma (4 pages per prayer) */}
+      {showRamadanPlan || ramadanInfo.phase === 'active' ? (
+        <RamadanFivePrayerKhatmaCard
+          hijriYear={ramadanInfo.hijriYear}
+          currentDay={ramadanInfo.currentDay || 1}
+          onOpenMushafPage={(page) => {
+            const matchingJuz = [...JUZ_LIST]
+              .reverse()
+              .find((j) => j.startPage <= page) ?? JUZ_LIST[0];
+            if (matchingJuz) {
+              const s = SURAHS.find((sr) => sr.number === matchingJuz.startSurah);
+              if (s) onJumpToAyah(s.number, 1);
+            }
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowRamadanPlan(true)}
+          className="w-full py-3 px-4 rounded-2xl border border-[#c8a951]/30 bg-[#041812] text-xs font-bold text-[#fae39c] hover:border-[#fae39c]/65 cursor-pointer"
+        >
+          ڤەکرنا بەرنامێ خەتما ڕەمەزانێ (٤ پەڕە دگەل هەر نڤێژەکێ)
+        </button>
+      )}
 
       {/* Khatma Summary & Pace Planner (Ivory Satin Manuscript + Liquid Gold Track) */}
       <section className="ivory-manuscript-surface rounded-3xl p-5 sm:p-6 space-y-5">

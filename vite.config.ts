@@ -55,7 +55,7 @@ export default defineConfig(() => {
         workbox: {
           importScripts: ['/sw-push.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff,woff2,txt}'],
-          globIgnores: ['**/assets/aistudio/Screenshot_*'],
+          globIgnores: ['**/assets/aistudio/*.pdf'],
           navigateFallbackDenylist: [/^\/\.well-known\//, /^\/api\//, /^\/assets\/aistudio\//, /\.pdf$/i],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
